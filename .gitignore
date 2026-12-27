@@ -1,0 +1,27 @@
+# Xcode
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+*.xcarchive
+*.dSYM*
+
+# Swift-Paket
+.build/
+.swiftpm/
+
+# Schlüssel, Zertifikate und Apple-Team-ID
+Config/Local.xcconfig
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+.env
+.env.*
+
+# macOS
+.DS_Store
+
+# Umzugsdateien mit echten Daten
+*.a31

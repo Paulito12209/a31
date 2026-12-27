@@ -1,0 +1,3 @@
+// Signatur. Die Apple-Team-ID steht nur lokal in Config/Local.xcconfig, nie im Repo:
+// DEVELOPMENT_TEAM = DEINE_TEAM_ID
+#include? "Local.xcconfig"
