@@ -11,6 +11,7 @@ enum Theme {
     static let tint = color(0xBEE6F7, 0x163C56)
     static let paper = color(0xFFFFFF, 0x0E1437)
     static let paperLine = color(0xBFE4F4, 0x24305F)
+    static let paperBorder = color(0xCFE8F3, 0x252D63)
     // Große Karte
     static let hero = color(0x121B5C, 0x18205A)
     static let heroTile = color(0x232C6E, 0x242C6C)

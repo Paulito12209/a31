@@ -2,16 +2,16 @@ import A31Core
 import SwiftUI
 import UIKit
 
-/// Liniertes Blatt. Jeder Block ist ein Vielfaches einer Zeile hoch, so sitzt die Schrift auf den Linien.
+/// Text und Checkboxen auf dem linierten Blatt. Jeder Block ist ein Vielfaches einer Zeile hoch, so sitzt die Schrift auf den Linien.
 struct NotePaper: View {
     @Binding var editor: NoteEditor
     /// hierhin soll die Schreibmarke springen
     @Binding var focus: NoteEditor.Cursor?
     /// hier steht sie gerade
     @Binding var cursor: NoteEditor.Cursor?
-    /// ob gerade in einem Block geschrieben wird
-    @Binding var writing: Bool
     let line: CGFloat
+    /// ob gerade in einem Block geschrieben wird
+    let onEditing: (Bool) -> Void
     let changed: () -> Void
 
     var body: some View {
@@ -30,8 +30,8 @@ struct NotePaper: View {
                             editor.toggle(b.id)
                             changed()
                         } label: {
-                            Image(systemName: done ? "checkmark.square.fill" : "square").font(.system(size: 19, weight: .medium)).foregroundStyle(done ? Theme.sky : Theme.text)
-                                .frame(width: 26, height: line)
+                            Image(systemName: done ? "checkmark.square.fill" : "square").font(.system(size: line * 0.78, weight: .medium)).foregroundStyle(done ? Theme.sky : Theme.text)
+                                .frame(width: line, height: line, alignment: .leading)
                                 .contentShape(Rectangle().inset(by: -9))
                         }
                         .buttonStyle(.plain)
@@ -43,24 +43,12 @@ struct NotePaper: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: line * 9, alignment: .topLeading)
-        .background(alignment: .top) { rules }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .onTapGesture {
             // Leere Fläche unter dem Text: am Ende weiterschreiben
             if let last = editor.blocks.last { focus = .init(block: last.id, offset: last.text.utf16.count) }
         }
-    }
-
-    private var rules: some View {
-        Canvas { ctx, size in
-            var y = line - 1
-            while y < size.height {
-                ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(Theme.paperLine))
-                y += line
-            }
-        }
-        .accessibilityHidden(true)
     }
 
     private func focusAfter(_ id: UUID) {
@@ -69,15 +57,17 @@ struct NotePaper: View {
     }
 
     private func field(_ b: NoteBlock, struck: Bool) -> some View {
-        BlockField(
-            block: b, line: line, struck: struck,
-            placeholder: editor.blocks.count == 1 ? "Schreib etwas …" : "",
+        RuledField(
+            id: b.id, text: b.text, line: line, look: struck ? .done : .body,
+            label: b.isCheck ? "Aufgabe" : "Notiz",
+            placeholder: editor.blocks.count == 1 ? "Was möchtest du festhalten?" : "",
+            entersNext: b.isCheck,
             focus: $focus,
             onChange: { text in
                 editor.setText(text, of: b.id)
                 changed()
             },
-            onEditing: { writing = $0 },
+            onEditing: onEditing,
             onCursor: { cursor = .init(block: b.id, offset: $0) },
             onEnter: { offset in
                 focus = editor.enter(in: b.id, at: offset)
@@ -93,41 +83,52 @@ struct NotePaper: View {
     }
 }
 
-/// Textfeld für einen Block. UITextView, weil SwiftUI die Rücktaste am Zeilenanfang nicht meldet.
-private struct BlockField: UIViewRepresentable {
-    let block: NoteBlock
+/// Textfeld, dessen Schrift auf den Linien sitzt: Titel, Notizblock oder Notiz zu einem Bild.
+/// UITextView, weil SwiftUI die Rücktaste am Zeilenanfang nicht meldet.
+struct RuledField: UIViewRepresentable {
+    enum Look { case title, body, done }
+
+    let id: UUID
+    let text: String
     let line: CGFloat
-    let struck: Bool
-    let placeholder: String
+    var look = Look.body
+    /// für VoiceOver
+    let label: String
+    var placeholder = ""
+    /// Enter fügt keine neue Zeile ein, sondern ruft `onEnter`
+    var entersNext = false
     @Binding var focus: NoteEditor.Cursor?
     let onChange: (String) -> Void
     let onEditing: (Bool) -> Void
-    let onCursor: (Int) -> Void
-    let onEnter: (Int) -> Void
-    let onBackspace: () -> Void
+    var onCursor: (Int) -> Void = { _ in }
+    var onEnter: (Int) -> Void = { _ in }
+    var onBackspace: () -> Void = {}
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    func makeUIView(context: Context) -> BlockTextView {
-        let v = BlockTextView()
+    func makeUIView(context: Context) -> RuledTextView {
+        let v = RuledTextView()
         v.delegate = context.coordinator
         v.isScrollEnabled = false
         v.backgroundColor = .clear
         v.textContainerInset = .zero
         v.textContainer.lineFragmentPadding = 0
         v.adjustsFontForContentSizeCategory = false // Größe kommt über `line`
+        v.clipsToBounds = false // große Titelschrift ragt etwas über ihre Zeile
         v.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         v.onBackspaceAtStart = { [weak coordinator = context.coordinator] in coordinator?.parent.onBackspace() }
         return v
     }
 
-    func updateUIView(_ v: BlockTextView, context: Context) {
+    func updateUIView(_ v: RuledTextView, context: Context) {
         context.coordinator.parent = self
-        let style = BlockTextView.Style(line: line, struck: struck)
+        let style = RuledTextView.Style(line: line, look: look)
         // Während japanischer/chinesischer Eingabe oder Diktat nicht dazwischenfunken
-        if v.style != style || (v.text != block.text && v.markedTextRange == nil) { v.show(block.text, style: style) }
+        if v.style != style || (v.text != text && v.markedTextRange == nil) { v.show(text, style: style) }
         v.placeholder = placeholder
-        guard let want = focus, want.block == block.id else { return }
+        v.accessibilityLabel = label
+        v.returnKeyType = look == .title ? .next : .default
+        guard let want = focus, want.block == id else { return }
         DispatchQueue.main.async {
             guard focus == want else { return }
             focus = nil
@@ -138,18 +139,18 @@ private struct BlockField: UIViewRepresentable {
         }
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: BlockTextView, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: RuledTextView, context: Context) -> CGSize? {
         guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
         let height = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         return CGSize(width: width, height: max(1, (height / line).rounded()) * line)
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
-        var parent: BlockField
-        init(_ parent: BlockField) { self.parent = parent }
+        var parent: RuledField
+        init(_ parent: RuledField) { self.parent = parent }
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard parent.block.isCheck, text == "\n" else { return true }
+            guard parent.entersNext, text == "\n" else { return true }
             if range.length > 0 {
                 // Markierten Text ersetzt Enter wie gewohnt: erst löschen, dann teilen
                 parent.onChange((textView.text as NSString).replacingCharacters(in: range, with: ""))
@@ -160,7 +161,7 @@ private struct BlockField: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             parent.onChange(textView.text)
-            (textView as? BlockTextView)?.revealCursor()
+            (textView as? RuledTextView)?.revealCursor()
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
@@ -170,17 +171,17 @@ private struct BlockField: UIViewRepresentable {
         func textViewDidBeginEditing(_ textView: UITextView) {
             parent.onEditing(true)
             parent.onCursor(textView.selectedRange.location)
-            (textView as? BlockTextView)?.revealCursor()
+            (textView as? RuledTextView)?.revealCursor()
         }
 
         func textViewDidEndEditing(_ textView: UITextView) { parent.onEditing(false) }
     }
 }
 
-private final class BlockTextView: UITextView {
+final class RuledTextView: UITextView {
     struct Style: Equatable {
         let line: CGFloat
-        let struck: Bool
+        let look: RuledField.Look
     }
 
     var onBackspaceAtStart: () -> Void = {}
@@ -209,21 +210,23 @@ private final class BlockTextView: UITextView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        hint.frame = CGRect(x: 0, y: 0, width: bounds.width, height: style?.line ?? 28)
+        hint.frame = CGRect(x: 0, y: 0, width: bounds.width, height: style?.line ?? Paper.line)
     }
 
     func show(_ text: String, style: Style) {
         self.style = style
-        let font = UIFont(name: "Outfit-Regular", size: style.line * 0.62) ?? .systemFont(ofSize: style.line * 0.62)
+        let title = style.look == .title
+        // Sehr große Schrift: der Titel muss nicht noch weiter wachsen als der Text
+        let size = title ? min(style.line * 0.96, max(44, style.line * 0.75)) : style.line * 0.75
+        let font = UIFont(name: title ? "Outfit-Bold" : "Outfit-Regular", size: size) ?? .systemFont(ofSize: size)
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = style.line
-        paragraph.maximumLineHeight = style.line
+        paragraph.maximumLineHeight = style.line // kein baselineOffset: das macht die Zeilen kürzer als den Linienabstand
         var look: [NSAttributedString.Key: Any] = [
             .font: font, .paragraphStyle: paragraph,
-            .foregroundColor: UIColor(style.struck ? Theme.muted : Theme.text),
-            .baselineOffset: (style.line - font.lineHeight) / 4,
+            .foregroundColor: UIColor(style.look == .done ? Theme.muted : Theme.text),
         ]
-        if style.struck { look[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+        if style.look == .done { look[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
         let selection = selectedRange
         attributedText = NSAttributedString(string: text, attributes: look)
         typingAttributes = look

@@ -2,24 +2,27 @@ import A31Core
 import PhotosUI
 import SwiftUI
 
-/// Ein Eintrag: Titel, liniertes Blatt mit Text und Checkboxen, Bilder. Speichert von selbst.
+/// Ein Eintrag als ganzes liniertes Blatt: Datum, Titel, Text mit Checkboxen, Notizen zu den Bildern.
+/// Die Bilder liegen unten in einer schwebenden Leiste. Speichert von selbst.
 struct NoteView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
+    @Environment(TabBarState.self) private var tabBar
     let entryId: String
 
     @State private var entry: LogEntry?
     @State private var title = ""
     @State private var editor = NoteEditor(text: "")
     @State private var noteId: String?
-    /// Ältere Einträge können mehrere Textteile haben; sie werden darunter angezeigt
-    @State private var captions: [String: String] = [:]
+    /// Notizen zu Bildern; ältere Einträge können auch mehrere Textteile haben. Leere stehen nicht auf dem Blatt.
+    @State private var captions: [String: NoteBlock] = [:]
     @State private var focus: NoteEditor.Cursor?
     @State private var cursor: NoteEditor.Cursor?
-    @FocusState private var titleFocused: Bool
-    /// Schreibmarke steht im Notizblatt
-    @State private var writing = false
+    /// hier wird gerade geschrieben
+    @State private var writing: Part?
+    @State private var titleId = UUID()
+    @State private var pageHeight: CGFloat = 0
     @State private var viewer: ImageStart?
     @State private var camera = false
     @State private var pickPhotos = false
@@ -29,47 +32,52 @@ struct NoteView: View {
     @State private var saving: Task<Void, Never>?
     @State private var deleted = false
     @State private var busy = false
-    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 28
+    @ScaledMetric(relativeTo: .body) private var scaledLine = Paper.line
+
+    private enum Part { case title, text, caption }
 
     struct ImageStart: Identifiable {
         let index: Int
         var id: Int { index }
     }
 
+    /// ganze Punkte, damit die Linien scharf bleiben
+    private var line: CGFloat { scaledLine.rounded() }
     private var images: [LogImage] { entry?.images ?? [] }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if !images.isEmpty || busy { imageRow }
-                VStack(alignment: .leading, spacing: 0) {
-                    TextField("Titel", text: $title, axis: .vertical)
-                        .font(.app(24, .bold, relativeTo: .title2)).foregroundStyle(Theme.text)
-                        .focused($titleFocused)
-                        .submitLabel(.next)
-                        .padding(.bottom, 12)
-                        .onChange(of: title) { _, new in
-                            if new.contains("\n") {
-                                title = new.replacingOccurrences(of: "\n", with: "")
-                                titleFocused = false
-                                if let first = editor.blocks.first(where: { $0.kind != .divider }) { focus = .init(block: first.id, offset: 0) }
-                            }
-                            scheduleSave()
-                        }
-                    NotePaper(editor: $editor, focus: $focus, cursor: $cursor, writing: $writing, line: line, changed: scheduleSave)
+            VStack(alignment: .leading, spacing: 0) {
+                if let entry {
+                    Text(Dates.shortDateTime(entry.createdAt)).font(.app(13, .semibold)).foregroundStyle(Theme.muted)
+                        .lineLimit(1).minimumScaleFactor(0.5).frame(height: line)
                 }
-                .padding(18)
-                .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                titleField.padding(.bottom, line)
+                NotePaper(editor: $editor, focus: $focus, cursor: $cursor, line: line, onEditing: { editing($0, .text) }, changed: scheduleSave)
+                    .padding(.bottom, shownCaptions.isEmpty ? 0 : line)
                 captionFields
-                if let entry { Text(Dates.shortDateTime(entry.createdAt)).font(.app(13, relativeTo: .caption)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity) }
             }
-            .padding(Theme.screenPadding)
+            .padding(.leading, Paper.textLeading).padding(.trailing, Theme.screenPadding)
+            .padding(.top, 28).padding(.bottom, line)
+            .frame(maxWidth: .infinity, minHeight: pageHeight, alignment: .topLeading)
+            .background {
+                // Leere Fläche unter dem Text: am Ende weiterschreiben
+                if captions.isEmpty { Color.clear.contentShape(Rectangle()).onTapGesture(perform: writeAtEnd).accessibilityHidden(true) }
+            }
+            .background(alignment: .top) { Color.clear.ruledPaper(line: line).padding(.top, 28) }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) { writingBar }
-        .background(Theme.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { toolbar }
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ZStack(alignment: .bottom) {
+                if writing != nil { writingBar.transition(.opacity) } else { imageBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            }
+            .animation(.easeOut(duration: 0.24), value: writing == nil)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        .swipeBackWithoutBar()
         .onAppear(perform: load)
         .onDisappear(perform: leave)
         .onChange(of: phase) { _, new in if new != .active { save() } }
@@ -83,7 +91,7 @@ struct NoteView: View {
             .ignoresSafeArea()
         }
         .fullScreenCover(item: $viewer) { start in
-            ImagePager(images: images, start: start.index) { deletingImage = $0 }
+            ImagePager(images: images, start: start.index, onNote: addCaption) { deletingImage = $0 }
         }
         .alert("Eintrag löschen?", isPresented: $askDelete) {
             Button("Abbrechen", role: .cancel) {}
@@ -105,39 +113,77 @@ struct NoteView: View {
         }
     }
 
-    // MARK: Leiste
+    // MARK: Blatt
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            Menu {
-                if CameraView.isAvailable { Button("Foto aufnehmen", systemImage: "camera") { camera = true } }
-                Button("Aus Fotos wählen", systemImage: "photo.on.rectangle") { pickPhotos = true }
-            } label: { Label("Bild hinzufügen", systemImage: "photo.badge.plus") }
-            Menu {
-                if !shareText.isEmpty { ShareLink(item: shareText) { Label("Text teilen", systemImage: "square.and.arrow.up") } }
-                Button("Löschen", systemImage: "trash", role: .destructive) { askDelete = true }
-            } label: { Label("Mehr", systemImage: "ellipsis.circle") }
+    private var titleField: some View {
+        RuledField(
+            id: titleId, text: title, line: line, look: .title, label: "Titel", placeholder: "Titel", entersNext: true, focus: $focus,
+            onChange: { new in
+                title = new.replacingOccurrences(of: "\n", with: " ")
+                scheduleSave()
+            },
+            onEditing: { editing($0, .title) },
+            onEnter: { _ in
+                if let first = editor.blocks.first(where: { $0.kind != .divider }) { focus = .init(block: first.id, offset: 0) }
+            }
+        )
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func editing(_ on: Bool, _ part: Part) {
+        if on { writing = part } else if writing == part { writing = nil }
+    }
+
+    private func writeAtEnd() {
+        if let last = editor.blocks.last { focus = .init(block: last.id, offset: last.text.utf16.count) }
+    }
+
+    // MARK: Leisten
+
+    private var header: some View {
+        HStack {
+            Button { dismiss() } label: { headerIcon("chevron.left").frame(width: 48) }
+                .paperPill()
+                .accessibilityLabel("Zurück")
+            Spacer()
+            HStack(spacing: 0) {
+                ShareLink(item: shareText) { headerIcon("square.and.arrow.up") }
+                    .disabled(shareText.isEmpty).opacity(shareText.isEmpty ? 0.4 : 1)
+                    .accessibilityLabel("Text teilen")
+                Menu {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { askDelete = true }
+                } label: { headerIcon("ellipsis") }
+                    .accessibilityLabel("Mehr")
+            }
+            .padding(.horizontal, 2)
+            .paperPill()
         }
+        .buttonStyle(PressableCard())
+        .padding(.horizontal, 16).padding(.top, 8)
+    }
+
+    private func headerIcon(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.text)
+            .frame(width: 45, height: 48).contentShape(Rectangle())
     }
 
     /// Über der Tastatur. Die Tastaturleiste von SwiftUI erscheint nur bei SwiftUI-Feldern, nicht beim Notizblatt.
-    @ViewBuilder
     private var writingBar: some View {
-        if writing || titleFocused {
-            HStack(spacing: 4) {
+        HStack(spacing: 4) {
+            // Checkbox und Trennlinie gibt es nur im Text, nicht in der Notiz zu einem Bild
+            if writing != .caption {
                 barIcon("Checkbox", "checklist") { insert(.check(false)) }
                 barIcon("Trennlinie", "minus") { insert(.divider) }
-                Spacer()
-                Button("Fertig") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
-                    .font(.app(16, .semibold)).padding(.horizontal, 14).frame(minHeight: 44)
             }
-            .foregroundStyle(Theme.text)
-            .padding(.horizontal, 8)
-            .background(Theme.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.border))
-            .padding(.horizontal, Theme.screenPadding).padding(.vertical, 8)
+            Spacer()
+            Button("Fertig") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                .font(.app(16, .semibold)).padding(.horizontal, 14).frame(minHeight: 44)
         }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, 8)
+        .background(Theme.surface, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.border))
+        .padding(.horizontal, Theme.screenPadding).padding(.vertical, 8)
     }
 
     private func barIcon(_ label: String, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -148,13 +194,13 @@ struct NoteView: View {
     }
 
     private var shareText: String {
-        [title, editor.blocks.map { b in
+        ([title, editor.blocks.map { b in
             switch b.kind {
             case .check(let done): return "\(done ? "☑" : "☐") \(b.text)"
             case .divider: return "—"
             case .text: return b.text
             }
-        }.joined(separator: "\n")].joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        }.joined(separator: "\n")] + shownCaptions.map { captions[$0.id]?.text ?? "" }).filter { !$0.isEmpty }.joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func insert(_ kind: NoteBlock.Kind) {
@@ -164,46 +210,117 @@ struct NoteView: View {
 
     // MARK: Bilder
 
-    private var imageRow: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 10) {
-                ForEach(Array(images.enumerated()), id: \.element.id) { i, image in
-                    Button { viewer = ImageStart(index: i) } label: {
-                        LocalImage(file: image.file).frame(width: 132, height: 168).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    }
-                    .buttonStyle(PressableCard())
-                    .contextMenu {
-                        Button("Notiz zum Bild", systemImage: "text.bubble") { addCaption(image) }
-                        Button("Bild löschen", systemImage: "trash", role: .destructive) { deletingImage = image }
-                    }
-                    .accessibilityLabel("Bild \(i + 1) von \(images.count)")
+    /// Vorschau (öffnet die Bilder groß), Mediathek und Kamera.
+    private var imageBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                if images.isEmpty {
+                    libraryButton { HStack(spacing: 12) { thumbs; imageText } }
+                } else {
+                    Button { viewer = ImageStart(index: 0) } label: { thumbs.padding(.trailing, 12).contentShape(Rectangle()) }
+                        .accessibilityLabel(images.count == 1 ? "1 Bild groß ansehen" : "\(images.count) Bilder groß ansehen")
+                    libraryButton { imageText }
                 }
-                if busy { ProgressView().frame(width: 80, height: 168) }
             }
+            Button { if CameraView.isAvailable { camera = true } else { pickPhotos = true } } label: {
+                Image(systemName: "camera").font(.system(size: 23, weight: .medium)).foregroundStyle(Theme.onPrimary)
+                    .frame(width: 60, height: 60).background(Theme.primary, in: Circle())
+            }
+            .accessibilityLabel("Foto aufnehmen")
         }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
+        .buttonStyle(PressableCard())
+        .padding(.leading, 11).padding(.trailing, 9)
+        .frame(height: 76)
+        .paperPill()
+        .shadow(color: Theme.navy.opacity(0.12), radius: 12, y: 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        // gleicher Abstand nach unten wie die Hauptnavigation
+        .padding(.bottom, tabBar.space - FloatingTabBar.height)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Bilder")
     }
 
-    /// Notizen zu einzelnen Bildern und weitere Textteile.
+    private func libraryButton<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Button { pickPhotos = true } label: { content().frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).contentShape(Rectangle()) }
+            .accessibilityLabel("Bild aus der Mediathek hinzufügen")
+    }
+
+    private var imageText: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(images.isEmpty ? "Bild hinzufügen" : "\(images.count == 1 ? "1 Bild" : "\(images.count) Bilder") · Mediathek")
+                .font(.app(16, .semibold)).foregroundStyle(Theme.text)
+            Text("nur auf diesem iPhone").font(.app(13, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var thumbs: some View {
+        ZStack(alignment: .topLeading) {
+            if images.count > 1 { thumb(images[1]).rotationEffect(.degrees(8)).offset(x: 14, y: 2) }
+            if let first = images.first {
+                thumb(first).offset(x: 4, y: 6)
+            } else {
+                Image(systemName: "photo").font(.system(size: 18, weight: .medium)).foregroundStyle(Theme.text)
+                    .frame(width: 46, height: 54)
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                    .opacity(busy ? 0 : 1)
+                    .offset(x: 4, y: 6)
+            }
+            if busy { ProgressView().frame(width: 46, height: 54).offset(x: 4, y: 6) }
+        }
+        .frame(width: 70, height: 62, alignment: .topLeading)
+    }
+
+    private func thumb(_ image: LogImage) -> some View {
+        LocalImage(file: image.file, edge: 400).frame(width: 46, height: 54)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.surface, lineWidth: 2))
+    }
+
+    /// Weitere Textteile, dann die Notizen in der Reihenfolge der Bilder.
+    private var shownCaptions: [LogNote] {
+        let notes = (entry?.notes ?? []).filter { $0.id != noteId && captions[$0.id] != nil }
+        return notes.filter { imageIndex($0) == nil } + notes.filter { imageIndex($0) != nil }.sorted { imageIndex($0)! < imageIndex($1)! }
+    }
+
+    private func imageIndex(_ note: LogNote) -> Int? { images.firstIndex { $0.id == note.imageId } }
+
     @ViewBuilder
     private var captionFields: some View {
-        ForEach((entry?.notes ?? []).filter { $0.id != noteId }) { n in
-            VStack(alignment: .leading, spacing: 6) {
-                if let id = n.imageId, let i = images.firstIndex(where: { $0.id == id }) {
-                    Text("Zu Bild \(i + 1)").font(.app(14, .semibold, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+        ForEach(shownCaptions) { n in
+            if let block = captions[n.id] {
+                let number = imageIndex(n).map { $0 + 1 }
+                VStack(alignment: .leading, spacing: 0) {
+                    if let number {
+                        Text("Zu Bild \(number)").font(.app(13, .semibold)).foregroundStyle(Theme.muted)
+                            .lineLimit(1).frame(height: line).accessibilityAddTraits(.isHeader)
+                    }
+                    RuledField(
+                        id: block.id, text: block.text, line: line, label: number.map { "Notiz zu Bild \($0)" } ?? "Notiz", placeholder: "Notiz", focus: $focus,
+                        onChange: { text in
+                            captions[n.id]?.text = text
+                            scheduleSave()
+                        },
+                        onEditing: { editing($0, .caption) }
+                    )
                 }
-                TextField("Notiz", text: Binding(get: { captions[n.id] ?? n.text }, set: { captions[n.id] = $0; scheduleSave() }), axis: .vertical)
-                    .font(.app(16)).foregroundStyle(Theme.text)
+                .padding(.top, line)
             }
-            .card(Theme.paper, padding: 16)
         }
     }
 
     private func addCaption(_ image: LogImage) {
-        guard entry?.notes.contains(where: { $0.imageId == image.id }) != true else { return }
-        model.change { try $0.addNote(to: entryId, imageId: image.id) }
-        withAnimation { reloadImages() }
+        var id = entry?.notes.first { $0.imageId == image.id }?.id
+        if id == nil {
+            id = model.change { try $0.addNote(to: entryId, imageId: image.id) }
+            reloadImages()
+        }
+        guard let id else { return }
+        let block = captions[id] ?? NoteBlock()
+        captions[id] = block
+        focus = .init(block: block.id, offset: block.text.utf16.count)
     }
 
     private func add(_ items: [PhotosPickerItem]) {
@@ -236,7 +353,7 @@ struct NoteView: View {
         let main = e.notes.first { $0.imageId == nil }
         noteId = main?.id
         editor = NoteEditor(text: main?.text ?? "")
-        if e.title.isEmpty, e.images.isEmpty, e.notes.allSatisfy({ $0.text.isEmpty }) { titleFocused = true }
+        for n in e.notes where n.id != noteId && !n.text.isEmpty { captions[n.id] = NoteBlock(text: n.text) }
     }
 
     private func reloadImages() {
@@ -258,7 +375,7 @@ struct NoteView: View {
         let text = editor.text
         let changedTitle = old.title != title
         let changedText = noteId == nil ? !text.isEmpty : old.notes.first { $0.id == noteId }?.text != text
-        let changedCaptions = captions.filter { id, t in old.notes.first { $0.id == id }?.text != t }
+        let changedCaptions = captions.filter { id, b in old.notes.first { $0.id == id }?.text != b.text }
         guard changedTitle || changedText || !changedCaptions.isEmpty else { return }
         let id = model.change { store -> String? in
             if changedTitle { try store.setTitle(title, of: entryId) }
@@ -267,7 +384,7 @@ struct NoteView: View {
                 if target == nil { target = try store.addNote(to: entryId, imageId: nil) }
                 if let target { try store.setText(text, ofNote: target) }
             }
-            for (n, t) in changedCaptions { try store.setText(t, ofNote: n) }
+            for (n, b) in changedCaptions { try store.setText(b.text, ofNote: n) }
             return target
         }
         guard let id else { return }
@@ -291,13 +408,15 @@ struct ImagePager: View {
     @Environment(\.dismiss) private var dismiss
     let images: [LogImage]
     let start: Int
+    let onNote: (LogImage) -> Void
     let onDelete: (LogImage) -> Void
     @State private var page: Int?
     @State private var chrome = true
 
-    init(images: [LogImage], start: Int, onDelete: @escaping (LogImage) -> Void) {
+    init(images: [LogImage], start: Int, onNote: @escaping (LogImage) -> Void, onDelete: @escaping (LogImage) -> Void) {
         self.images = images
         self.start = start
+        self.onNote = onNote
         self.onDelete = onDelete
         _page = State(initialValue: start)
     }
@@ -319,23 +438,27 @@ struct ImagePager: View {
         .background(Color.black.ignoresSafeArea())
         .overlay(alignment: .top) {
             if chrome {
-                HStack {
+                HStack(spacing: 10) {
                     RoundIcon(icon: "xmark", label: "Schließen") { dismiss() }
                     Spacer()
+                    RoundIcon(icon: "text.bubble", label: "Notiz zum Bild") { close(then: onNote) }
+                    RoundIcon(icon: "trash", label: "Bild löschen") { close(then: onDelete) }
+                }
+                .overlay {
                     if images.count > 1 { Text("\((page ?? start) + 1) / \(images.count)").font(.app(16, .semibold)).monospacedDigit().foregroundStyle(.white) }
-                    Spacer()
-                    RoundIcon(icon: "trash", label: "Bild löschen") {
-                        let i = page ?? start
-                        dismiss()
-                        // Rückfrage erst zeigen, wenn die Ansicht zu ist
-                        if images.indices.contains(i) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { onDelete(images[i]) } }
-                    }
                 }
                 .padding(.horizontal, 16).padding(.top, 8)
                 .transition(.opacity)
             }
         }
         .statusBarHidden(!chrome)
+    }
+
+    /// Rückfrage oder Tastatur erst zeigen, wenn die Ansicht zu ist.
+    private func close(then action: @escaping (LogImage) -> Void) {
+        let i = page ?? start
+        dismiss()
+        if images.indices.contains(i) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { action(images[i]) } }
     }
 }
 
