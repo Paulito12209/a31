@@ -15,8 +15,7 @@
       <circle cx="52" cy="31" r="11"/><circle cx="120" cy="31" r="11"/>
     </g>
     <path d="M34 65Q35 25 74 19L70 12Q80 12 86 17L87 8Q97 10 101 19Q136 24 138 65L143 74L137 73L140 82L134 80C122 118 50 118 38 80L32 83L35 74L29 75Z" fill="url(#fur)"/>
-    <path d="M92 19q30 2 38 27c6 32-32 31-33 10s14-19-5-37" fill="#29518F"/>
-    <g fill="#FF9F9F">
+    <g fill="#29518F">
       <ellipse cx="55" cy="70" rx="10" ry="5"/><ellipse cx="117" cy="70" rx="10" ry="5"/>
     </g>
     <ellipse cx="86" cy="76" rx="23" ry="18" fill="#FFFFFF"/>
