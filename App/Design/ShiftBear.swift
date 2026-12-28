@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ShiftBear: View {
     let motif: Shift.Motif
-    let day: DayKey
+    let season: BearSeason
     let color: BearColor
 
     var body: some View {
@@ -14,7 +14,7 @@ struct ShiftBear: View {
             } else {
                 Image(.workingBear).resizable().scaledToFit().fur(color)
                     .overlay(alignment: .topTrailing) {
-                        SeasonalDetail(season: .on(day)).frame(width: 20, height: 19)
+                        SeasonalDetail(season: season).frame(width: 20, height: 19)
                             .padding(.trailing, 6)
                     }
                     .overlay(alignment: .bottomTrailing) {
@@ -22,7 +22,7 @@ struct ShiftBear: View {
                             .font(.system(size: 21, weight: .semibold))
                             .foregroundStyle(Theme.pause)
                             .frame(width: 30, height: 28)
-                            .padding(.bottom, 7)
+                            .padding(.bottom, 11)
                     }
             }
         }
@@ -58,23 +58,7 @@ private struct SeasonalDetail: View {
     var body: some View {
         switch season {
         case .christmas:
-            Image(systemName: "tree.fill").resizable().scaledToFit()
-                .foregroundStyle(Color(red: 0.52, green: 0.89, blue: 0.79))
-                .padding(.top, 3)
-                .overlay {
-                    GeometryReader { geo in
-                        let w = geo.size.width
-                        let h = geo.size.height
-                        Image(systemName: "star.fill").resizable().scaledToFit()
-                            .foregroundStyle(Theme.pause).frame(width: w * 0.32)
-                            .position(x: w / 2, y: h * 0.15)
-                        ForEach(0..<3) { i in
-                            Circle().fill(i == 1 ? Theme.pause : Theme.onHero)
-                                .frame(width: w * 0.11, height: w * 0.11)
-                                .position(x: w * [0.46, 0.59, 0.39][i], y: h * [0.42, 0.56, 0.7][i])
-                        }
-                    }
-                }
+            EmptyView() // Die ganze Karte hat einen Weihnachtsbaum.
         case .winter:
             Image(systemName: "snowflake").resizable().scaledToFit().foregroundStyle(Theme.onHero)
         case .spring:

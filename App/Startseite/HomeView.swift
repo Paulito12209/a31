@@ -300,24 +300,32 @@ private struct HeroCard: View {
 
     var body: some View {
         let own = model.shift(on: day)
+        let season = BearSeason.on(day)
+        let motif = own == nil ? Shift.Motif.dayOff : own?.motif
+        let workingBear = motif == .dayOff ? nil : motif
+        let christmas = workingBear != nil && season == .christmas
         // Freier Tag: die nächste Schicht danach. Bei vergangenen Tagen gibt es nichts anzukündigen.
         let shown = own ?? (day >= model.today ? model.nextShift(after: max(Date(), Dates.startOfDay(day))) : nil)
         VStack(alignment: .leading, spacing: 2) {
             Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
                 .font(.serif(28)).lineLimit(1)
+                .background { if christmas { SnowTextBackground() } }
                 .padding(.trailing, 46)
                 .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
                 .accessibilityAddTraits(.isHeader)
-            caption(own, next: shown)
+            caption(own, next: shown, christmas: christmas)
             if let shown {
                 // Uhrzeit abgesetzt von Tag und Herkunft; am freien Tag zurückgenommen, sie gilt ja nicht heute
-                if let motif = own == nil ? Shift.Motif.dayOff : shown.motif {
+                if let motif {
                     time(shown, compact: true)
                         .opacity(own == nil ? 0.7 : 1)
                         .padding(.trailing, motif == .dayOff ? 108 : 96)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                         .background(alignment: .trailing) {
-                            ShiftBear(motif: motif, day: day, color: model.bearColor).frame(width: motif == .dayOff ? 100 : 86, height: 56)
+                            if motif == .dayOff {
+                                ShiftBear(motif: motif, season: season, color: model.bearColor)
+                                    .frame(width: 100, height: 56)
+                            }
                         }
                 } else {
                     time(shown).padding(.top, 2)
@@ -326,11 +334,13 @@ private struct HeroCard: View {
                 if shown.conflict != nil, let mine = shown.own, own != nil {
                     conflict(shown, own: mine)
                 } else {
-                    TimelineView(.everyMinute) { t in stats(shown, now: t.date) }
+                    TimelineView(.everyMinute) { t in
+                        stats(shown, now: t.date, motif: workingBear, season: season)
+                    }
                 }
             } else {
                 Color.clear
-                    .background { ShiftBear(motif: .dayOff, day: day, color: model.bearColor).padding(.top, 6) }
+                    .background { ShiftBear(motif: .dayOff, season: season, color: model.bearColor).padding(.top, 6) }
             }
         }
         .foregroundStyle(Theme.onHero)
@@ -350,6 +360,9 @@ private struct HeroCard: View {
                 DayOffCloud()
             }
         }
+        .background {
+            if christmas { ChristmasScene() }
+        }
         .deco(150, Theme.decoOnHero, x: 40, y: -50)
         .background(Theme.hero)
         .clipShape(RoundedRectangle(cornerRadius: Theme.heroRadius, style: .continuous))
@@ -359,13 +372,14 @@ private struct HeroCard: View {
     // MARK: Zeilen
 
     /// Die kleine Zeile unter dem Tag: woher die Schicht kommt oder wann die nächste ist.
-    private func caption(_ own: Shift?, next: Shift?) -> some View {
+    private func caption(_ own: Shift?, next: Shift?, christmas: Bool) -> some View {
         let (text, icon) = captionText(own, next: next)
         return HStack(spacing: 5) {
             if let icon { Image(systemName: icon).font(.system(size: 11, weight: .semibold)).accessibilityHidden(true) }
             Text(text).font(.app(14, .medium, relativeTo: .footnote)).lineLimit(1)
         }
         .opacity(0.75)
+        .background { if christmas { SnowTextBackground() } }
         .padding(.trailing, 46)
     }
 
@@ -399,7 +413,7 @@ private struct HeroCard: View {
             .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
     }
 
-    private func stats(_ s: Shift, now: Date) -> some View {
+    private func stats(_ s: Shift, now: Date, motif: Shift.Motif?, season: BearSeason) -> some View {
         HStack(spacing: 8) {
             if !s.isCancelled {
                 if now < s.start {
@@ -412,6 +426,14 @@ private struct HeroCard: View {
                 stat(model.reminder.enabled ? Dates.time(s.start.addingTimeInterval(-Double(model.reminder.leadMinutes) * 60)) : "Aus", "Erinnerung")
             }
             stat(Dates.hoursDecimal(s.end.timeIntervalSince(s.start)), s.sick == nil ? "geplant" : "gearbeitet")
+                .overlay(alignment: .top) {
+                    if let motif {
+                        ShiftBear(motif: motif, season: season, color: model.bearColor)
+                            .frame(width: 86, height: 56)
+                            // Bauch bis zur Kante, nur die Pfoten liegen auf dem Kästchen.
+                            .offset(y: -45)
+                    }
+                }
         }
     }
 

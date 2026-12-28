@@ -4,8 +4,8 @@
       <stop stop-color="#CCF4FF"/><stop offset="1" stop-color="#56B7E9"/>
     </linearGradient>
   </defs>
-  <path d="M40 132q4-66 54-66t53 66Z" fill="#3571AF"/>
-  <path d="M62 132q5-42 32-42t32 42Z" fill="#F1FBFF"/>
+  <path d="M40 116Q46 66 94 66T147 116Z" fill="#3571AF"/>
+  <path d="M62 116Q67 90 94 90T126 116Z" fill="#F1FBFF"/>
   <!-- Kopf -->
   <g transform="translate(0 1) rotate(-8 86 65)">
     <g fill="#F8FDFF">
@@ -26,7 +26,11 @@
     <ellipse cx="109" cy="56" rx="6" ry="8" fill="#121B5C"/>
     <circle cx="64" cy="53" r="2.5" fill="white"/><circle cx="111" cy="53" r="2.5" fill="white"/>
   </g>
-  <rect x="12" y="126" width="196" height="9" rx="4" fill="#BEE6F7"/>
+  <!-- Die Kante des Kästchens liegt bei y = 116. -->
+  <g fill="#060A22" opacity=".18">
+    <ellipse cx="51" cy="124" rx="21" ry="16"/>
+    <ellipse cx="130" cy="124" rx="21" ry="16"/>
+  </g>
   <g fill="url(#fur)">
     <ellipse cx="51" cy="119" rx="20" ry="17"/>
     <ellipse cx="130" cy="119" rx="20" ry="17"/>
