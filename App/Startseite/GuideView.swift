@@ -25,7 +25,7 @@ struct GuideView: View {
         ]),
         ("Deine Daten", [
             ("book.closed", "Logbuch", "Notizen, Checklisten und Fotos für dich. Lange drücken zum Löschen."),
-            ("iphone.and.arrow.forward", "Neues iPhone", "Einstellungen → „Auf ein anderes iPhone übertragen“. Datei zum Beispiel per WhatsApp an dich senden, dort öffnen und mit A31 teilen."),
+            ("iphone.and.arrow.forward", "Neues iPhone", "Einstellungen → „Auf neues iPhone umziehen“. Datei zum Beispiel per WhatsApp an dich senden, dort öffnen und mit A31 teilen."),
         ]),
     ]
 

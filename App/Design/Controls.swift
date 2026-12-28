@@ -38,6 +38,34 @@ struct SegmentPicker<Value: Hashable>: View {
     }
 }
 
+/// Zeile mit Titel links und Auswahl rechts, öffnet ein Menü.
+struct MenuRow<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let options: [(value: Value, label: String)]
+
+    private var current: String { options.first { $0.value == selection }?.label ?? "" }
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(title).foregroundStyle(Theme.text)
+                Spacer(minLength: 12)
+                Text(current).foregroundStyle(Theme.muted)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+            }
+            .font(.app(16)).multilineTextAlignment(.leading)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(current)
+    }
+}
+
 /// Minus und Plus. Gedrückt halten zählt weiter.
 struct StepField<Label: View>: View {
     @Binding var value: Int

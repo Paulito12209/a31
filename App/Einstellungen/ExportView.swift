@@ -19,7 +19,7 @@ struct ExportView: View {
                 Section {
                     button("Alles als Tabelle (CSV)", "Für Excel und Numbers", "tablecells", .csv)
                     button("Alles als JSON", "Für andere Programme", "curlybraces", .json)
-                } footer: { Text("Ohne Bilder. Zum Umziehen auf ein neues iPhone nimm „Auf ein anderes iPhone übertragen“.") }
+                } footer: { Text("Ohne Bilder. Zum Umziehen auf ein neues iPhone nimm „Auf neues iPhone umziehen“.") }
             }
             .themedRows()
         }

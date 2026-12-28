@@ -140,19 +140,9 @@ extension View {
     }
 }
 
-struct BearColorPicker: View {
-    @Binding var selection: BearColor
-
-    var body: some View {
-        Picker("Bärenfarbe", selection: $selection) {
-            ForEach(BearColor.allCases, id: \.self) { color in
-                Text(label(color)).tag(color)
-            }
-        }
-    }
-
-    private func label(_ color: BearColor) -> String {
-        switch color {
+extension BearColor {
+    var label: String {
+        switch self {
         case .sky: "Hellblau"
         case .white: "Weiß"
         case .mint: "Mint"

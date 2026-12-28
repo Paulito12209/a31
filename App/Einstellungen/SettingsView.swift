@@ -13,7 +13,6 @@ struct SettingsView: View {
     @State private var loaded = false
     @State private var customLead = false
     @State private var denied = false
-    @State private var privacy = false
     @State private var askErase = false
     @State private var lockBusy = false
 
@@ -26,34 +25,47 @@ struct SettingsView: View {
                         TextField("Vor- und Nachname", text: $name)
                             .textContentType(.name).autocorrectionDisabled().submitLabel(.done)
                             .onSubmit(saveName)
-                    } header: { Text("Name im Schichtplan") } footer: { Text("Damit findet die App beim Scannen deine Zeile.") }
+                    } header: { title("Name im Schichtplan") }
 
                     reminders
 
-                    Section("Erscheinungsbild") {
-                        BearColorPicker(selection: Binding(
+                    Section {
+                        MenuRow(title: "Bärenfarbe", selection: Binding(
                             get: { model.bearColor },
                             set: { color in model.change { try $0.setBearColor(color) } }
-                        ))
-                        SegmentPicker(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
+                        ), options: BearColor.allCases.map { ($0, $0.label) })
+                        MenuRow(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
+                    } header: { title("Aussehen") }
+
+                    Section {
+                        Toggle(isOn: Binding(get: { setting.appLock }, set: setLock)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("App sperren")
+                                Text("Mit Face ID, Touch ID oder Code").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                            }
+                        }
+                        .disabled(lockBusy)
+                    } header: { title("Sicherheit") }
+
+                    Section {
+                        NavigationLink("Auf neues iPhone umziehen") { TransferView() }
+                        NavigationLink("Als Datei exportieren") { ExportView() }
+                        NavigationLink("Datenschutz") {
+                            PrivacyList().navigationTitle("Datenschutz").navigationBarTitleDisplayMode(.inline)
+                        }
+                    } header: { title("Deine Daten") }
+
+                    Section {
+                        Button("Alle Daten löschen", role: .destructive) { askErase = true }.foregroundStyle(Theme.danger)
+                    } footer: {
+                        Text("A31 \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                            .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity).padding(.top, 8)
                     }
-
-                    Section {
-                        Toggle("App sperren", isOn: Binding(get: { setting.appLock }, set: setLock)).disabled(lockBusy)
-                    } header: { Text("Sicherheit") } footer: { Text("Öffnen nur mit Face ID, Touch ID oder deinem iPhone-Code.") }
-
-                    Section {
-                        NavigationLink { TransferView() } label: { Label("Auf ein anderes iPhone übertragen", systemImage: "iphone.and.arrow.forward") }
-                        NavigationLink { ExportView() } label: { Label("Zeiten und Daten als Datei", systemImage: "doc.text") }
-                        Button { privacy = true } label: { Label("Was heißt „Privat“?", systemImage: "lock") }
-                    } header: { Text("Deine Daten") } footer: { Text("Alles liegt nur auf diesem iPhone. Löschst du die App, sind die Daten weg.") }
-
-                    Section {
-                        Button("Alle Daten löschen", role: .destructive) { askErase = true }
-                    } footer: { Text("A31 \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")\nPrivates Hilfsmittel, keine offizielle Arbeitszeiterfassung.") }
                 }
                 .themedRows()
             }
+            .listSectionSpacing(30)
             .font(.app(16))
             .foregroundStyle(Theme.text)
             .scrollContentBackground(.hidden)
@@ -67,7 +79,6 @@ struct SettingsView: View {
             guard loaded, old != new else { return }
             model.change { try $0.save(new) }
         }
-        .sheet(isPresented: $privacy) { PrivacyView() }
         .alert("Alle Daten löschen?", isPresented: $askErase) {
             Button("Abbrechen", role: .cancel) {}
             Button("Endgültig löschen", role: .destructive) {
@@ -81,31 +92,36 @@ struct SettingsView: View {
         }
     }
 
+    /// Abschnittstitel: deutlich größer als die Zeilen darunter.
+    private func title(_ text: String) -> some View {
+        SectionHeader(title: text).textCase(nil).padding(.bottom, 4)
+    }
+
     private var reminders: some View {
         Section {
             Toggle("An Schichten erinnern", isOn: $setting.enabled)
             if setting.enabled {
-                Picker("Wie lange vorher?", selection: Binding(get: { customLead ? 0 : setting.leadMinutes }, set: { new in
+                MenuRow(title: "Wie lange vorher?", selection: Binding(get: { customLead ? 0 : setting.leadMinutes }, set: { new in
                     withAnimation { customLead = new == 0 }
                     if new > 0 { setting.leadMinutes = new }
-                })) {
-                    Text("1 Stunde").tag(60)
-                    Text("2 Stunden").tag(120)
-                    Text("Andere Zeit").tag(0)
-                }
+                }), options: [(60, "1 Stunde"), (120, "2 Stunden"), (0, "Andere Zeit")])
                 if customLead {
                     StepField(value: $setting.leadMinutes, range: Reminders.leadRange, step: 5, spoken: leadText) { Text(leadText) }
                 }
-                Toggle("Auch bei „Nicht stören“", isOn: $setting.asAlarm)
+                NavigationLink { UrgentReminderView(on: $setting.asAlarm) } label: {
+                    HStack {
+                        Text("Bei „Nicht stören“")
+                        Spacer(minLength: 12)
+                        Text(setting.asAlarm ? "Ein" : "Aus").foregroundStyle(Theme.muted)
+                    }
+                }
             }
             if denied {
                 Button { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) } } label: {
                     Label("Mitteilungen sind aus. In iOS einschalten", systemImage: "bell.slash")
                 }
             }
-        } header: { Text("Erinnerung") } footer: {
-            Text(setting.asAlarm ? "Kommt als dringende Mitteilung. Ist das iPhone stumm, bleibt sie stumm. Ein Wecker ersetzt sie nicht." : "Gilt für die nächsten 14 Tage. Öffne die App ab und zu, damit neue Schichten dazukommen.")
-        }
+        } header: { title("Erinnerung") }
     }
 
     private var leadText: String {
@@ -141,5 +157,32 @@ struct SettingsView: View {
             }
             lockBusy = false
         }
+    }
+}
+
+/// Unterseite: Erinnerung trotz „Nicht stören“, mit allem, was man dazu wissen sollte.
+private struct UrgentReminderView: View {
+    @Binding var on: Bool
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Trotzdem erinnern", isOn: $on)
+            } footer: {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Die Erinnerung kommt als dringende Mitteilung, auch wenn „Nicht stören“ an ist.")
+                    Text("Ist das iPhone stumm, bleibt sie stumm. Einen Wecker ersetzt sie nicht.")
+                    Text("Erinnerungen reichen 14 Tage voraus. Öffne A31 ab und zu, damit neue Schichten dazukommen.")
+                }
+                .font(.app(15)).foregroundStyle(Theme.muted).padding(.top, 6)
+            }
+            .themedRows()
+        }
+        .font(.app(16))
+        .foregroundStyle(Theme.text)
+        .scrollContentBackground(.hidden)
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("Bei „Nicht stören“")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

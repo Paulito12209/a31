@@ -37,7 +37,7 @@ In Xcode **⌘U**, oder im Terminal: `cd Core && swift test`
 
 ### Auf ein anderes iPhone umziehen
 
-Einstellungen → **Auf ein anderes iPhone übertragen** erstellt eine Datei mit der Endung `.a31`.
+Einstellungen → **Auf neues iPhone umziehen** erstellt eine Datei mit der Endung `.a31`.
 Sie lässt sich per WhatsApp, AirDrop oder „Dateien“ verschicken. Auf dem neuen iPhone: Datei öffnen → Teilen → **A31**.
 
 Technisch ist es ein ZIP mit `daten.json` und dem Ordner `bilder/`. Beim Einlesen wird nichts gelöscht, gleiche Einträge
