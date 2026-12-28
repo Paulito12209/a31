@@ -1,36 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="260" height="180" viewBox="0 0 260 180">
-  <defs>
-    <linearGradient id="case" x1="0" y1="0" x2="0.8" y2="1">
-      <stop stop-color="#4157A0"/><stop offset="1" stop-color="#121B5C"/>
-    </linearGradient>
-  </defs>
-  <!-- Schichtplan ohne Namen -->
-  <g transform="rotate(7 201 78)">
-    <rect x="154" y="24" width="96" height="113" rx="10" fill="#29518F" opacity=".28"/>
-    <rect x="154" y="19" width="96" height="112" rx="10" fill="#FFFFFF"/>
-    <path d="M154 45V29Q154 19 164 19H240Q250 19 250 29V45Z" fill="#29518F"/>
-    <path d="M176 12V28M202 12V28M228 12V28" stroke="#55C3EE" stroke-linecap="round" stroke-width="8"/>
-    <path d="M164 65H240M164 85H240M164 105H240M183 51V122M202 51V122M221 51V122" stroke="#BEE6F7" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="240" viewBox="0 0 280 240">
+  <!-- Kalender an der Wand -->
+  <g transform="translate(138 4) rotate(5 67 52)">
+    <rect x="0" y="19" width="134" height="94" rx="11" fill="#29518F" opacity=".25"/>
+    <rect x="0" y="10" width="134" height="98" rx="11" fill="#FFFFFF"/>
+    <path d="M0 37V21Q0 10 11 10H123Q134 10 134 21V37Z" fill="#29518F"/>
+    <path d="M25 5V21M67 5V21M109 5V21" stroke="#55C3EE" stroke-linecap="round" stroke-width="9"/>
+    <path d="M8 60H126M8 82H126M37 42V101M67 42V101M97 42V101" stroke="#BEE6F7" stroke-width="3"/>
     <g fill="#55C3EE">
-      <rect x="165" y="51" width="33" height="11" rx="4"/>
-      <rect x="206" y="70" width="33" height="11" rx="4"/>
-      <rect x="186" y="90" width="31" height="11" rx="4"/>
-      <rect x="165" y="110" width="33" height="11" rx="4"/>
+      <rect x="10" y="43" width="52" height="12" rx="4"/>
+      <rect x="72" y="65" width="52" height="12" rx="4"/>
+      <rect x="42" y="87" width="50" height="12" rx="4"/>
     </g>
-    <rect x="224" y="110" width="15" height="11" rx="4" fill="#FF8E79"/>
+    <rect x="102" y="43" width="22" height="12" rx="4" fill="#FF8E79"/>
   </g>
-  <!-- Telefon und Kamera -->
-  <g transform="rotate(9 130 122)">
-    <rect x="100" y="73" width="57" height="96" rx="11" fill="url(#case)" stroke="#101848" stroke-width="4"/>
-    <rect x="126" y="79" width="25" height="39" rx="9" fill="#8AD6F5"/>
-    <g fill="#121B5C">
-      <circle cx="138.5" cy="90" r="8"/><circle cx="138.5" cy="107" r="8"/>
+  <!-- Display zur Kameraansicht mit demselben Plan und Auslöser -->
+  <g transform="translate(12 -2) rotate(13 168 148)">
+    <rect x="126" y="86" width="84" height="123" rx="15" fill="#385496" stroke="#121B5C" stroke-width="4"/>
+    <rect x="124" y="87" width="81" height="121" rx="14" fill="#101747"/>
+    <rect x="130" y="99" width="69" height="73" rx="6" fill="#8AD6F5"/>
+    <rect x="154" y="91" width="21" height="4" rx="2" fill="#94CEF1"/>
+    <g transform="translate(136 109) scale(.425)">
+      <rect x="0" y="10" width="134" height="98" rx="11" fill="#FFFFFF"/>
+      <path d="M0 37V21Q0 10 11 10H123Q134 10 134 21V37Z" fill="#29518F"/>
+      <path d="M25 5V21M67 5V21M109 5V21" stroke="#55C3EE" stroke-linecap="round" stroke-width="9"/>
+      <path d="M8 60H126M8 82H126M37 42V101M67 42V101M97 42V101" stroke="#BEE6F7" stroke-width="4"/>
+      <g fill="#55C3EE">
+        <rect x="10" y="43" width="52" height="12" rx="4"/>
+        <rect x="72" y="65" width="52" height="12" rx="4"/>
+        <rect x="42" y="87" width="50" height="12" rx="4"/>
+      </g>
+      <rect x="102" y="43" width="22" height="12" rx="4" fill="#FF8E79"/>
     </g>
-    <g fill="#FFFFFF">
-      <circle cx="141" cy="87" r="2.8"/><circle cx="141" cy="104" r="2.8"/>
-      <circle cx="115" cy="90" r="4"/>
-    </g>
+    <path d="M134 113V104H143M186 104H195V113M134 155V165H143M186 165H195V155" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="164.5" cy="187.5" r="11.5" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
+    <circle cx="164.5" cy="187.5" r="8" fill="#FFFFFF"/>
   </g>
-  <path d="M151 44Q153 63 170 65Q153 68 151 85Q148 68 131 65Q148 63 151 44Z" fill="#FFF2AE" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M164 46L171 38M173 58L182 55" stroke="#F59F49" stroke-width="5" stroke-linecap="round"/>
+  <path d="M129 56Q131 71 143 73Q131 75 129 88Q127 75 115 73Q127 71 129 56Z" fill="#FFE9A8" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
 </svg>

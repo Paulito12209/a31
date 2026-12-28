@@ -131,8 +131,12 @@ struct HomeView: View {
         Button { sheet = .scan } label: {
             VStack(alignment: .leading, spacing: 2) {
                 ScanningBear(color: model.bearColor)
-                    .frame(maxWidth: .infinity, minHeight: 82, maxHeight: 108)
-                Spacer(minLength: 12)
+                    .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 126)
+                    .overlay(alignment: .topLeading) {
+                        Image(systemName: "camera").font(.system(size: 21, weight: .semibold))
+                            .frame(width: 52, height: 52).background(Theme.surface, in: Circle())
+                    }
+                Spacer(minLength: 8)
                 Text("Plan scannen").font(.app(22, .bold, relativeTo: .title3))
                 Text("Deine Schichten übernehmen").font(.app(14, relativeTo: .footnote))
             }

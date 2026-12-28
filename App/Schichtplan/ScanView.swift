@@ -104,6 +104,9 @@ struct ScanView: View {
             VStack(alignment: .leading, spacing: 14) {
                 EmptyHint(title: "Aushang fotografieren", text: "Die App sucht die Zeile von „\(model.name ?? "")“ und trägt deine Schichten ein.") {
                     ScanningBear(color: model.bearColor).frame(height: 106)
+                        .overlay(alignment: .topLeading) {
+                            Image(systemName: "camera.viewfinder").padding(4)
+                        }
                 }
                 tip("rectangle.dashed", "Den ganzen Plan aufs Bild, mit den Tagen oben und den Namen links.")
                 tip("light.max", "Gerade halten, keine Schatten. Bei WhatsApp-Fotos hilft „HD“.")

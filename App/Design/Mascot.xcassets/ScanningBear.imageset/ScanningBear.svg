@@ -1,29 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="260" height="180" viewBox="0 0 260 180">
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="240" viewBox="0 0 280 240">
   <defs>
-    <linearGradient id="fur" x1="0" y1="0" x2="0.3" y2="1">
-      <stop stop-color="#CCF4FF"/><stop offset="1" stop-color="#56B7E9"/>
+    <linearGradient id="back" x1="0.35" y1="0" x2="0.26" y2="1">
+      <stop stop-color="#3784BF"/><stop offset="1" stop-color="#70CBF6"/>
     </linearGradient>
   </defs>
-  <!-- Der Bär schaut zum Display -->
-  <ellipse cx="92" cy="170" rx="82" ry="8" fill="#121B5C" opacity=".18"/>
-  <path d="M12 147Q15 92 66 83Q117 87 124 145C127 178 9 183 12 147Z" fill="#3571AF"/>
-  <path d="M42 166Q40 108 80 110Q116 111 111 164Q91 175 42 166Z" fill="#F1FBFF"/>
-  <g transform="translate(-29 -2) scale(1.16) rotate(6 86 65)">
-    <g fill="#F8FDFF">
-      <circle cx="52" cy="31" r="20"/><circle cx="120" cy="31" r="20"/>
-    </g>
-    <g fill="#29518F">
-      <circle cx="52" cy="31" r="11"/><circle cx="120" cy="31" r="11"/>
-    </g>
-    <path d="M34 65Q35 25 74 19L70 12Q80 12 86 17L87 8Q97 10 101 19Q136 24 138 65L143 74L137 73L140 82L134 80C122 118 50 118 38 80L32 83L35 74L29 75Z" fill="url(#fur)"/>
-    <g fill="#29518F">
-      <ellipse cx="55" cy="70" rx="10" ry="5"/><ellipse cx="117" cy="70" rx="10" ry="5"/>
-    </g>
-    <ellipse cx="88" cy="76" rx="23" ry="18" fill="#FFFFFF"/>
-    <path d="M78 67c0-7 20-7 20 0s-7 9-10 9-10-4-10-9" fill="#121B5C"/>
-    <path d="M81 79q7 8 14 0" fill="none" stroke="#121B5C" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="64" cy="57" rx="6" ry="8" fill="#121B5C"/>
-    <ellipse cx="111" cy="57" rx="6" ry="8" fill="#121B5C"/>
-    <circle cx="66" cy="54" r="2.5" fill="#FFFFFF"/><circle cx="113" cy="54" r="2.5" fill="#FFFFFF"/>
-  </g>
+  <!-- Rücken, Schwanz und die vom Kopf verdeckte linke Pfote -->
+  <ellipse cx="93" cy="228" rx="90" ry="10" fill="#121B5C" opacity=".14"/>
+  <path d="M37 219C40 162 106 151 135 183Q159 211 135 226Q107 239 56 230Q36 227 37 219" fill="url(#back)"/>
+  <path d="M76 190Q121 185 138 144Q161 128 165 162Q136 205 79 208Z" fill="#3571AF"/>
+  <circle cx="30" cy="217" r="17" fill="#91DBF5"/>
+  <circle cx="27" cy="214" r="14" fill="#F8FDFF"/>
 </svg>

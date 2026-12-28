@@ -1,11 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="260" height="180" viewBox="0 0 260 180">
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="240" viewBox="0 0 280 240">
   <defs>
-    <linearGradient id="fur" x1="0" y1="0" x2="0.3" y2="1">
-      <stop stop-color="#CCF4FF"/><stop offset="1" stop-color="#56B7E9"/>
+    <linearGradient id="fur" x1="0.55" y1="0" x2="0.3" y2="1">
+      <stop stop-color="#D2F6FF"/><stop offset="0.68" stop-color="#64C5F2"/><stop offset="1" stop-color="#409BD4"/>
     </linearGradient>
   </defs>
-  <!-- Pfoten -->
-  <path d="M20 129Q26 113 47 128Q62 139 83 126C110 113 122 149 101 157Q53 184 24 153Q15 144 20 129Z" fill="url(#fur)"/>
-  <path d="M167 112Q180 123 171 144Q161 160 147 149Q135 140 144 123Q151 106 167 112Z" fill="url(#fur)"/>
-  <path d="M95 129L101 134M88 136L94 141M146 127L154 129M144 136L152 138" stroke="#3571AF" stroke-width="4" stroke-linecap="round"/>
+  <!-- Die Hände halten die Ränder frei vom Sucher. -->
+  <g transform="translate(12 -2) rotate(13 168 148)">
+    <path d="M131 155Q105 159 113 135Q119 121 130 123Q135 126 134 140Z" fill="#418CCB"/>
+    <path d="M128 130Q139 127 138 139L136 155Q133 166 122 163Q112 160 114 150Q117 135 128 130" fill="url(#fur)"/>
+  </g>
+  <!-- Eine Schulter im Vordergrund, der angewinkelte Arm und der Daumen -->
+  <path d="M91 200Q102 190 135 205C166 217 183 190 197 167L219 175Q200 241 134 234Q100 225 91 200Z" fill="#3571AF"/>
+  <path d="M93 196Q107 180 131 197C164 215 183 190 191 169Q196 143 218 146C236 148 230 173 220 186Q189 242 133 227Q102 221 93 196" fill="url(#fur)"/>
+  <path d="M198 169Q194 157 205 148Q215 139 224 149" fill="none" stroke="#C1EFFF" stroke-width="7" stroke-linecap="round"/>
+  <path d="M213 146l5 4m-12 2 5 4" stroke="#3571AF" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Blick über die Schulter nach rechts zum Schichtplan -->
+  <g transform="translate(64 170) scale(.88) rotate(-16) translate(-73 -163)">
+    <ellipse cx="107" cy="131" rx="18" ry="19" fill="#F8FDFF"/>
+    <ellipse cx="110" cy="131" rx="10" ry="11" fill="#29518F"/>
+    <path d="M19 157Q71 130 124 158Q127 192 93 204Q48 216 27 188L20 191L21 182L13 185L17 174L10 174Z" fill="#3571AF" transform="translate(0 5)"/>
+    <path d="M19 157Q25 124 69 120L65 112L80 116L82 108L94 119Q122 128 124 158Q127 192 93 204Q48 216 27 188L20 191L21 182L13 185L17 174L10 174Z" fill="url(#fur)"/>
+    <circle cx="43" cy="128" r="22" fill="#F8FDFF"/>
+    <path d="M55 140A13 13 0 1 1 54 118Q44 130 55 140" fill="#29518F"/>
+    <path d="M34 146Q47 134 61 139Q56 150 40 151Z" fill="#B2EAFC"/>
+    <ellipse cx="110" cy="150" rx="6" ry="8" fill="#121B5C"/>
+    <circle cx="112" cy="147" r="2.5" fill="#FFFFFF"/>
+    <ellipse cx="98" cy="166" rx="10" ry="5" fill="#29518F"/>
+    <path d="M112 167Q118 154 131 161Q139 171 124 181Q111 188 112 167" fill="#FFFFFF"/>
+    <path d="M123 158Q130 154 136 159Q137 166 131 168Q123 166 123 158" fill="#121B5C"/>
+  </g>
 </svg>
