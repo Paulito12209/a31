@@ -44,7 +44,7 @@ fi
 
 failed=0
 while IFS=$'\t' read -r id name <&3; do
-  echo "Installiere auf „$name“ …"
+  printf 'Installiere auf „%s“ …\n' "$name"
   if ! xcrun devicectl device install app --device "$id" "$app" >"$tmp/log" 2>&1; then
     echo "  Fehlgeschlagen. Die vorhandene App bleibt, bitte NICHT löschen:" >&2
     grep -iE "error|reason" "$tmp/log" >&2 || cat "$tmp/log" >&2
