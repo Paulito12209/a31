@@ -70,8 +70,7 @@ enum ImageStore {
 /// Lokales Bild, das im Hintergrund geladen wird, damit das Scrollen nie stockt.
 struct LocalImage: View {
     let file: String
-    var edge = 600
-    var mode: ContentMode = .fill
+    let edge: Int
     @State private var image: UIImage?
     @State private var missing = false
 
@@ -79,7 +78,7 @@ struct LocalImage: View {
         // Als Auflage, damit ein breites Bild den Rahmen füllt, statt das Layout auseinanderzuziehen
         Theme.soft.overlay {
             if let image = image ?? ImageStore.cached(file, edge: edge) {
-                Image(uiImage: image).resizable().aspectRatio(contentMode: mode)
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else if missing {
                 Image(systemName: "photo").font(.title2).foregroundStyle(Theme.muted)
             }

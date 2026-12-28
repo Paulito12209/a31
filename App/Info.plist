@@ -73,7 +73,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>A31 nutzt die Kamera zum Lesen des Schichtplans und für dein privates Logbuch. Bilder bleiben auf diesem iPhone.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>A31 nutzt Face ID nur, um die App auf diesem iPhone zu entsperren.</string>
+	<string>A31 nutzt Face ID, um die App zu entsperren und Namen in Schichtplänen einzublenden.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIAppFonts</key>

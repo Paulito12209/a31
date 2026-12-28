@@ -15,17 +15,8 @@ public struct PlanShift: Identifiable, Equatable {
     public var start: Date
     public var end: Date
     public var note: String?
-    public var status: Status
-    public var version: Int
-
-    public init(id: String, start: Date, end: Date, note: String? = nil, status: Status = .planned, version: Int = 1) {
-        self.id = id
-        self.start = start
-        self.end = end
-        self.note = note
-        self.status = status
-        self.version = version
-    }
+    public var status = Status.planned
+    public var version = 1
 }
 
 public struct OwnShift: Identifiable, Equatable {
@@ -87,12 +78,6 @@ public struct Shift: Identifiable, Equatable {
         public var start: Date
         public var end: Date
         public var cancelled: Bool
-        public init(planShiftId: String, start: Date, end: Date, cancelled: Bool) {
-            self.planShiftId = planShiftId
-            self.start = start
-            self.end = end
-            self.cancelled = cancelled
-        }
     }
 
     public struct Sick: Equatable {

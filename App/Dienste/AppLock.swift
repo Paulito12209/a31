@@ -75,6 +75,14 @@ final class LockWindow {
         }
     }
 
+    /// Abfrage mitten in der App. Die Sperre bleibt dabei weg, obwohl die App kurz inaktiv ist.
+    func confirm(_ reason: String) async -> Bool {
+        guard !asking else { return false }
+        asking = true
+        defer { asking = false }
+        return await Self.ask(reason)
+    }
+
     /// Face ID oder Touch ID, sonst der Gerätecode. Ohne Gerätecode gibt es nichts zu prüfen.
     static func ask(_ reason: String) async -> Bool {
         let context = LAContext()

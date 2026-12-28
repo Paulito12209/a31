@@ -2,12 +2,6 @@ import A31Core
 import SwiftUI
 import UIKit
 
-/// Eine geteilte Umzugsdatei, die gerade geöffnet wurde.
-struct IncomingFile: Identifiable {
-    let id = UUID()
-    let url: URL
-}
-
 /// Der Zustand der App. Alles kommt aus der lokalen Datenbank; nach jeder Änderung wird neu geladen.
 @MainActor
 @Observable
@@ -19,7 +13,9 @@ final class AppModel {
     private(set) var events: [TimeEvent] = []
     private(set) var tracking = TrackingState()
     private(set) var entries: [LogSummary] = []
-    private(set) var photos: [PlanPhoto] = []
+    private(set) var photos: [PlanPhoto] = [] {
+        didSet { if photos != oldValue { PlanOriginals.prune(keeping: photos) } }
+    }
     private(set) var templates: [ShiftTemplate] = []
     private(set) var reminder = ReminderSetting()
     private(set) var logDays: Set<DayKey> = []
@@ -27,7 +23,7 @@ final class AppModel {
     private(set) var today = Dates.dayKey(Date())
 
     var problem: String?
-    var incoming: IncomingFile?
+    var incoming: SharedFile?
     /// Knopf aus der Dynamic Island: diese Rückfrage zeigen
     var asking: TrackingAction?
 
@@ -172,7 +168,7 @@ final class AppModel {
         // Von iOS in „Inbox“ abgelegte Kopien nicht liegen lassen
         if url.deletingLastPathComponent().lastPathComponent == "Inbox" { try? FileManager.default.removeItem(at: url) }
         // Ein offenes Blatt würde den Import verdecken
-        closeSheets { self.incoming = IncomingFile(url: copy) }
+        closeSheets { self.incoming = SharedFile(url: copy) }
     }
 
     private func closeSheets(then done: @escaping () -> Void) {
@@ -193,11 +189,12 @@ final class AppModel {
         var style: UIUserInterfaceStyle { self == .system ? .unspecified : self == .light ? .light : .dark }
     }
 
-    /// Liegt wie in der früheren App in `appearance.txt`, damit die Wahl erhalten bleibt.
-    var appearance: Appearance = (try? String(contentsOf: Files.documents.appendingPathComponent("appearance.txt"), encoding: .utf8))
+    /// Liegt wie in der früheren App in dieser Datei, damit die Wahl erhalten bleibt.
+    private static let appearanceFile = Files.documents.appendingPathComponent("appearance.txt")
+    var appearance: Appearance = (try? String(contentsOf: appearanceFile, encoding: .utf8))
         .flatMap { Appearance(rawValue: $0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? .system {
         didSet {
-            try? appearance.rawValue.write(to: Files.documents.appendingPathComponent("appearance.txt"), atomically: true, encoding: .utf8)
+            try? appearance.rawValue.write(to: Self.appearanceFile, atomically: true, encoding: .utf8)
             applyAppearance()
         }
     }

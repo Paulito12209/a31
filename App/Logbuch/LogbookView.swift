@@ -15,11 +15,11 @@ struct LogbookView: View {
     @State private var filter = Filter.all
     @State private var oldestFirst = false
     @State private var deleting: LogSummary?
-
-    private struct DayGroup: Identifiable {
-        let id: DayKey
-        var entries: [LogSummary]
-    }
+    /// Suchfeld offen statt nur der Lupe
+    @State private var searching = false
+    @FocusState private var typing: Bool
+    /// Filter kleben oben, darüber steht die kleine Überschrift
+    @State private var stuck = false
 
     private var visible: [LogSummary] {
         let words = query.split(separator: " ")
@@ -28,63 +28,172 @@ struct LogbookView: View {
         }
     }
 
-    private var groups: [DayGroup] {
-        let list = Dictionary(grouping: visible) { Dates.dayKey($0.createdAt) }.map { DayGroup(id: $0.key, entries: oldestFirst ? $0.value.reversed() : $0.value) }
-        return list.sorted { oldestFirst ? $0.id < $1.id : $0.id > $1.id }
+    private var groups: [DateGroup<LogSummary>] {
+        DateGroup.by(oldestFirst ? visible.reversed() : visible, oldestFirst: oldestFirst) { Dates.dayKey($0.createdAt) }
     }
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    if model.entries.contains(where: { !$0.isEmpty }) {
-                        filters
-                        if visible.isEmpty { EmptyHint(icon: "magnifyingglass", title: "Nichts gefunden", text: "Andere Suche oder anderer Filter?") }
-                    } else {
-                        EmptyHint(icon: "book.closed", title: "Dein Logbuch ist leer", text: "Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone.")
-                        Button("Ersten Eintrag schreiben", action: create).buttonStyle(PrimaryButton())
-                    }
-                    ForEach(groups) { g in
-                        Text(Dates.dayHeading(g.id)).font(.app(15, .semibold)).foregroundStyle(Theme.muted).padding(.top, 10).accessibilityAddTraits(.isHeader)
-                        ForEach(g.entries) { entry in
-                            NavigationLink(value: entry.id) { LogCard(entry: entry) }
-                                .buttonStyle(PressableCard())
-                                .contextMenu { Button("Löschen", systemImage: "trash", role: .destructive) { deleting = entry } }
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    PageHeader(before: "Log", serif: "buch", actionLabel: "Neuer Eintrag", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() }, action: create)
+                    if hasEntries { stickyFilters.padding(.top, Theme.gap).zIndex(1) }
+                    list.padding(.top, 12)
                 }
                 .padding(.horizontal, Theme.screenPadding)
-                .padding(.bottom, 28)
+                .padding(.top, PageHeader.top)
+                .padding(.bottom, 80) // Platz für die Knöpfe über der Leiste
             }
             .scrollDismissesKeyboard(.immediately)
             .tabScreen(.log, collapses: true)
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Logbuch")
-            .searchable(text: $query, prompt: "Suchen")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Reihenfolge", selection: $oldestFirst) {
-                            Text("Neueste zuerst").tag(false)
-                            Text("Älteste zuerst").tag(true)
-                        }
-                    } label: { Label("Sortieren", systemImage: "arrow.up.arrow.down") }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: create) { Label("Neuer Eintrag", systemImage: "plus") }
-                }
-            }
+            .overlay(alignment: .bottom) { if hasEntries { tools } }
+            .overlay(alignment: .bottom) { if hasEntries, searching { searchRow.transition(.opacity) } }
             .navigationDestination(for: String.self) { NoteView(entryId: $0) }
         }
         .onChange(of: path) { _, new in
             bar.covered = !new.isEmpty
             bar.collapsed = false
         }
-        .alert("Eintrag löschen?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { entry in
-            Button("Abbrechen", role: .cancel) {}
-            Button("Löschen", role: .destructive) { withAnimation { model.deleteEntry(entry.id) } }
-        } message: { entry in
-            Text(entry.images.isEmpty ? "Der Text wird endgültig gelöscht." : "Text und Bilder werden endgültig gelöscht.")
+        .onChange(of: bar.tab) { _, new in
+            if new != .log, query.isEmpty { closeSearch() }
+        }
+        .onChange(of: typing) { _, new in
+            // Tastatur weg und nichts gesucht: wieder nur die Lupe
+            if !new, searching, query.isEmpty { closeSearch() }
+        }
+        .deleteAlert("Eintrag löschen?", item: $deleting, message: {
+            $0.images.isEmpty ? "Der Text wird endgültig gelöscht." : "Text und Bilder werden endgültig gelöscht."
+        }, delete: { model.deleteEntry($0.id) })
+    }
+
+    private var hasEntries: Bool { model.entries.contains { !$0.isEmpty } }
+
+    // MARK: Kopf
+
+    /// Über der Leiste: flache Pille „Suchen“ wie auf dem Home-Bildschirm, daneben die Reihenfolge.
+    /// Steht fest, auch wenn die Tastatur kommt oder geht, und wird beim Suchen nur ausgeblendet.
+    private var tools: some View {
+        HStack(spacing: 8) {
+            Button(action: openSearch) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold))
+                    Text("Suchen").font(.app(16, .medium)).lineLimit(1).fixedSize()
+                }
+                .padding(.horizontal, 16)
+                .modifier(SmallTool())
+            }
+            .accessibilityLabel("Suchen")
+            sortMenu(size: 40, icon: 15)
+        }
+        .padding(.bottom, bar.hidden ? 10 : bar.space + 8)
+        .animation(.smooth(duration: 0.3), value: bar.hidden)
+        .opacity(searching ? 0 : 1)
+        .allowsHitTesting(!searching)
+        .accessibilityHidden(searching)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    /// Eigene Zeile beim Suchen, steht beim Tippen direkt über der Tastatur und bewegt sich nur als Ganzes.
+    private var searchRow: some View {
+        HStack(spacing: 8) {
+            searchField
+            sortMenu(size: Self.fieldHeight, icon: 17)
+        }
+        .padding(.horizontal, Theme.screenPadding)
+        .padding(.bottom, typing || bar.hidden ? 10 : bar.space + 8)
+        .geometryGroup()
+    }
+
+    /// Flach zu sehen, aber mit voller Tippfläche.
+    private struct SmallTool: ViewModifier {
+        var size: CGFloat = 40
+
+        func body(content: Content) -> some View {
+            content.foregroundStyle(Theme.text).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .frame(minWidth: size).frame(height: size).modifier(FloatingTool())
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+    }
+
+    private struct FloatingTool: ViewModifier {
+        func body(content: Content) -> some View {
+            content.background(Theme.surface, in: Capsule())
+                .overlay { Capsule().strokeBorder(Theme.border, lineWidth: 1.5).allowsHitTesting(false) }
+                .contentShape(Capsule())
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        }
+    }
+
+    /// Suchfeld und Sortieren daneben sind beim Suchen gleich hoch
+    private static let fieldHeight: CGFloat = 46
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+            TextField("Notiz suchen", text: $query).font(.app(17)).dynamicTypeSize(...DynamicTypeSize.xxLarge).foregroundStyle(Theme.text).focused($typing).submitLabel(.search).autocorrectionDisabled()
+            Button(action: closeSearch) { Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(Theme.muted).frame(width: 44, height: 44) }
+                .accessibilityLabel("Suche schließen")
+        }
+        .padding(.leading, 14)
+        .frame(height: Self.fieldHeight)
+        .modifier(FloatingTool())
+        .onAppear { typing = true }
+    }
+
+    private func openSearch() { withAnimation(.easeOut(duration: 0.2)) { searching = true } }
+
+    /// Erst das Feld ausblenden, dann die Tastatur: so rutscht nichts mit ihr herunter.
+    private func closeSearch() {
+        withAnimation(.easeOut(duration: 0.15)) {
+            query = ""
+            searching = false
+        } completion: {
+            typing = false
+        }
+    }
+
+    /// Filter, die beim Scrollen unter der Kopfzeile stehen bleiben, mit klarer Kante nach unten.
+    private var stickyFilters: some View {
+        filters
+            .background { HeaderBackdrop(above: 0, below: 10, line: stuck) }
+            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY <= PageHeader.bottom } action: { stuck = $0 }
+            .sticky(at: PageHeader.bottom)
+    }
+
+    private func sortMenu(size: CGFloat, icon: CGFloat) -> some View {
+        Menu {
+            Picker("Reihenfolge", selection: $oldestFirst) {
+                Text("Neueste zuerst").tag(false)
+                Text("Älteste zuerst").tag(true)
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down").font(.system(size: icon, weight: .semibold)).modifier(SmallTool(size: size))
+        }
+        .accessibilityLabel("Sortieren")
+        .accessibilityValue(oldestFirst ? "Älteste zuerst" : "Neueste zuerst")
+    }
+
+    // MARK: Einträge
+
+    private var list: some View {
+        LazyVStack(alignment: .leading, spacing: 12) {
+            if !hasEntries {
+                EmptyHint(icon: "book.closed", title: "Dein Logbuch ist leer", text: "Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone.")
+                Button("Ersten Eintrag schreiben", action: create).buttonStyle(PrimaryButton())
+            } else if visible.isEmpty {
+                EmptyHint(icon: "magnifyingglass", title: "Nichts gefunden", text: "Andere Suche oder anderer Filter?")
+            }
+            ForEach(groups) { g in
+                WaveHeading(title: Dates.dayHeading(g.id)).padding(.top, 10)
+                ForEach(g.items) { entry in
+                    NavigationLink(value: entry.id) { LogCard(entry: entry) }
+                        .buttonStyle(PressableCard())
+                        .contextMenu { Button("Löschen", systemImage: "trash", role: .destructive) { deleting = entry } }
+                }
+            }
         }
     }
 
@@ -97,7 +206,6 @@ struct LogbookView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .scrollClipDisabled()
     }
 
     private func create() {

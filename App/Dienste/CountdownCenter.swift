@@ -11,13 +11,7 @@ final class CountdownCenter {
     private var running: Task<Void, Never>?
 
     /// Schichten, deren Countdown schon einmal lief. Wer ihn wegwischt, soll ihn nicht sofort wieder sehen.
-    private let shownFile = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("countdown.json")
-
-    private struct Shown: Codable {
-        /// Ändert sich mit jedem Update. iOS beendet dabei laufende Countdowns, dann darf er wiederkommen.
-        var install: String
-        var shifts: [ShiftTime]
-    }
+    private let shownFile = ShownFile<[ShiftTime]>("countdown.json")
 
     /// Solange gestempelt wird, ersetzt die Zeiterfassung den Countdown.
     func sync(_ shifts: [ShiftTime], tracking: Bool) {
@@ -40,7 +34,7 @@ final class CountdownCenter {
             }
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        var shown = loadShown().filter { s in plan.contains { $0.shift == s } }
+        var shown = (shownFile.load() ?? []).filter { s in plan.contains { $0.shift == s } }
         for item in plan where !present.contains(item.shift) {
             if item.showAt == nil, shown.contains(item.shift) { continue }
             // Scheitert es (App im Hintergrund, zu viele geplant), holt der nächste Aufruf es nach
@@ -48,7 +42,7 @@ final class CountdownCenter {
             present.append(item.shift)
         }
         shown = plan.map(\.shift).filter { shown.contains($0) || present.contains($0) }
-        try? JSONEncoder().encode(Shown(install: Bundle.main.bundlePath, shifts: shown)).write(to: shownFile, options: .atomic)
+        shownFile.save(shown)
     }
 
     private func request(_ item: ShiftCountdown.Plan) -> Bool {
@@ -68,11 +62,5 @@ final class CountdownCenter {
         } catch {
             return false
         }
-    }
-
-    private func loadShown() -> [ShiftTime] {
-        guard let data = try? Data(contentsOf: shownFile), let shown = try? JSONDecoder().decode(Shown.self, from: data),
-              shown.install == Bundle.main.bundlePath else { return [] }
-        return shown.shifts
     }
 }

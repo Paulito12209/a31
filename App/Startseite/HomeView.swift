@@ -3,11 +3,10 @@ import SwiftUI
 
 struct HomeView: View {
     enum Sheet: Identifiable {
-        case settings, scan, guide
+        case scan, guide
         case shift(DayKey)
         var id: String {
             switch self {
-            case .settings: return "settings"
             case .scan: return "scan"
             case .guide: return "guide"
             case .shift(let day): return "shift-\(day)"
@@ -20,7 +19,6 @@ struct HomeView: View {
     /// Tag, der gerade zu sehen ist; steuert Wochenleiste und Karte gemeinsam
     @State private var day: DayKey? = Dates.dayKey(Date())
     @State private var sheet: Sheet?
-    @State private var confirmStart = false
 
     private var focus: DayKey { day ?? model.today }
 
@@ -32,10 +30,6 @@ struct HomeView: View {
                     WeekStrip(day: $day)
                     DayPager(day: $day, edit: { sheet = .shift($0) })
                     nowSection.padding(.horizontal, Theme.screenPadding)
-                    Text("Nur auf diesem iPhone · offizieller Plan bleibt maßgeblich")
-                        .font(.app(12, relativeTo: .caption)).foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                        .padding(.horizontal, Theme.screenPadding)
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 24)
@@ -48,7 +42,6 @@ struct HomeView: View {
         .onChange(of: model.today) { old, new in if day == old { day = new } } // über Mitternacht offen
         .sheet(item: $sheet) { s in
             switch s {
-            case .settings: SettingsView()
             case .scan: ScanView { monday in goTo(weekOf: monday) }
             case .guide: GuideView()
             case .shift(let d): ShiftEditor(day: d) { day = $0 }
@@ -82,10 +75,10 @@ struct HomeView: View {
         let monday = Dates.monday(of: focus)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Text(greeting).font(.app(26, .bold, relativeTo: .title)).lineLimit(2).accessibilityAddTraits(.isHeader)
+                // Immer eine Zeile, lange Namen enden mit „…“
+                Text(greeting).font(.app(24, .bold, relativeTo: .title)).lineLimit(1).truncationMode(.tail).accessibilityLabel(greeting).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button { sheet = .settings } label: { Image(systemName: "gearshape").font(.system(size: 22, weight: .medium)).frame(width: 44, height: 44) }
-                    .accessibilityLabel("Einstellungen")
+                SettingsButton()
             }
             .foregroundStyle(Theme.text)
             Text(Dates.weekRelativeLabel(Dates.daysBetween(Dates.monday(of: model.today), monday) / 7, week: Dates.isoWeek(monday)))
@@ -116,20 +109,17 @@ struct HomeView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .trackingConfirmation(.startShift, isPresented: $confirmStart) { bar.select(.times) }
     }
 
-    /// Nur wenn heute gearbeitet wird oder die Zeit schon läuft.
+    /// Nur solange die Zeit läuft, damit das Beenden nicht vergessen wird. Gestartet wird unter „Zeiten“.
     @ViewBuilder
     private var trackingRow: some View {
         let state = model.tracking
-        if state.status != .free || model.shift(on: model.today).map({ !$0.isCancelled }) ?? false {
-            Button {
-                if state.status == .free { confirmStart = true } else { bar.select(.times) }
-            } label: {
+        if state.status != .free {
+            Button { bar.select(.times) } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: state.status == .free ? "play.fill" : "clock.fill").font(.system(size: 17, weight: .semibold))
-                    Text(state.status == .free ? "Schicht starten" : state.status == .onBreak ? "Pause läuft" : "Arbeit läuft")
+                    Image(systemName: "clock.fill").font(.system(size: 17, weight: .semibold))
+                    Text(state.status == .onBreak ? "Pause läuft" : "Arbeit läuft")
                     if let since = state.breakSince ?? state.since { Text("seit \(Dates.time(since))").fontWeight(.regular).opacity(0.8) }
                 }
             }
@@ -218,32 +208,23 @@ struct WeekStrip: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            arrow("chevron.left", "Vorige Woche", -7)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(weeks, id: \.self) { monday in
-                        HStack(spacing: 6) {
-                            ForEach(Dates.week(of: monday), id: \.self) { cell($0) }
-                        }
-                        .containerRelativeFrame(.horizontal)
-                    }
+            arrow("chevron.left", "Vorige Woche", -1)
+            Pager(items: weeks, current: $week) { monday in
+                HStack(spacing: 6) {
+                    ForEach(Dates.week(of: monday), id: \.self) { cell($0) }
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $week)
-            .scrollIndicators(.hidden)
             .fixedSize(horizontal: false, vertical: true)
-            arrow("chevron.right", "Nächste Woche", 7)
+            arrow("chevron.right", "Nächste Woche", 1)
         }
         .onChange(of: day) { _, new in
             guard let new, Dates.monday(of: new) != week else { return }
             withAnimation(.smooth) { week = Dates.monday(of: new) }
         }
         .onChange(of: week) { _, new in
-            // Von Hand geblättert: derselbe Wochentag in der neuen Woche
+            // Von Hand geblättert: wie bei den Pfeilen auf den Montag der neuen Woche
             guard let new, let day, Dates.monday(of: day) != new else { return }
-            self.day = clamp(Dates.addDays(new, Dates.weekday(day)))
+            self.day = clamp(new)
         }
     }
 
@@ -251,9 +232,9 @@ struct WeekStrip: View {
         min(max(d, Dates.addDays(model.today, -AppModel.reach)), Dates.addDays(model.today, AppModel.reach))
     }
 
-    private func arrow(_ icon: String, _ label: String, _ delta: Int) -> some View {
+    private func arrow(_ icon: String, _ label: String, _ weeks: Int) -> some View {
         Button {
-            withAnimation(.smooth) { day = clamp(Dates.addDays(day ?? model.today, delta)) }
+            withAnimation(.smooth) { day = clamp(Dates.monday(of: day ?? model.today, movedBy: weeks)) }
         } label: {
             Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted).frame(width: 28, height: 70).contentShape(Rectangle())
         }
@@ -301,70 +282,51 @@ struct DayPager: View {
     private var days: [DayKey] { (-AppModel.reach...AppModel.reach).map { Dates.addDays(model.today, $0) } }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(days, id: \.self) { d in
-                    HeroCard(day: d, edit: edit)
-                        .padding(.horizontal, Theme.screenPadding)
-                        .containerRelativeFrame(.horizontal)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $day)
-        .scrollIndicators(.hidden)
+        Pager(items: days, current: $day) { HeroCard(day: $0, edit: edit).padding(.horizontal, Theme.screenPadding) }
         .frame(height: height)
         .sensoryFeedback(.selection, trigger: day)
     }
 
     /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Wächst mit der Schriftgröße.
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 252
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 218
 }
 
+/// Jeder Tag hat denselben Aufbau, damit beim Wechseln nichts springt:
+/// Tag, eine kleine Zeile, die Uhrzeit, unten die Kästchen.
 private struct HeroCard: View {
     @Environment(AppModel.self) private var model
     let day: DayKey
     let edit: (DayKey) -> Void
 
     var body: some View {
-        let isToday = day == model.today
         let own = model.shift(on: day)
-        // Heute frei: die Karte zeigt gleich die nächste Schicht
-        let shift = own ?? (isToday ? model.nextShift(after: Date()) : nil)
-        let shiftDay = shift.map { Dates.dayKey($0.start) } ?? day
-        VStack(alignment: .leading, spacing: 6) {
-            VStack(alignment: .leading, spacing: 0) {
-                if !isToday {
-                    SerifHeading(before: "Schicht ", serif: "am Tag", size: 30)
-                } else {
-                    SerifHeading(before: own == nil ? "Nächste " : "Heute ", serif: "Schicht", size: 30)
-                }
-                if !isToday || (own == nil && shift != nil) {
-                    Text(shiftDay == Dates.addDays(model.today, 1) ? "Morgen" : Dates.dayHeading(shiftDay)).font(.app(15, .medium))
-                }
-            }
-            .padding(.trailing, shift == nil ? 0 : 46)
-            if let shift {
-                VStack(alignment: .leading, spacing: 2) { details(shift) }
-            } else {
-                Text(isToday ? "Keine Schicht geplant" : "Frei").font(.app(38, .bold, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.5)
+        // Freier Tag: die nächste Schicht danach. Bei vergangenen Tagen gibt es nichts anzukündigen.
+        let shown = own ?? (day >= model.today ? model.nextShift(after: max(Date(), Dates.startOfDay(day))) : nil)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
+                .font(.serif(28)).lineLimit(1)
+                .padding(.trailing, 46)
+                .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
+                .accessibilityAddTraits(.isHeader)
+            caption(own, next: shown)
+            if let shown {
+                // Uhrzeit abgesetzt von Tag und Herkunft; am freien Tag zurückgenommen, sie gilt ja nicht heute
+                time(shown).opacity(own == nil ? 0.7 : 1).padding(.top, 2)
                 Spacer(minLength: 0)
-                Button { edit(day) } label: {
-                    Label("Schicht eintragen", systemImage: "plus")
-                        .font(.app(15, .semibold)).foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Theme.heroStat, in: Capsule())
+                if shown.conflict != nil, let mine = shown.own, own != nil {
+                    conflict(shown, own: mine)
+                } else {
+                    TimelineView(.everyMinute) { t in stats(shown, now: t.date) }
                 }
-                .buttonStyle(PressableCard())
             }
         }
         .foregroundStyle(Theme.onHero)
-        .padding(20)
+        .padding(.vertical, 18).padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
-            if shift != nil {
-                Button { edit(shiftDay) } label: {
+            // Freier Tag: eintragen geht über die Kachel unter der Karte
+            if own != nil {
+                Button { edit(day) } label: {
                     Image(systemName: "pencil").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
                         .frame(width: 46, height: 46).background(Theme.heroStat, in: Circle())
                         .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
@@ -379,30 +341,32 @@ private struct HeroCard: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    // MARK: Schicht
+    // MARK: Zeilen
 
-    @ViewBuilder
-    private func details(_ s: Shift) -> some View {
-        Text(Dates.timeRange(s.start, s.end))
-            .font(.app(38, .bold, relativeTo: .largeTitle)).monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .strikethrough(s.isCancelled).opacity(s.isCancelled ? 0.6 : 1)
-            .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
-        HStack(spacing: 6) {
-            if let badge = badge(s) { Badge(text: badge.0, icon: badge.1) }
-            if let note = s.note, !note.isEmpty { Text(note).font(.app(14)).lineLimit(1).opacity(0.85) }
+    /// Die kleine Zeile unter dem Tag: woher die Schicht kommt oder wann die nächste ist.
+    private func caption(_ own: Shift?, next: Shift?) -> some View {
+        let (text, icon) = captionText(own, next: next)
+        return HStack(spacing: 5) {
+            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .semibold)).accessibilityHidden(true) }
+            Text(text).font(.app(14, .medium, relativeTo: .footnote)).lineLimit(1)
         }
-        .frame(minHeight: 26)
-        Spacer(minLength: 0)
-        if let c = s.conflict, let own = s.own {
-            conflict(c, own: own)
-        } else {
-            TimelineView(.everyMinute) { t in stats(s, now: t.date) }
-        }
+        .opacity(0.75)
+        .padding(.trailing, 46)
     }
 
-    private func badge(_ s: Shift) -> (String, String)? {
-        guard let own = s.own else { return s.isCancelled ? ("Gestrichen", "xmark") : nil }
+    private func captionText(_ own: Shift?, next: Shift?) -> (String, String?) {
+        guard let own else {
+            if let next { return ("Nächste Schicht · \(Dates.weekdayDayMonth(Dates.dayKey(next.start)))", nil) }
+            return (day >= model.today ? "Keine weitere Schicht eingetragen" : "Keine Schicht eingetragen", nil)
+        }
+        if let c = own.conflict { return (c.cancelled ? "Im neuen Plan gestrichen" : "Neuer Plan: \(Dates.timeRange(c.start, c.end))", "exclamationmark.circle") }
+        let (text, icon) = origin(own)
+        guard let note = own.note, !note.isEmpty else { return (text, icon) }
+        return ("\(text) · \(note)", icon)
+    }
+
+    private func origin(_ s: Shift) -> (String, String?) {
+        guard let own = s.own else { return s.isCancelled ? ("Gestrichen", "xmark") : ("Laut Schichtplan", nil) }
         if let sick = s.sick { return ("Krank ab \(Dates.time(sick.from))", "cross.case.fill") }
         if own.isSick { return ("Krank", "cross.case.fill") }
         switch own.kind {
@@ -410,6 +374,14 @@ private struct HeroCard: View {
         case .changed: return ("Von dir geändert", "pencil")
         case .added: return ("Von dir eingetragen", "pencil")
         }
+    }
+
+    private func time(_ s: Shift) -> some View {
+        Text(Dates.timeRange(s.start, s.end))
+            .font(.app(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .strikethrough(s.isCancelled).opacity(s.isCancelled ? 0.6 : 1)
+            .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
     }
 
     private func stats(_ s: Shift, now: Date) -> some View {
@@ -429,23 +401,24 @@ private struct HeroCard: View {
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.app(18, .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.app(13, relativeTo: .caption)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.8)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.app(16, .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.app(12, relativeTo: .caption)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .foregroundStyle(Theme.text)
-        .padding(12)
+        .foregroundStyle(Theme.onDayBox)
+        .padding(.vertical, 8).padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.heroStat, in: RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous))
+        .background(Theme.dayBox, in: RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
-    private func conflict(_ c: Shift.Conflict, own: Shift.Own) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(c.cancelled ? "Im neuen Plan gestrichen." : "Neuer Plan: \(Dates.timeRange(c.start, c.end))").font(.app(15, .medium))
+    /// Rückfrage zum neuen Plan, anstelle der Kästchen
+    @ViewBuilder
+    private func conflict(_ s: Shift, own: Shift.Own) -> some View {
+        if let c = s.conflict {
             HStack(spacing: 8) {
                 Button("Plan nehmen") { model.change { try $0.removeOwnShift(own.id) } }
-                    .foregroundStyle(Color(red: 0.07, green: 0.106, blue: 0.36))
+                    .foregroundStyle(Theme.navy)
                     .frame(maxWidth: .infinity, minHeight: 46).background(.white, in: Capsule())
                 Button("Meine behalten") { model.change { try $0.keepOwnShift(own.id, over: c) } }
                     .frame(maxWidth: .infinity, minHeight: 46).background(Theme.heroTile, in: Capsule())

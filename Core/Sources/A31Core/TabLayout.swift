@@ -1,4 +1,4 @@
-/// Seiten der App. „Startseite“ und „Mehr“ stehen immer in der Leiste, die übrigen lassen sich anpinnen.
+/// Seiten der App. „Startseite“ steht immer in der Leiste, „Mehr“ nur, solange noch etwas fehlt. Die übrigen lassen sich anpinnen.
 public enum AppTab: String, CaseIterable, Hashable, Sendable {
     case home, plans, times, log, more
 
@@ -22,13 +22,14 @@ public struct TabLayout: Equatable, Sendable {
     }
 
     public var saved: String { pinned.map(\.rawValue).joined(separator: ",") }
-    public var bar: [AppTab] { [.home] + pinned + [.more] }
+    /// „Mehr“ fällt weg, sobald alle Seiten in der Leiste liegen.
+    public var bar: [AppTab] { [.home] + pinned + (unpinned.isEmpty ? [] : [.more]) }
     public var unpinned: [AppTab] { AppTab.allCases.filter { !$0.isFixed && !pinned.contains($0) } }
 
-    public func contains(_ tab: AppTab) -> Bool { tab.isFixed || pinned.contains(tab) }
+    public func contains(_ tab: AppTab) -> Bool { bar.contains(tab) }
 
     public mutating func pin(_ tab: AppTab) {
-        if !contains(tab) { pinned.append(tab) }
+        if !tab.isFixed, !contains(tab) { pinned.append(tab) }
     }
 
     public mutating func unpin(_ tab: AppTab) { pinned.removeAll { $0 == tab } }

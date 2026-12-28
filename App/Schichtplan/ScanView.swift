@@ -182,7 +182,7 @@ struct ScanView: View {
                         Toggle(isOn: $keepPhoto) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Foto aufheben").font(.app(16, .semibold)).foregroundStyle(Theme.text)
-                                Text("Nur auf diesem iPhone. Ist noch ein Name zu lesen, schalte es aus.").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                                Text("Nur auf diesem iPhone. Die Namen sind verdeckt, mit dem Auge blendest du sie ein.").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
                             }
                         }
                     }
@@ -233,8 +233,19 @@ struct ScanView: View {
             var reason = GfosPlan.Failure.notAPlan
             // Mehrere Blätter: das mit dem eigenen Namen gewinnt
             for data in await load() {
-                let image = await Task.detached { ImageStore.decode(data, maxEdge: 3000) }.value
-                guard let image, let result = try? await PlanReader.scan(image, today: today) else { continue }
+                let photo = await Task.detached { ImageStore.decode(data, maxEdge: 3000) }.value
+                guard let photo else { continue }
+                // Erst gerade gedreht; klappt das Lesen dann nicht, noch einmal wie fotografiert
+                let straight = await Task.detached { PlanStraightener.straighten(photo) }.value
+                if Task.isCancelled { return }
+                var image = photo
+                var reading: Result<PlanReader.Scan, GfosPlan.ReadError>?
+                for candidate in [straight, photo].compactMap({ $0 }) {
+                    image = candidate
+                    reading = try? await PlanReader.scan(candidate, today: today)
+                    if case .success? = reading { break }
+                }
+                guard let result = reading else { continue }
                 if Task.isCancelled { return }
                 switch result {
                 case .failure(let e):
@@ -286,8 +297,9 @@ struct ScanView: View {
             let file = "plan-\(Store.newId()).jpg"
             try? FileManager.default.createDirectory(at: Files.images, withIntermediateDirectories: true)
             if ImageStore.writeJPEG(cg, to: ImageStore.url(file), quality: 0.7) {
-                let band = layout.rows.first { $0.row == person?.row }
-                photo = PlanPhoto(id: Store.newId(), weekStart: monday, file: file, width: cg.width, height: cg.height, createdAt: Date(), maskRight: layout.masks.first?.w, row: band.flatMap { $0.y0 < $0.y1 ? $0.y0...$0.y1 : nil })
+                // Gleicher Zuschnitt ohne Balken, sichtbar erst nach Face ID oder Code
+                if let open = PlanMasker.render(page.image, crop: layout.crop, masks: [], maxEdge: 1800) { PlanOriginals.save(open, as: file) }
+                photo = PlanPhoto(id: Store.newId(), weekStart: monday, file: file, width: cg.width, height: cg.height, createdAt: Date(), maskRight: layout.masks.first?.w, row: person.flatMap { layout.marker(row: $0.row, width: cg.width, height: cg.height) })
             }
         }
         let saved: Void? = model.change { store in

@@ -56,6 +56,16 @@ public struct PlanPhoto: Identifiable, Equatable, Hashable {
         self.maskRight = maskRight
         self.row = row
     }
+
+    /// Lage der eigenen Zeile in Punkten, wenn das Foto einen Rahmen mittig ausfüllt und übersteht, was nicht passt.
+    /// `nil`, wenn die Zeile unbekannt ist oder ganz außerhalb liegt.
+    public func rowInFrame(width w: Double, height h: Double) -> ClosedRange<Double>? {
+        guard let row, w > 0, h > 0, width > 0, height > 0 else { return nil }
+        let full = max(w / Double(width), h / Double(height)) * Double(height)
+        let top = (h - full) / 2
+        let y0 = max(0, top + row.lowerBound * full), y1 = min(h, top + row.upperBound * full)
+        return y0 < y1 ? y0...y1 : nil
+    }
 }
 
 /// Alle Daten der App in einer lokalen SQLite-Datei. Nichts davon verlässt das iPhone.
@@ -261,9 +271,8 @@ public final class Store {
 
     // MARK: Zeiten
 
-    public func events(since: Date? = nil) throws -> [TimeEvent] {
-        let from = since.map(Dates.iso) ?? ""
-        return try db.rows("SELECT * FROM time_event WHERE occurred_at >= ? ORDER BY occurred_at, id", [.text(from)]).compactMap { r in
+    public func events() throws -> [TimeEvent] {
+        try db.rows("SELECT * FROM time_event ORDER BY occurred_at, id").compactMap { r in
             guard let id = r.string("id"), let type = r.string("type").flatMap(TimeEventType.init), let at = r.date("occurred_at") else { return nil }
             return TimeEvent(id: id, type: type, at: at, source: r.string("source") ?? "app", shiftId: r.string("shift_id"), replacesId: r.string("replaces_event_id"), deletedAt: r.date("deleted_at"))
         }

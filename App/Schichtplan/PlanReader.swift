@@ -84,14 +84,18 @@ enum LineReader {
         }.value
     }
 
-    private static func recognize(_ image: CGImage) throws -> [ReaderLine] {
+    static func observe(_ image: CGImage) throws -> [VNRecognizedTextObservation] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["de-DE"]
         request.usesLanguageCorrection = false // sonst werden aus Uhrzeiten und Namen „richtige“ Wörter
         try VNImageRequestHandler(cgImage: image).perform([request])
+        return request.results ?? []
+    }
+
+    private static func recognize(_ image: CGImage) throws -> [ReaderLine] {
         var out: [ReaderLine] = []
-        for line in request.results ?? [] {
+        for line in try observe(image) {
             guard let text = line.topCandidates(1).first else { continue }
             // Mehrere Spalten in einer Zeile: jedes Stück bekommt seine eigene Lage
             for piece in PlanText.pieces(of: text.string) {

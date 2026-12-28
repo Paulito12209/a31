@@ -21,6 +21,9 @@ final class DatesTests: XCTestCase {
 
     func testCalendar() {
         XCTAssertEqual(Dates.week(of: "2026-11-18"), ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"])
+        XCTAssertEqual(Dates.monday(of: "2026-12-27", movedBy: 1), "2026-12-28") // Sonntag → gleich der nächste Tag
+        XCTAssertEqual(Dates.monday(of: "2026-12-30", movedBy: 1), "2027-01-04")
+        XCTAssertEqual(Dates.monday(of: "2026-12-27", movedBy: -1), "2026-12-14")
         XCTAssertEqual(Dates.addDays("2026-11-30", 1), "2026-12-01")
         XCTAssertEqual(Dates.addDays("2026-03-01", -1), "2026-02-28")
         XCTAssertEqual(Dates.isoWeek("2026-11-23"), 48)
@@ -38,9 +41,14 @@ final class DatesTests: XCTestCase {
         XCTAssertEqual(Dates.dayHeading("2026-11-18", now: now), "Heute, 18. November")
         XCTAssertEqual(Dates.dayHeading("2026-11-17", now: now), "Gestern, 17. November")
         XCTAssertEqual(Dates.dayHeading("2026-11-16", now: now), "Montag, 16. November")
+        XCTAssertEqual(Dates.dayName("2026-12-28", today: "2026-12-28"), "Heute")
+        XCTAssertEqual(Dates.dayName("2026-12-27", today: "2026-12-28"), "Gestern")
+        XCTAssertEqual(Dates.dayName("2027-01-01", today: "2026-12-31"), "Morgen")
+        XCTAssertEqual(Dates.dayName("2026-12-30", today: "2026-12-28"), "Mittwoch")
+        XCTAssertEqual(Dates.weekdayDayMonth("2026-12-31"), "Do, 31. Dez.")
         XCTAssertEqual(Dates.hm(3 * 3600 + 28 * 60), "3:28")
-        XCTAssertEqual(Dates.hm(1200, sign: true), "+0:20")
-        XCTAssertEqual(Dates.hm(-1200, sign: true), "−0:20")
+        XCTAssertEqual(Dates.hm(1200), "0:20")
+        XCTAssertEqual(Dates.hm(-1200), "−0:20")
         XCTAssertEqual(Dates.hoursDecimal(8 * 3600), "8,0 h")
         XCTAssertEqual(Dates.countdown(2 * 3600 + 900), "2 h 15")
         XCTAssertEqual(Dates.countdown(2700), "45 min")
@@ -79,6 +87,14 @@ final class TimeTrackingTests: XCTestCase {
         XCTAssertEqual(s.sessions[0].breakDuration(at(150)), 1800)
         XCTAssertEqual(s.sessions[0].workDuration(at(150)), 7200)
         XCTAssertEqual(s.sessions[0].workDuration(at(-60)), 0)
+    }
+
+    func testDateGroups() {
+        let items = ["2026-11-17a", "2026-11-18a", "2026-11-17b"]
+        let newest = DateGroup.by(items) { String($0.prefix(10)) }
+        XCTAssertEqual(newest.map(\.id), ["2026-11-18", "2026-11-17"])
+        XCTAssertEqual(newest[1].items, ["2026-11-17a", "2026-11-17b"])
+        XCTAssertEqual(DateGroup.by(items, oldestFirst: true) { String($0.prefix(10)) }.map(\.id), ["2026-11-17", "2026-11-18"])
     }
 
     func testSummary() {

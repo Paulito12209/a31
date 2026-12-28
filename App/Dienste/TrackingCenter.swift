@@ -9,13 +9,7 @@ final class TrackingCenter {
 
     private var running: Task<Void, Never>?
     /// Zuletzt gezeigter Stand. Wer die Anzeige wegwischt, sieht sie erst beim nächsten Stempeln wieder.
-    private let shownFile = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("zeiterfassung.json")
-
-    private struct Shown: Codable {
-        /// Ändert sich mit jedem Update, iOS beendet dabei laufende Anzeigen
-        var install = Bundle.main.bundlePath
-        var display: TrackingDisplay
-    }
+    private let shownFile = ShownFile<TrackingDisplay>("zeiterfassung.json")
 
     /// iOS nimmt eine Anzeige nach acht Stunden weg. Ab hier wird sie bei geöffneter App durch eine frische ersetzt.
     private static let renewAfter = 4 * Dates.hour
@@ -40,7 +34,7 @@ final class TrackingCenter {
             } else {
                 for activity in all where activity.activityState != .dismissed { await activity.end(nil, dismissalPolicy: .immediate) }
             }
-            try? FileManager.default.removeItem(at: shownFile)
+            shownFile.delete()
             return
         }
 
@@ -48,16 +42,16 @@ final class TrackingCenter {
         if let activity = live.first, activity.content.state.phase != .done, now.timeIntervalSince(activity.attributes.createdAt) < Self.renewAfter {
             if activity.content.state != display { await activity.update(content) }
             for extra in live.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
-            remember(display)
+            shownFile.save(display)
             return
         }
         // Weggewischt: erst beim nächsten Stempeln wieder zeigen. Von iOS beendet: gleich erneuern.
         let endedBySystem = all.contains { $0.activityState == .ended }
-        if live.isEmpty, !endedBySystem, lastShown() == display { return }
+        if live.isEmpty, !endedBySystem, shownFile.load() == display { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled,
               (try? Activity.request(attributes: TrackingAttributes(createdAt: now), content: content, pushType: nil)) != nil else { return }
         for old in all where old.activityState != .dismissed { await old.end(nil, dismissalPolicy: .immediate) }
-        remember(display)
+        shownFile.save(display)
     }
 
     /// Zeigt kurz die Summe und räumt danach auf, auch wenn die App inzwischen im Hintergrund ist.
@@ -70,15 +64,5 @@ final class TrackingCenter {
             await activity.end(content, dismissalPolicy: .after(Date().addingTimeInterval(10 * Dates.minute)))
             UIApplication.shared.endBackgroundTask(background)
         }
-    }
-
-    private func remember(_ display: TrackingDisplay) {
-        try? JSONEncoder().encode(Shown(display: display)).write(to: shownFile, options: .atomic)
-    }
-
-    private func lastShown() -> TrackingDisplay? {
-        guard let data = try? Data(contentsOf: shownFile), let shown = try? JSONDecoder().decode(Shown.self, from: data),
-              shown.install == Bundle.main.bundlePath else { return nil }
-        return shown.display
     }
 }

@@ -3,8 +3,8 @@ import SwiftUI
 
 extension View {
     /// Vor jeder Zeiterfassung wird gefragt, damit ein versehentliches Tippen nichts speichert.
-    func trackingConfirmation(_ action: TrackingAction, isPresented: Binding<Bool>, after: @escaping () -> Void = {}) -> some View {
-        modifier(TrackingConfirmation(action: action, isPresented: isPresented, after: after))
+    func trackingConfirmation(_ action: TrackingAction, isPresented: Binding<Bool>) -> some View {
+        modifier(TrackingConfirmation(action: action, isPresented: isPresented))
     }
 }
 
@@ -12,7 +12,6 @@ private struct TrackingConfirmation: ViewModifier {
     @Environment(AppModel.self) private var model
     let action: TrackingAction
     @Binding var isPresented: Bool
-    let after: () -> Void
 
     private var texts: (title: String, message: String, confirm: String) {
         switch action {
@@ -32,16 +31,8 @@ private struct TrackingConfirmation: ViewModifier {
     func body(content: Content) -> some View {
         content.alert(texts.title, isPresented: $isPresented) {
             Button("Abbrechen", role: .cancel) {}
-            if early != nil {
-                Button("Krank nach Hause") {
-                    model.track(action, sick: true)
-                    after()
-                }
-            }
-            Button(texts.confirm) {
-                model.track(action)
-                after()
-            }
+            if early != nil { Button("Krank nach Hause") { model.track(action, sick: true) } }
+            Button(texts.confirm) { model.track(action) }
         } message: {
             Text(texts.message + " (\(Dates.time(Date())) Uhr)" + (early.map { "\nGehst du krank nach Hause, gilt der Rest der Schicht bis \(Dates.time($0.end)) als krank." } ?? ""))
         }
@@ -50,11 +41,15 @@ private struct TrackingConfirmation: ViewModifier {
 
 struct TimesView: View {
     @Environment(AppModel.self) private var model
+    @Environment(TabBarState.self) private var bar
     @State private var asking: TrackingAction?
     @State private var lastAsked = TrackingAction.startShift
     @State private var adding = false
     @State private var privacy = false
     @State private var editing: SessionRef?
+    @State private var scrolled = false
+    /// Höhe bis zum unteren Bildschirmrand, damit der Privat-Hinweis erst beim Scrollen auftaucht
+    @State private var screenful: CGFloat = 0
 
     struct SessionRef: Identifiable { let id: String }
 
@@ -62,27 +57,27 @@ struct TimesView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Theme.gap) {
-                    status
-                    week
-                    history
+                    VStack(spacing: Theme.gap) {
+                        PageHeader(before: "Zei", serif: "ten", actionLabel: "Zeiten nachtragen", compact: scrolled, line: scrolled, back: bar.layout.contains(.times) ? nil : { bar.back() }, action: { adding = true })
+                        status
+                        week
+                        history
+                    }
+                    .frame(minHeight: screenful, alignment: .top)
+                    .zIndex(1) // Kopfzeile bleibt über dem Hinweis
+                    privacyNote
                 }
                 .padding(.horizontal, Theme.screenPadding)
+                .padding(.top, PageHeader.top)
                 .padding(.bottom, 28)
             }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, new in scrolled = new }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height + $0.contentInsets.bottom } action: { _, new in screenful = new }
             .tabScreen(.times)
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Zeiten")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { privacy = true } label: { Label("Privat", systemImage: "lock").labelStyle(.titleAndIcon) }
-                        .accessibilityHint("Erklärt, was auf dem iPhone bleibt")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { adding = true } label: { Label("Nachtragen", systemImage: "plus") }
-                }
-            }
         }
-        .trackingConfirmation(lastAsked, isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }))
+        .trackingConfirmation(lastAsked, isPresented: $asking.isSet())
         .sheet(isPresented: $adding) { AddTimesView() }
         .sheet(isPresented: $privacy) { PrivacyView() }
         .sheet(item: $editing) { SessionEditor(sessionId: $0.id) }
@@ -91,6 +86,17 @@ struct TimesView: View {
     private func ask(_ a: TrackingAction) {
         lastAsked = a
         asking = a
+    }
+
+    /// Nur ein Hinweis ganz unten; Antippen erklärt mehr.
+    private var privacyNote: some View {
+        Button { privacy = true } label: {
+            Label("Privat: Deine Zeiten bleiben auf diesem iPhone.", systemImage: "lock")
+                .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Erklärt, was auf dem iPhone bleibt")
     }
 
     // MARK: Laufende Schicht
@@ -118,7 +124,7 @@ struct TimesView: View {
                     ForEach(TrackingState.allowed(state.status)) { action in
                         Button(label(action)) { ask(action) }
                             .font(.app(17, .semibold))
-                            .foregroundStyle(solid(action) ? Color(red: 0.07, green: 0.106, blue: 0.36) : .white)
+                            .foregroundStyle(solid(action) ? Theme.navy : .white)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .background(solid(action) ? Color.white : Theme.heroTile, in: Capsule())
                             .buttonStyle(PressableCard())
@@ -203,31 +209,20 @@ struct TimesView: View {
 
     // MARK: Verlauf
 
-    private struct WeekGroup: Identifiable {
-        let id: DayKey
-        var sessions: [WorkSession]
-    }
-
-    private var groups: [WeekGroup] {
-        Dictionary(grouping: model.tracking.sessions) { Dates.monday(of: Dates.dayKey($0.start)) }
-            .map { WeekGroup(id: $0.key, sessions: $0.value.sorted { $0.start > $1.start }) }
-            .sorted { $0.id > $1.id }
-    }
-
     @ViewBuilder
     private var history: some View {
         if model.tracking.sessions.isEmpty {
             EmptyHint(icon: "clock", title: "Noch keine Zeiten", text: "Tippe auf „Schicht starten“, wenn du anfängst. Vergessene Zeiten trägst du mit ＋ nach.")
         } else {
             LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(groups) { g in
+                ForEach(DateGroup.by(model.tracking.sessions.reversed()) { Dates.monday(of: Dates.dayKey($0.start)) }) { g in
                     HStack(alignment: .firstTextBaseline) {
                         Text(Dates.weekLabel(g.id)).font(.app(17, .bold)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Text("\(Dates.hm(g.sessions.filter { $0.end != nil }.reduce(0) { $0 + $1.workDuration(Date()) })) h").font(.app(15, .medium)).monospacedDigit().foregroundStyle(Theme.muted)
+                        Text("\(Dates.hm(g.items.filter { $0.end != nil }.reduce(0) { $0 + $1.workDuration(Date()) })) h").font(.app(15, .medium)).monospacedDigit().foregroundStyle(Theme.muted)
                     }
                     .padding(.top, 10)
-                    ForEach(g.sessions) { row($0) }
+                    ForEach(g.items) { row($0) }
                 }
             }
         }

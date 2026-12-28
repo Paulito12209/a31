@@ -9,7 +9,7 @@ extension UTType {
     static let a31Backup = UTType(exportedAs: "app.a31.backup")
 }
 
-/// Datei, die gerade geteilt wird.
+/// Datei, die gerade geteilt wird oder als Umzugsdatei geöffnet wurde.
 struct SharedFile: Identifiable {
     let id = UUID()
     let url: URL
@@ -31,11 +31,11 @@ final class PDFMaker: NSObject, WKNavigationDelegate {
     private let web: WKWebView
     private var done: CheckedContinuation<Bool, Never>?
 
-    init(width: CGFloat = 595) {
+    override init() {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         config.websiteDataStore = .nonPersistent()
-        web = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 842), configuration: config)
+        web = WKWebView(frame: CGRect(x: 0, y: 0, width: 595, height: 842), configuration: config)
         super.init()
         web.navigationDelegate = self
     }

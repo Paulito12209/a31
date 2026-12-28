@@ -5,7 +5,6 @@ import SwiftUI
 struct MoreView: View {
     @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
-    @State private var settings = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
 
@@ -16,8 +15,7 @@ struct MoreView: View {
                     HStack {
                         SerifHeading(before: "Noch ", serif: "mehr")
                         Spacer()
-                        Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 22, weight: .medium)).frame(width: 44, height: 44) }
-                            .accessibilityLabel("Einstellungen")
+                        SettingsButton()
                     }
                     .foregroundStyle(Theme.text)
                     if !bar.layout.unpinned.isEmpty { grid(bar.layout.unpinned) }
@@ -25,7 +23,7 @@ struct MoreView: View {
                         Text("In deiner Leiste").font(.app(15, .semibold)).foregroundStyle(Theme.muted).padding(.top, 8).accessibilityAddTraits(.isHeader)
                         grid(bar.layout.pinned)
                     }
-                    Label("Stecknadel antippen: in die Leiste legen oder herausnehmen.", systemImage: "pin")
+                    Label("Stecknadel antippen: in die Leiste legen. Reiter in der Leiste gedrückt halten: wieder entfernen.", systemImage: "pin")
                         .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
                 }
                 .padding(.horizontal, Theme.screenPadding)
@@ -36,7 +34,6 @@ struct MoreView: View {
             .ownHeader()
             .background(Theme.background.ignoresSafeArea())
         }
-        .sheet(isPresented: $settings) { SettingsView() }
     }
 
     private func grid(_ tabs: [AppTab]) -> some View {
@@ -61,33 +58,15 @@ struct MoreView: View {
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(PressableCard())
-        .contextMenu { menu(tab, pinned: pinned) }
+        .contextMenu { PinMenu(tab: tab, bar: bar) }
         .overlay(alignment: .topTrailing) {
-            Button { toggle(tab) } label: {
+            Button { bar.toggle(tab) } label: {
                 Image(systemName: pinned ? "pin.fill" : "pin").font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(pinned ? Theme.text : Theme.muted)
                     .frame(width: 48, height: 48).contentShape(Rectangle())
             }
             .padding(8)
             .accessibilityLabel(pinned ? "\(tab.title) aus der Leiste nehmen" : "\(tab.title) in die Leiste legen")
-        }
-    }
-
-    @ViewBuilder
-    private func menu(_ tab: AppTab, pinned: Bool) -> some View {
-        if pinned {
-            if bar.layout.canMove(tab, by: -1) { Button("Nach links", systemImage: "arrow.left") { withAnimation(.snappy) { bar.layout.move(tab, by: -1) } } }
-            if bar.layout.canMove(tab, by: 1) { Button("Nach rechts", systemImage: "arrow.right") { withAnimation(.snappy) { bar.layout.move(tab, by: 1) } } }
-            Button("Aus der Leiste nehmen", systemImage: "pin.slash") { toggle(tab) }
-        } else {
-            Button("An die Leiste anpinnen", systemImage: "pin") { toggle(tab) }
-        }
-    }
-
-    private func toggle(_ tab: AppTab) {
-        UISelectionFeedbackGenerator().selectionChanged()
-        withAnimation(.snappy) {
-            if bar.layout.contains(tab) { bar.layout.unpin(tab) } else { bar.layout.pin(tab) }
         }
     }
 

@@ -60,6 +60,23 @@ final class TabBarState {
         collapsed = false
     }
 
+    func pin(_ page: AppTab) {
+        layout.pin(page)
+        // Alles in der Leiste: „Mehr“ gibt es nicht mehr, also gleich zur neuen Seite
+        if !layout.contains(tab) { select(page) }
+    }
+
+    /// Eine offene Seite bleibt offen und führt dann zurück zu „Mehr“.
+    func unpin(_ page: AppTab) {
+        layout.unpin(page)
+        if tab == page { origin = .more }
+    }
+
+    func toggle(_ page: AppTab) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(.snappy) { if layout.contains(page) { unpin(page) } else { pin(page) } }
+    }
+
     /// Zurück aus einer nicht angepinnten Seite.
     func back() { select(layout.contains(origin) ? origin : .more) }
 }
@@ -81,7 +98,7 @@ struct FloatingTabBar: View {
                 .padding(6)
                 .frame(height: Self.height)
                 .background(Theme.nav, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-                .shadow(color: Color(red: 0.07, green: 0.106, blue: 0.36).opacity(0.18), radius: 16, y: 8)
+                .shadow(color: Theme.navy.opacity(0.18), radius: 16, y: 8)
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.bottom, bottom)
                 .offset(y: bar.hidden ? 140 : 0)
@@ -97,22 +114,33 @@ struct FloatingTabBar: View {
         .ignoresSafeArea(.keyboard)
     }
 
+    /// Angepinnte Reiter zeigen beim Gedrückthalten ein Menü.
+    @ViewBuilder
     private func button(_ tab: AppTab) -> some View {
         let active = bar.active == tab
-        return Button { bar.select(tab) } label: {
-            VStack(spacing: 2) {
-                TabIcon(tab: tab).stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20)
-                Text(bar.layout.bar.count > 3 ? tab.shortTitle : tab.title).font(.app(13, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        Group {
+            if tab.isFixed {
+                Button { bar.select(tab) } label: { label(tab, active: active) }
+            } else {
+                Menu { PinMenu(tab: tab, bar: bar) } label: { label(tab, active: active) } primaryAction: { bar.select(tab) }
+                    .menuStyle(.button)
             }
-            .foregroundStyle(active ? Theme.navy : .white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(active ? .white : .clear, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressableCard())
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func label(_ tab: AppTab, active: Bool) -> some View {
+        VStack(spacing: 2) {
+            TabIcon(tab: tab).stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20)
+            Text(bar.layout.bar.count > 3 ? tab.shortTitle : tab.title).font(.app(13, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .foregroundStyle(active ? Theme.navy : .white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(active ? .white : .clear, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .contentShape(Rectangle())
     }
 
     /// Inhalt verschwimmt nach unten hin, damit er nicht mit der Leiste konkurriert.
@@ -125,6 +153,27 @@ struct FloatingTabBar: View {
                 .init(color: Theme.background.opacity(0.85), location: 0.7), .init(color: Theme.background.opacity(0.95), location: 1),
             ], startPoint: .top, endPoint: .bottom)
         }
+    }
+}
+
+/// Verschieben, anpinnen und entfernen: für die Leiste und die Karten unter „Mehr“.
+struct PinMenu: View {
+    let tab: AppTab
+    let bar: TabBarState
+
+    var body: some View {
+        if bar.layout.contains(tab) {
+            move("Nach links", "arrow.left", -1)
+            move("Nach rechts", "arrow.right", 1)
+            Button("Aus Tab-Leiste entfernen", systemImage: "pin.slash") { bar.toggle(tab) }
+        } else {
+            Button("An die Leiste anpinnen", systemImage: "pin") { bar.toggle(tab) }
+        }
+    }
+
+    @ViewBuilder
+    private func move(_ title: String, _ icon: String, _ step: Int) -> some View {
+        if bar.layout.canMove(tab, by: step) { Button(title, systemImage: icon) { withAnimation(.snappy) { bar.layout.move(tab, by: step) } } }
     }
 }
 
@@ -194,13 +243,6 @@ private struct TabScreen: ViewModifier {
                 if collapses { collapse(new) }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: bar.space).allowsHitTesting(false) }
-            .toolbar {
-                if !bar.layout.contains(tab) {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { bar.back() } label: { Label("Zurück", systemImage: "chevron.left") }
-                    }
-                }
-            }
             // Vom linken Rand wischen, wie überall in iOS. Eigener Streifen, damit darunter nichts mit angetippt wird.
             .overlay(alignment: .leading) {
                 if !bar.layout.contains(tab) {

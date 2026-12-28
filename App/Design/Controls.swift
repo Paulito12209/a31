@@ -83,14 +83,18 @@ struct StepField<Label: View>: View {
     }
 }
 
-/// Zeile mit Datum, klappt wie `TimeField` auf und zeigt dann einen Kalender.
-struct DateField: View {
+/// Zeile mit Titel und Wert, klappt beim Antippen auf. Grundlage für Uhrzeit und Datum.
+struct ExpandingRow<Content: View>: View {
     let title: String
-    @Binding var date: Date
-    let range: PartialRangeThrough<Date>
-    @State private var open = false
-
-    private var text: String { date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "de_DE"))) }
+    let value: String
+    /// Schriftgröße und Rand des Werts
+    let size: CGFloat
+    let inset: CGFloat
+    /// für VoiceOver
+    let spoken: String
+    let opens: String
+    @Binding var open: Bool
+    @ViewBuilder let content: Content
 
     var body: some View {
         VStack(spacing: 0) {
@@ -100,26 +104,85 @@ struct DateField: View {
                 HStack {
                     Text(title).font(.app(16, .medium)).foregroundStyle(Theme.text)
                     Spacer()
-                    Text(text)
-                        .font(.app(17, .bold)).monospacedDigit()
+                    Text(value)
+                        .font(.app(size, .bold)).monospacedDigit()
                         .foregroundStyle(open ? Theme.onPrimary : Theme.text)
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .padding(.horizontal, 14).padding(.vertical, inset)
                         .background(open ? Theme.primary : Theme.soft, in: Capsule())
                 }
                 .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(title), \(text)")
-            .accessibilityHint(open ? "Schließt den Kalender" : "Öffnet den Kalender")
+            .accessibilityLabel("\(title), \(spoken)")
+            .accessibilityHint("\(open ? "Schließt" : "Öffnet") \(opens)")
 
-            if open {
-                DatePicker(title, selection: $date, in: range, displayedComponents: .date)
-                    .datePickerStyle(.graphical).labelsHidden()
-                    .transition(.opacity)
-            }
+            if open { content.transition(.opacity) }
+        }
+    }
+}
+
+/// Zeile mit Datum, zeigt aufgeklappt einen Kalender.
+struct DateField: View {
+    let title: String
+    @Binding var date: Date
+    let range: PartialRangeThrough<Date>
+    @State private var open = false
+
+    private var text: String { date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "de_DE"))) }
+
+    var body: some View {
+        ExpandingRow(title: title, value: text, size: 17, inset: 8, spoken: text, opens: "den Kalender", open: $open) {
+            DatePicker(title, selection: $date, in: range, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
         }
         .onChange(of: date) { withAnimation(.snappy) { open = false } }
+    }
+}
+
+/// Seitlich blättern, immer eine ganze Seite weiter.
+struct Pager<Item: Hashable, Page: View>: View {
+    let items: [Item]
+    @Binding var current: Item?
+    var axes: Axis.Set = .horizontal
+    @ViewBuilder let page: (Item) -> Page
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(items, id: \.self) { page($0).containerRelativeFrame(axes) }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $current)
+        .scrollIndicators(.hidden)
+    }
+}
+
+/// Zahnrad oben rechts, öffnet die Einstellungen.
+struct SettingsButton: View {
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: { Image(systemName: "gearshape").font(.system(size: 22, weight: .medium)).frame(width: 44, height: 44) }
+            .accessibilityLabel("Einstellungen")
+            .sheet(isPresented: $open) { SettingsView() }
+    }
+}
+
+/// Rote Zeile unter einem Formular.
+struct ErrorText: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(.app(15, .medium)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension Binding {
+    /// Wahr, solange etwas gesetzt ist. Beim Schließen wird es geleert.
+    func isSet<T>() -> Binding<Bool> where Value == T? {
+        Binding<Bool>(get: { wrappedValue != nil }, set: { if !$0 { wrappedValue = nil } })
     }
 }
 
@@ -127,5 +190,15 @@ extension View {
     /// Zeilen einer `Form`: um alle Abschnitte legen, nicht um die `Form` selbst.
     func themedRows() -> some View {
         listRowBackground(Theme.surface).listRowSeparatorTint(Theme.border)
+    }
+
+    /// Rückfrage vor dem Löschen, solange `item` gesetzt ist.
+    func deleteAlert<T>(_ title: String, item: Binding<T?>, message: @escaping (T) -> String? = { _ in nil }, delete: @escaping (T) -> Void) -> some View {
+        alert(title, isPresented: item.isSet(), presenting: item.wrappedValue) { value in
+            Button("Abbrechen", role: .cancel) {}
+            Button("Löschen", role: .destructive) { withAnimation { delete(value) } }
+        } message: { value in
+            if let text = message(value) { Text(text) }
+        }
     }
 }

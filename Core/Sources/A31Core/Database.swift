@@ -17,12 +17,32 @@ public enum SQLValue: Equatable {
     static func opt(_ d: Double?) -> SQLValue { d.map(SQLValue.real) ?? .null }
     static func date(_ d: Date) -> SQLValue { .text(Dates.iso(d)) }
     static func bool(_ b: Bool) -> SQLValue { .int(b ? 1 : 0) }
+
+    var string: String? { if case .text(let s) = self { return s } else { return nil } }
+}
+
+/// Für die Umzugsdatei. Leere Felder stehen dort nicht.
+extension SQLValue: Codable {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { self = .text(s) } else if let i = try? c.decode(Int.self) { self = .int(i) } else { self = .real(try c.decode(Double.self)) }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .text(let s): try c.encode(s)
+        case .int(let i): try c.encode(i)
+        case .real(let d): try c.encode(d)
+        case .null: try c.encodeNil()
+        }
+    }
 }
 
 /// Eine Ergebniszeile, Zugriff über den Spaltennamen.
 struct SQLRow {
     let values: [String: SQLValue]
-    func string(_ k: String) -> String? { if case .text(let s)? = values[k] { return s } else { return nil } }
+    func string(_ k: String) -> String? { values[k]?.string }
     func int(_ k: String) -> Int? {
         switch values[k] {
         case .int(let i)?: return i

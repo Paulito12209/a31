@@ -50,7 +50,7 @@ struct RootView: View {
         .background(Theme.background.ignoresSafeArea())
         .tint(Theme.accent)
         .sheet(item: $model.incoming) { ImportView(file: $0) }
-        .alert("Das hat nicht geklappt", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
+        .alert("Das hat nicht geklappt", isPresented: $model.problem.isSet()) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.problem ?? "")
@@ -77,6 +77,7 @@ struct MainTabs: View {
 
     var body: some View {
         @Bindable var bar = bar
+        @Bindable var model = model
         TabView(selection: $bar.tab) {
             Group {
                 HomeView().tag(AppTab.home)
@@ -89,7 +90,7 @@ struct MainTabs: View {
         }
         .overlay { FloatingTabBar() }
         .environment(bar)
-        .trackingConfirmation(model.asking ?? lastAsked, isPresented: Binding(get: { model.asking != nil }, set: { if !$0 { model.asking = nil } }))
+        .trackingConfirmation(model.asking ?? lastAsked, isPresented: $model.asking.isSet())
         .onChange(of: model.asking) { _, new in if let new { lastAsked = new } }
     }
 }

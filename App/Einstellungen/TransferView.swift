@@ -81,7 +81,7 @@ struct TransferView: View {
 struct ImportView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let file: IncomingFile
+    let file: SharedFile
 
     private enum Step {
         case checking, running

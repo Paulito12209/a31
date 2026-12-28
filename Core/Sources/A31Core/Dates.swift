@@ -48,7 +48,8 @@ public enum Dates {
         )
     }
 
-    static func pad(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+    /// Immer zweistellig, z. B. `07`.
+    public static func pad(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
 
     // MARK: Kalendertage
 
@@ -83,6 +84,9 @@ public enum Dates {
     }
 
     public static func monday(of key: DayKey) -> DayKey { addDays(key, -weekday(key)) }
+
+    /// Montag der Woche, die `weeks` Wochen neben der Woche von `key` liegt (1 = nächste, -1 = vorige).
+    public static func monday(of key: DayKey, movedBy weeks: Int) -> DayKey { addDays(monday(of: key), 7 * weeks) }
 
     /// Die sieben Tage (Mo–So) der Woche, in der `key` liegt.
     public static func week(of key: DayKey) -> [DayKey] {
@@ -137,12 +141,21 @@ public enum Dates {
 
     /// „Heute, 18. November“ / „Gestern, …“ / „Montag, 16. November“
     public static func dayHeading(_ key: DayKey, now: Date = Date()) -> String {
-        let today = dayKey(now)
-        if key == today { return "Heute, \(dayMonth(key))" }
-        if key == addDays(today, -1) { return "Gestern, \(dayMonth(key))" }
-        if key == addDays(today, 1) { return "Morgen, \(dayMonth(key))" }
-        return "\(weekdayLong[weekday(key)]), \(dayMonth(key))"
+        "\(dayName(key, today: dayKey(now))), \(dayMonth(key))"
     }
+
+    /// „Heute“ / „Gestern“ / „Morgen“ / „Mittwoch“
+    public static func dayName(_ key: DayKey, today: DayKey) -> String {
+        switch daysBetween(today, key) {
+        case 0: return "Heute"
+        case -1: return "Gestern"
+        case 1: return "Morgen"
+        default: return weekdayLong[weekday(key)]
+        }
+    }
+
+    /// „Do, 31. Dez.“
+    public static func weekdayDayMonth(_ key: DayKey) -> String { "\(weekdayShort[weekday(key)]), \(dayMonthShort(key))" }
 
     /// „Mi 18.11.“
     public static func shortDay(_ key: DayKey) -> String {
@@ -159,11 +172,10 @@ public enum Dates {
         return "\(p.day). \(monthLong[p.month - 1]) \(p.year)"
     }
 
-    /// Stunden:Minuten, z. B. `3:28`, mit Vorzeichen `+0:20`.
-    public static func hm(_ seconds: TimeInterval, sign withSign: Bool = false) -> String {
-        let sign = seconds < 0 ? "−" : withSign ? "+" : ""
+    /// Stunden:Minuten, z. B. `3:28`.
+    public static func hm(_ seconds: TimeInterval) -> String {
         let total = Int(abs(seconds) / 60)
-        return "\(sign)\(total / 60):\(pad(total % 60))"
+        return "\(seconds < 0 ? "−" : "")\(total / 60):\(pad(total % 60))"
     }
 
     /// `8,0 h`

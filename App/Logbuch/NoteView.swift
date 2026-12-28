@@ -104,12 +104,9 @@ struct NoteView: View {
         } message: {
             Text(images.isEmpty ? "Der Text wird endgültig gelöscht." : "Text und Bilder werden endgültig gelöscht.")
         }
-        .alert("Bild löschen?", isPresented: Binding(get: { deletingImage != nil }, set: { if !$0 { deletingImage = nil } }), presenting: deletingImage) { image in
-            Button("Abbrechen", role: .cancel) {}
-            Button("Löschen", role: .destructive) {
-                model.deleteImage(image)
-                withAnimation { reloadImages() }
-            }
+        .deleteAlert("Bild löschen?", item: $deletingImage) { image in
+            model.deleteImage(image)
+            reloadImages()
         }
     }
 
@@ -422,18 +419,9 @@ struct ImagePager: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(Array(images.enumerated()), id: \.offset) { _, image in
-                    FullImage(file: image.file) { withAnimation(.easeInOut(duration: 0.2)) { chrome.toggle() } }
-                        .containerRelativeFrame([.horizontal, .vertical])
-                }
-            }
-            .scrollTargetLayout()
+        Pager(items: Array(images.indices), current: $page, axes: [.horizontal, .vertical]) { i in
+            FullImage(file: images[i].file) { withAnimation(.easeInOut(duration: 0.2)) { chrome.toggle() } }
         }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $page)
-        .scrollIndicators(.hidden)
         .ignoresSafeArea()
         .background(Color.black.ignoresSafeArea())
         .overlay(alignment: .top) {

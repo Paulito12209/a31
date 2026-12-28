@@ -58,42 +58,8 @@ public enum Backup {
         var version: Int
         var createdAt: String
         var name: String?
-        var reminder: Reminder?
-        var tables: [String: [[String: Value]]]
-
-        struct Reminder: Codable {
-            var enabled: Bool
-            var leadMinutes: Int
-            var asAlarm: Bool
-        }
-    }
-
-    enum Value: Codable {
-        case text(String), int(Int), real(Double)
-
-        init(from decoder: Decoder) throws {
-            let c = try decoder.singleValueContainer()
-            if let s = try? c.decode(String.self) { self = .text(s) } else if let i = try? c.decode(Int.self) { self = .int(i) } else { self = .real(try c.decode(Double.self)) }
-        }
-
-        func encode(to encoder: Encoder) throws {
-            var c = encoder.singleValueContainer()
-            switch self {
-            case .text(let s): try c.encode(s)
-            case .int(let i): try c.encode(i)
-            case .real(let d): try c.encode(d)
-            }
-        }
-
-        var sql: SQLValue {
-            switch self {
-            case .text(let s): return .text(s)
-            case .int(let i): return .int(i)
-            case .real(let d): return .real(d)
-            }
-        }
-
-        var string: String? { if case .text(let s) = self { return s } else { return nil } }
+        var reminder: ExportData.ReminderRow?
+        var tables: [String: [[String: SQLValue]]]
     }
 
     /// Dateinamen aus fremden Dateien nie ungeprüft als Pfad benutzen.
@@ -105,26 +71,17 @@ public enum Backup {
     // MARK: Schreiben
 
     public static func write(_ store: Store, images folder: URL, to url: URL, withImages: Bool = true, now: Date = Date()) throws {
-        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: nil, tables: [:])
-        let r = try store.reminderSetting()
-        content.reminder = .init(enabled: r.enabled, leadMinutes: r.leadMinutes, asAlarm: r.asAlarm)
+        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), tables: [:])
         var files: [String] = []
         for t in tables {
             if !withImages, fileColumn[t.name] != nil { continue }
-            var rows: [[String: Value]] = []
+            var rows: [[String: SQLValue]] = []
             for row in try store.db.rows("SELECT \(t.columns.joined(separator: ", ")) FROM \(t.name)") {
                 if let column = fileColumn[t.name], let file = row.string(column), !file.hasPrefix("demo:") {
                     guard isSafe(file), FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path) else { continue }
                     files.append(file)
                 }
-                rows.append(row.values.compactMapValues { v in
-                    switch v {
-                    case .text(let s): return .text(s)
-                    case .int(let i): return .int(i)
-                    case .real(let d): return .real(d)
-                    case .null: return nil
-                    }
-                })
+                rows.append(row.values.filter { $0.value != .null })
             }
             content.tables[t.name] = rows
         }
@@ -199,7 +156,7 @@ public enum Backup {
                         try db.run("""
                             INSERT INTO \(t.name) (\(columns.joined(separator: ", "))) VALUES (\(columns.map { _ in "?" }.joined(separator: ", ")))
                             ON CONFLICT(id) DO UPDATE SET \(updates.joined(separator: ", "))
-                            """, columns.map { row[$0]!.sql })
+                            """, columns.map { row[$0]! })
                         guard old == nil else { continue }
                         switch t.name {
                         case "shift": result.shifts += 1
@@ -231,13 +188,13 @@ public enum Backup {
     }
 
     /// Eine Woche kommt immer aus einem Guss, sonst stünden zwei Stände desselben Plans nebeneinander.
-    private static func newerWeeks(_ rows: [[String: Value]], _ db: Database) throws -> [[String: Value]] {
-        var weeks: [DayKey: [[String: Value]]] = [:]
+    private static func newerWeeks(_ rows: [[String: SQLValue]], _ db: Database) throws -> [[String: SQLValue]] {
+        var weeks: [DayKey: [[String: SQLValue]]] = [:]
         for r in rows {
             guard let start = r["starts_at"]?.string.flatMap(Dates.parseISO) else { continue }
             weeks[Dates.monday(of: Dates.dayKey(start)), default: []].append(r)
         }
-        var out: [[String: Value]] = []
+        var out: [[String: SQLValue]] = []
         for (monday, list) in weeks {
             let span: [SQLValue] = [.date(Dates.startOfDay(monday)), .date(Dates.startOfDay(Dates.addDays(monday, 7)))]
             let mine = try db.rows("SELECT MAX(updated_at) AS m FROM shift WHERE starts_at >= ? AND starts_at < ?", span).first?.string("m")
@@ -252,12 +209,12 @@ public enum Backup {
     }
 
     /// Zahlen müssen in einem sinnvollen Bereich liegen, Zeitangaben lesbar sein, Bilder und Notizen brauchen ihren Eintrag.
-    private static func isValid(_ row: [String: Value], in table: String, _ db: Database) throws -> Bool {
+    private static func isValid(_ row: [String: SQLValue], in table: String, _ db: Database) throws -> Bool {
         for value in row.values {
             switch value {
             case .int(let i): guard (-1_000_000...1_000_000).contains(i) else { return false }
             case .real(let d): guard (-1_000_000...1_000_000).contains(d) else { return false }
-            case .text: break
+            case .text, .null: break
             }
         }
         for (key, value) in row where key.hasSuffix("_at") || key == "sick_from" {

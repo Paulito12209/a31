@@ -30,9 +30,7 @@ struct AddTimesView: View {
                         }
                     }
                     .frame(minHeight: 52)
-                    if let error {
-                        Text(error).font(.app(15, .medium)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
-                    }
+                    if let error { ErrorText(text: error).padding(.top, 10) }
                 }
                 .foregroundStyle(Theme.text)
                 .card()
@@ -117,7 +115,7 @@ struct SessionEditor: View {
                         }
                         .card()
                         extra(session)
-                        if let error { Text(error).font(.app(15, .medium)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading) }
+                        if let error { ErrorText(text: error) }
                         Button("Ganze Schicht löschen") { askDelete = true }.buttonStyle(SoftButton(color: Theme.danger))
                     }
                     .padding(Theme.screenPadding)
@@ -246,7 +244,7 @@ struct PrivacyView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     item("iphone", "Alles liegt auf diesem iPhone", "Schichten, Zeiten, Logbuch und Fotos. Es gibt kein Konto und keinen Server, die App sendet nichts.")
-                    item("text.viewfinder", "Scannen ohne Internet", "Der Schichtplan wird auf dem iPhone gelesen. Aus dem Foto übernimmt die App nur deine Zeile. Hebst du das Foto auf, wird die Namensspalte vorher schwarz.")
+                    item("text.viewfinder", "Scannen ohne Internet", "Der Schichtplan wird auf dem iPhone gelesen. Aus dem Foto übernimmt die App nur deine Zeile. Hebst du das Foto auf, sind die Namen verdeckt. Einblenden geht nur mit Face ID oder Code. Das Foto bleibt auf diesem iPhone.")
                     item("square.and.arrow.up", "Du entscheidest, was rausgeht", "Nur wenn du selbst etwas teilst, verlässt es das iPhone. Eine Übertragungsdatei enthält alles und ist nicht verschlüsselt. Sende sie nur an dich.")
                     item("icloud", "iPhone-Backup", "Sicherst du dein iPhone in iCloud oder am Computer, sind die Daten der App wie bei anderen Apps dabei.")
                     item("info.circle", "Keine offizielle Zeiterfassung", "Deine Zeiten hier sind private Notizen.")

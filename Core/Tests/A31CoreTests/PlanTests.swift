@@ -211,11 +211,11 @@ final class PlanPhotoTests: XCTestCase {
         let l = PlanPhotoLayout.analyze(Fake.plan([Fake.max, Fake.erika]), today: today)!
         XCTAssertEqual(l.weekStart, "2026-11-16")
         XCTAssertEqual(l.shiftCount, 5)
-        XCTAssertEqual(l.crop.x, 0)
+        XCTAssertEqual(l.crop.x, 0.005, accuracy: 0.001)
         XCTAssertEqual(l.crop.y, 0.085, accuracy: 0.001)
         let m = l.masks[0]
         XCTAssertEqual(l.masks.count, 1)
-        XCTAssertEqual(m.w * l.crop.w, 0.195, accuracy: 0.005)
+        XCTAssertEqual(l.crop.x + m.w * l.crop.w, 0.195, accuracy: 0.005)
         XCTAssertEqual(m.y + m.h, 1, accuracy: 1e-6)
         for n in [0.2, 0.26] { XCTAssertGreaterThanOrEqual((n - l.crop.y) / l.crop.h, m.y) }
         XCTAssertEqual(l.rows.count, 2)
@@ -235,7 +235,7 @@ final class PlanPhotoTests: XCTestCase {
         var s = Fake.plan([Fake.max, Fake.erika])
         s.tables[0].cells[s.tables[0].cells.firstIndex { $0.text.contains("Erika") }!].box!.x = 0.055
         let l = PlanPhotoLayout.analyze(s, today: today)!
-        XCTAssertGreaterThanOrEqual(l.masks[0].w * l.crop.w, 0.2149)
+        XCTAssertGreaterThanOrEqual(l.crop.x + l.masks[0].w * l.crop.w, 0.2149)
     }
 
     /// Auch ohne Raster (iOS 18) müssen alle Namen verdeckt sein.
@@ -248,12 +248,98 @@ final class PlanPhotoTests: XCTestCase {
         }
     }
 
+    /// Luft um die eigene Zeile, aber nie über Zeiten der Nachbarn, auch bei eng gesetzten Plänen.
+    func testMarkerStopsAtNeighbourTimes() throws {
+        for squeeze in [1.0, 0.7, 0.56] {
+            var r = Fake.plan([Fake.otto, Fake.max, Fake.erika])
+            for i in r.tables[0].cells.indices { r.tables[0].cells[i].box!.y *= squeeze }
+            let cells = r.tables[0].cells
+            let l = try XCTUnwrap(PlanPhotoLayout.analyze(r, today: today))
+            let m = try XCTUnwrap(l.marker(row: 3, width: 1800, height: 900))
+            let y0 = l.crop.y + m.lowerBound * l.crop.h, y1 = l.crop.y + m.upperBound * l.crop.h
+            for c in cells where c.col > 0 && !c.text.isEmpty {
+                if c.row < 3 { XCTAssertLessThanOrEqual(c.box!.maxY, y0 + 1e-9, "\(squeeze)") }
+                if c.row > 3 { XCTAssertGreaterThanOrEqual(c.box!.y, y1 - 1e-9, "\(squeeze)") }
+                if c.row == 3 { XCTAssertTrue(c.box!.y >= y0 - 1e-9 && c.box!.maxY <= y1 + 1e-9, "\(squeeze)") }
+            }
+        }
+        // Tabellenerkennung: Kästchen ohne Lücke, der Text darin ist kleiner. Dann bleibt Platz für die Luft.
+        var r = Fake.plan([Fake.otto, Fake.max, Fake.erika])
+        for i in r.tables[0].cells.indices where r.tables[0].cells[i].row > 1 {
+            let c = r.tables[0].cells[i], y = 0.2 + Double(c.row - 2) * 0.06
+            r.tables[0].cells[i].box!.y = y
+            r.tables[0].cells[i].box!.h = 0.06
+            if c.col > 0, !c.text.isEmpty { r.lines.append(ReaderLine(text: c.text, box: Box(x: c.box!.x, y: y + 0.015, w: c.box!.w, h: 0.03))) }
+        }
+        let l = try XCTUnwrap(PlanPhotoLayout.analyze(r, today: today))
+        let m = try XCTUnwrap(l.marker(row: 3, width: 1800, height: 900))
+        XCTAssertEqual((l.crop.y + m.lowerBound * l.crop.h), max(0.245, 0.26 - 3.0 / 362 * 2 * l.crop.h), accuracy: 1e-6)
+        XCTAssertEqual((l.crop.y + m.upperBound * l.crop.h), min(0.335, 0.32 + 3.0 / 362 * 2 * l.crop.h), accuracy: 1e-6)
+        XCTAssertNil(l.marker(row: 99, width: 1800, height: 900))
+    }
+
     func testSummaryLinesAreNotPeople() {
         var r = Fake.plan([Fake.max, Fake.erika])
         r.tables[0].cells.append(Fake.cell("Personal-Nr.\nStd.", 1, 0, 0.02, 0.14, 0.24))
         r.tables[0].cells.append(Fake.cell("produktive Stunden 15.00", 4, 0, 0.02, 0.35, 0.24))
         let l = PlanPhotoLayout.analyze(r, today: today)!
         XCTAssertEqual(l.rows.count, 2)
-        XCTAssertEqual(l.masks[0].w * l.crop.w, 0.195, accuracy: 0.001)
+        XCTAssertEqual(l.crop.x + l.masks[0].w * l.crop.w, 0.195, accuracy: 0.001)
+    }
+
+    func testSkewFromBaselines() {
+        func line(_ degrees: Double, _ length: Double = 100) -> (dx: Double, dy: Double) { (cos(degrees * .pi / 180) * length, sin(degrees * .pi / 180) * length) }
+        let tilted = Skew.angle(baselines: (0..<10).map { line(4 + Double($0 % 3 - 1) * 0.2) } + [line(-30, 40), line(25, 40)])
+        XCTAssertEqual((tilted ?? 0) * 180 / .pi, 4, accuracy: 0.25)
+        XCTAssertNil(Skew.angle(baselines: (0..<10).map { _ in line(0.1) }), "schon gerade")
+        XCTAssertNil(Skew.angle(baselines: (0..<3).map { _ in line(5) }), "zu wenig Text")
+        XCTAssertNil(Skew.angle(baselines: (0..<10).map { line(Double($0 * 9 - 40)) }), "uneinig")
+    }
+
+    /// Gezeichnetes Raster, schräg von der Seite gesehen: nach dem Entzerren sind alle Linien waagerecht und senkrecht.
+    func testRectifyFlattensTiltedTable() throws {
+        let w = 1000, h = 700
+        // Ebene Tabelle -> Foto
+        func photo(_ u: Double, _ v: Double) -> (Double, Double) {
+            let d = 1 + 0.12 * u + 0.18 * v
+            return ((u - 0.08 * v) / d * 500 + 500, (v + 0.09 * u) / d * 500 + 350)
+        }
+        var gray = [UInt8](repeating: 220, count: w * h)
+        func draw(_ a: (Double, Double), _ b: (Double, Double)) {
+            for i in 0...3000 {
+                let t = Double(i) / 3000
+                let (x, y) = photo(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+                for dy in 0...1 { for dx in 0...1 {
+                    let px = Int(x) + dx, py = Int(y) + dy
+                    if (0..<w).contains(px), (0..<h).contains(py) { gray[py * w + px] = 40 }
+                } }
+            }
+        }
+        let rows = (0...10).map { -0.5 + Double($0) * 0.1 }, columns = (0...7).map { -0.7 + Double($0) * 0.2 }
+        for v in rows { draw((-0.7, v), (0.7, v)) }
+        for u in columns { draw((u, -0.5), (u, 0.5)) }
+
+        let c = try XCTUnwrap(Rectify.corners(gray: gray, width: w, height: h))
+        // Abbildung aus den vier Ecken nachrechnen
+        let (p0, p1, p2, p3) = (c[0], c[1], c[2], c[3])
+        let sx = p0.x - p1.x + p2.x - p3.x, sy = p0.y - p1.y + p2.y - p3.y
+        let (ax, ay, bx, by) = (p1.x - p2.x, p1.y - p2.y, p3.x - p2.x, p3.y - p2.y)
+        let det = ax * by - bx * ay
+        let g = (sx * by - bx * sy) / det, k = (ax * sy - sx * ay) / det
+        func flat(_ p: (Double, Double)) -> (x: Double, y: Double) {
+            let s = p.0 / Double(w), t = p.1 / Double(h), d = g * s + k * t + 1
+            return (((p1.x - p0.x + g * p1.x) * s + (p3.x - p0.x + k * p3.x) * t + p0.x) / d, ((p1.y - p0.y + g * p1.y) * s + (p3.y - p0.y + k * p3.y) * t + p0.y) / d)
+        }
+        for v in rows { XCTAssertEqual(flat(photo(-0.7, v)).y, flat(photo(0.7, v)).y, accuracy: 4) }
+        for u in columns { XCTAssertEqual(flat(photo(u, -0.5)).x, flat(photo(u, 0.5)).x, accuracy: 4) }
+    }
+
+    func testRectifyLeavesStraightOrEmptyPicturesAlone() {
+        let w = 600, h = 400
+        var gray = [UInt8](repeating: 220, count: w * h)
+        XCTAssertNil(Rectify.corners(gray: gray, width: w, height: h), "keine Linien")
+        for y in stride(from: 40, to: 380, by: 40) { for x in 30..<570 { gray[y * w + x] = 40 } }
+        for x in stride(from: 60, to: 560, by: 80) { for y in 30..<370 { gray[y * w + x] = 40 } }
+        XCTAssertNil(Rectify.corners(gray: gray, width: w, height: h), "schon gerade")
     }
 }

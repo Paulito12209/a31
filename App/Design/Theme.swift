@@ -12,12 +12,17 @@ enum Theme {
     static let paper = color(0xFFFFFF, 0x0E1437)
     static let paperLine = color(0xBFE4F4, 0x24305F)
     static let paperBorder = color(0xCFE8F3, 0x252D63)
+    /// Runder Plus-Knopf in der Kopfzeile: hell hellblau, im Dunkeln fast weiß. Zeichen darauf in `navy`.
+    static let add = color(0xBEE6F7, 0xEEF6FB)
     // Große Karte
     static let hero = color(0x121B5C, 0x18205A)
     static let heroTile = color(0x232C6E, 0x242C6C)
     static let onHero = Color.white
-    /// Kacheln in der großen Karte: im Dunkeln wie der Hintergrund der Seite
+    /// Runder Knopf in der großen Karte: im Dunkeln wie der Hintergrund der Seite
     static let heroStat = color(0xFFFFFF, 0x060A22)
+    /// Kästchen in der Tageskarte: hell wie die hellblauen Kacheln, im Dunkeln wie der Hintergrund der Seite
+    static let dayBox = color(0xBEE6F7, 0x060A22)
+    static let onDayBox = color(0x121B5C, 0xFFFFFF)
     // Angeschnittene Kreise auf den Karten
     static let decoOnHero = alpha(0xFFFFFF, 0.35, 0xFFFFFF, 0.10)
     static let decoOnTint = alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10)
@@ -89,19 +94,17 @@ extension Font {
 // MARK: Bausteine
 
 struct PrimaryButton: ButtonStyle {
-    var danger = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.app(17, .semibold))
-            .foregroundStyle(danger ? Color.white : Theme.onPrimary)
+            .foregroundStyle(Theme.onPrimary)
             .frame(maxWidth: .infinity, minHeight: 54)
             .padding(.horizontal, 16)
-            .background(danger ? Color(red: 0.7, green: 0.15, blue: 0.12) : Theme.primary, in: Capsule())
+            .background(Theme.primary, in: Capsule())
             .opacity(enabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .pressed(configuration.isPressed)
     }
 }
 
@@ -115,8 +118,7 @@ struct SoftButton: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 14)
             .background(Theme.soft, in: Capsule())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .pressed(configuration.isPressed)
     }
 }
 
@@ -124,9 +126,15 @@ struct SoftButton: ButtonStyle {
 struct PressableCard: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .pressed(configuration.isPressed, scale: 0.98)
+    }
+}
+
+private extension View {
+    /// Knöpfe geben beim Drücken leicht nach.
+    func pressed(_ on: Bool, scale: CGFloat = 0.97) -> some View {
+        scaleEffect(on ? scale : 1).animation(.snappy(duration: 0.18), value: on)
     }
 }
 
@@ -164,34 +172,21 @@ struct SerifHeading: View {
     let before: String
     let serif: String
     var after = ""
-    var size: CGFloat = 28
 
     var body: some View {
-        (Text(before).font(.app(size, .bold, relativeTo: .title)) + Text(serif).font(.serif(size + 4)) + Text(after).font(.app(size, .bold, relativeTo: .title)))
+        (Text(before).font(.app(28, .bold, relativeTo: .title)) + Text(serif).font(.serif(32)) + Text(after).font(.app(28, .bold, relativeTo: .title)))
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityLabel(before + serif + after)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Angeschnittener Kreis in einer Kartenecke, nur Schmuck. Mitte relativ zur Ecke verschoben.
-struct Deco: ViewModifier {
-    let size: CGFloat
-    let color: Color
-    let corner: Alignment
-    let x: CGFloat
-    let y: CGFloat
-
-    func body(content: Content) -> some View {
-        content.background(alignment: corner) {
+extension View {
+    /// Angeschnittener Kreis in einer Kartenecke, nur Schmuck. Mitte relativ zur Ecke verschoben.
+    func deco(_ size: CGFloat, _ color: Color, _ corner: Alignment = .topTrailing, x: CGFloat, y: CGFloat) -> some View {
+        background(alignment: corner) {
             Circle().fill(color).frame(width: size, height: size).offset(x: x, y: y).accessibilityHidden(true)
         }
-    }
-}
-
-extension View {
-    func deco(_ size: CGFloat, _ color: Color, _ corner: Alignment = .topTrailing, x: CGFloat, y: CGFloat) -> some View {
-        modifier(Deco(size: size, color: color, corner: corner, x: x, y: y))
     }
 }
 
@@ -221,25 +216,6 @@ struct EmptyHint: View {
         .padding(28)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct Badge: View {
-    let text: String
-    var icon: String?
-    var background = Theme.sky
-    var color = Color(red: 0.07, green: 0.106, blue: 0.36)
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if let icon { Image(systemName: icon).font(.caption.weight(.semibold)) }
-            Text(text)
-        }
-        .font(.app(13, .semibold, relativeTo: .footnote))
-        .foregroundStyle(color)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(background, in: Capsule())
     }
 }
 

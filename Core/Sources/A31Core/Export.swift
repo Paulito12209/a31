@@ -10,9 +10,6 @@ public struct ExportData: Encodable {
         public var status: String
         /// `plan` oder `eigen`
         public var origin: String
-        public init(id: String, startsAt: String, endsAt: String, note: String?, status: String, origin: String) {
-            self.id = id; self.startsAt = startsAt; self.endsAt = endsAt; self.note = note; self.status = status; self.origin = origin
-        }
     }
 
     public struct EventRow: Encodable {
@@ -34,9 +31,6 @@ public struct ExportData: Encodable {
         public var imageId: String?
         public var text: String
         public var updatedAt: String
-        public init(id: String, imageId: String?, text: String, updatedAt: String) {
-            self.id = id; self.imageId = imageId; self.text = text; self.updatedAt = updatedAt
-        }
     }
 
     public struct EntryRow: Encodable {
@@ -44,15 +38,13 @@ public struct ExportData: Encodable {
         public var title: String
         public var createdAt: String
         public var notes: [NoteRow]
-        public init(id: String, title: String, createdAt: String, notes: [NoteRow]) {
-            self.id = id; self.title = title; self.createdAt = createdAt; self.notes = notes
-        }
     }
 
-    public struct ReminderRow: Encodable {
+    public struct ReminderRow: Codable {
         public var enabled: Bool
         public var leadMinutes: Int
         public var asAlarm: Bool
+        init(_ r: ReminderSetting) { enabled = r.enabled; leadMinutes = r.leadMinutes; asAlarm = r.asAlarm }
     }
 
     public var hinweis = "Private Notiz · keine offizielle Arbeitszeiterfassung. Bilder bleiben auf dem Gerät und sind nicht enthalten."
@@ -69,7 +61,7 @@ public struct ExportData: Encodable {
         self.shifts = shifts
         self.timeEvents = timeEvents
         self.logEntries = logEntries
-        self.reminder = ReminderRow(enabled: reminder.enabled, leadMinutes: reminder.leadMinutes, asAlarm: reminder.asAlarm)
+        self.reminder = ReminderRow(reminder)
     }
 
     public func json() -> String {

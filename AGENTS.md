@@ -4,7 +4,7 @@ Native iOS-App in Swift und SwiftUI, ab iOS 18, nur iPhone, nur Hochformat, Ober
 
 - **Alles lokal.** Kein Server, kein Konto, keine Netzwerkaufrufe, keine Tracking- oder Analyse-SDKs.
 - Nur Frameworks von Apple. Neue Pakete erst nach Rückfrage.
-- Erkannte Namen vom Schichtplan nie speichern, protokollieren oder senden. Fotos nur mit geschwärzter Namensspalte aufheben.
+- Erkannte Namen vom Schichtplan nie speichern, protokollieren oder senden. Plan-Fotos zeigen die Namensspalte immer geschwärzt; das Foto ohne Balken liegt getrennt in `PlanOriginals` (Dateischutz, nie im Backup oder in der Umzugsdatei) und wird nur nach Face ID oder Code eingeblendet.
 - Bundle-ID `app.a31.pilot`, Datenbankpfad `Documents/SQLite/schichtblick.db` und Ordner `log-images` nicht ändern, sonst verlieren Nutzer ihre Daten.
 - Datenbank nur mit einer neuen Migration am Ende von `Core/Sources/A31Core/Schema.swift` erweitern. Vorhandene nie ändern.
 - Neue Daten auch in `Backup.swift` aufnehmen, sonst fehlen sie beim Umzug auf ein neues iPhone.

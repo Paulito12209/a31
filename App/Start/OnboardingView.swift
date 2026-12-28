@@ -13,7 +13,7 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 ScanAnimation()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(red: 0.07, green: 0.106, blue: 0.36), in: RoundedRectangle(cornerRadius: Theme.heroRadius, style: .continuous))
+                    .background(Theme.navy, in: RoundedRectangle(cornerRadius: Theme.heroRadius, style: .continuous))
                     .padding(.bottom, 22)
                     .layoutPriority(-1)
                 (Text("Dein Schichtplan,\n").font(.app(28, .bold, relativeTo: .title)) + Text("immer dabei.").font(.serif(32)))
@@ -165,7 +165,7 @@ private struct ScanAnimation: View {
                 ForEach(pills, id: \.self) { p in
                     Text(p)
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color(red: 0.07, green: 0.106, blue: 0.36))
+                        .foregroundStyle(Theme.navy)
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(Theme.sky, in: Capsule())
                 }

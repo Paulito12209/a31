@@ -152,6 +152,13 @@ enum Schema {
         ALTER TABLE own_plan_photo ADD COLUMN row_y0 REAL;
         ALTER TABLE own_plan_photo ADD COLUMN row_y1 REAL;
         """,
+        // 9 – etwas Luft um die Zeile in schon gespeicherten Fotos; neue Fotos bringen sie mit (`PlanPhotoLayout.marker`)
+        """
+        UPDATE own_plan_photo SET
+          row_y0 = MAX(0, row_y0 - MIN(0.2 * (row_y1 - row_y0), 0.0083 * width / height)),
+          row_y1 = MIN(1, row_y1 + MIN(0.2 * (row_y1 - row_y0), 0.0083 * width / height))
+        WHERE row_y0 IS NOT NULL AND row_y1 IS NOT NULL AND height > 0;
+        """,
     ]
 
     static func migrate(_ db: Database) throws {

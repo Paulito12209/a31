@@ -23,6 +23,8 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
     var onTap: () -> Void = {}
     private let picture: UIImageView
     private let marker = UIView()
+    /// Linien über und unter der Zeile
+    private let edges = [UIView(), UIView()]
     private let highlight: ClosedRange<Double>?
     private let fillHeight: Bool
     private var laidOutFor = CGSize.zero
@@ -39,8 +41,11 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
         decelerationRate = .fast
         picture.isUserInteractionEnabled = false
         addSubview(picture)
-        marker.backgroundColor = UIColor(red: 0.33, green: 0.76, blue: 0.93, alpha: 0.28)
-        marker.layer.borderColor = UIColor(red: 0.33, green: 0.76, blue: 0.93, alpha: 1).cgColor
+        marker.backgroundColor = UIColor(Theme.sky).withAlphaComponent(0.07)
+        for e in edges {
+            e.backgroundColor = UIColor(Theme.sky)
+            marker.addSubview(e)
+        }
         marker.isHidden = highlight == nil
         picture.addSubview(marker)
         let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped))
@@ -69,7 +74,9 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
             contentSize = size
             if let highlight {
                 marker.frame = CGRect(x: 0, y: size.height * highlight.lowerBound, width: size.width, height: size.height * (highlight.upperBound - highlight.lowerBound))
-                marker.layer.borderWidth = max(1, size.width / 600)
+                let thick = max(1, size.width / 800)
+                edges[0].frame = CGRect(x: 0, y: 0, width: size.width, height: thick)
+                edges[1].frame = CGRect(x: 0, y: marker.bounds.height - thick, width: size.width, height: thick)
             }
             let fit = min(bounds.width / size.width, bounds.height / size.height)
             minimumZoomScale = fit

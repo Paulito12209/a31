@@ -254,4 +254,34 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try Backup.restore(file, into: b, images: self.images("b")).images, 1)
         XCTAssertEqual(try b.logEntries()[0].images.map(\.id), ["c"])
     }
+
+    func testOwnRowInFrame() {
+        func photo(_ row: ClosedRange<Double>?) -> PlanPhoto { PlanPhoto(id: "p", weekStart: "2026-12-28", file: "x.jpg", width: 200, height: 100, createdAt: Date(), row: row) }
+        XCTAssertNil(photo(nil).rowInFrame(width: 100, height: 50))
+        // passt genau
+        XCTAssertEqual(photo(0.2...0.4).rowInFrame(width: 100, height: 50), 10...20)
+        // Rahmen breiter: oben und unten wird je ein Viertel abgeschnitten
+        XCTAssertEqual(photo(0.5...0.75).rowInFrame(width: 200, height: 50), 25...50)
+        XCTAssertNil(photo(0...0.2).rowInFrame(width: 200, height: 50))
+        // Rahmen höher: seitlich beschnitten, Höhe bleibt ganz
+        XCTAssertEqual(photo(0.5...0.75).rowInFrame(width: 100, height: 100), 50...75)
+    }
+
+    func testOldPhotosGetAirAroundRow() throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).db").path
+        do {
+            let db = try Database(path: path)
+            for sql in Schema.migrations.prefix(8) { try db.execute(sql) }
+            try db.execute("PRAGMA user_version = 8")
+            try db.execute("""
+            INSERT INTO own_plan_photo VALUES ('a', '2026-12-28', 'a.jpg', 200, 100, '2026-12-28T00:00:00.000Z', 0.2, 0.4, 0.45);
+            INSERT INTO own_plan_photo VALUES ('b', '2026-12-21', 'b.jpg', 200, 100, '2026-12-21T00:00:00.000Z', NULL, NULL, NULL);
+            """)
+        }
+        let photos = try Store(path: path).planPhotos()
+        XCTAssertEqual(photos.count, 2)
+        XCTAssertEqual(photos[0].row?.lowerBound ?? 0, 0.39, accuracy: 1e-6)
+        XCTAssertEqual(photos[0].row?.upperBound ?? 0, 0.46, accuracy: 1e-6)
+        XCTAssertNil(photos[1].row)
+    }
 }

@@ -33,9 +33,7 @@ struct ShiftEditor: View {
                     dayRow
                     if existing?.isCancelled != true { times }
                     if existing != nil { absence }
-                    if let error {
-                        Text(error).font(.app(15, .medium)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    if let error { ErrorText(text: error) }
                 }
                 .padding(Theme.screenPadding)
             }

@@ -8,6 +8,9 @@ public struct PlanPhotoLayout: Equatable {
         public var row: Int
         public var y0: Double
         public var y1: Double
+        /// So weit darf die Markierung reichen, ohne Zeiten der Nachbarzeilen zu verdecken
+        public var top: Double
+        public var bottom: Double
     }
 
     public var weekStart: DayKey
@@ -29,10 +32,12 @@ public struct PlanPhotoLayout: Equatable {
         let top = boxed.map(\.box.y).min() ?? 0
         let bottom = boxed.map(\.box.maxY).max() ?? 1
         let right = boxed.map(\.box.maxX).max() ?? 1
-        var crop = Box(x: 0, y: clamp(top - margin), w: clamp(right + margin), h: 0)
+        // Links bleibt nur ein schmaler Rand, sonst ist der Tisch neben dem Blatt mit im Bild
+        let start = clamp((boxed.map(\.box.x).min() ?? 0) - margin)
+        var crop = Box(x: start, y: clamp(top - margin), w: clamp(right + margin) - start, h: 0)
         crop.h = clamp(bottom + margin) - crop.y
         guard crop.w > 0, crop.h > 0 else { return nil }
-        func cx(_ x: Double) -> Double { clamp(x / crop.w) }
+        func cx(_ x: Double) -> Double { clamp((x - crop.x) / crop.w) }
         func cy(_ y: Double) -> Double { clamp((y - crop.y) / crop.h) }
 
         let headerEnd = p.header.map(\.rowEnd).max() ?? 0
@@ -51,9 +56,29 @@ public struct PlanPhotoLayout: Equatable {
         }
 
         let namedRows = Set(left.filter { PlanPattern.word.test($0.cell.text) }.map(\.cell.row))
+        // Kästchen stoßen lückenlos aneinander, deshalb zählt für die Nachbarn der Text darin
+        let filled = boxed.filter { $0.box.midX >= mondayStart && !$0.cell.text.isEmpty }.map { (row: $0.cell.row, box: $0.box) }
+        let texts = result.lines.filter { $0.box.midX >= mondayStart }.compactMap { l in
+            filled.first { $0.box.x <= l.box.midX && l.box.midX <= $0.box.maxX && $0.box.y <= l.box.midY && l.box.midY <= $0.box.maxY }.map { (row: $0.row, box: l.box) }
+        }
+        let times = texts.isEmpty ? filled : texts
         let rows = Dictionary(grouping: body, by: \.cell.row).filter { namedRows.contains($0.key) }.map { row, cells in
-            Band(row: row, y0: cy(cells.map(\.box.y).min() ?? 0), y1: cy(cells.map(\.box.maxY).max() ?? 0))
+            let y0 = cells.map(\.box.y).min() ?? 0, y1 = cells.map(\.box.maxY).max() ?? 0
+            let own = times.filter { $0.row == row }
+            let above = times.filter { $0.row < row }.map(\.box.maxY).max() ?? 0
+            let below = times.filter { $0.row > row }.map(\.box.y).min() ?? 1
+            // Die eigenen Zeiten liegen immer ganz in der Markierung
+            return Band(row: row, y0: cy(y0), y1: cy(y1), top: cy(min(above, own.map(\.box.y).min() ?? y0)), bottom: cy(max(below, own.map(\.box.maxY).max() ?? y1)))
         }.sorted { $0.y0 < $1.y0 }
         return PlanPhotoLayout(weekStart: monday, crop: crop, masks: masks, rows: rows, shiftCount: p.times)
+    }
+
+    /// Markierung der eigenen Zeile: ihre erkannte Höhe und dazu in der Liste (rund 362 Punkte breit) je 3 Punkte Luft,
+    /// weil das Papier nie ganz glatt ist. Vor den Zeiten darüber und darunter hört sie auf, egal wie eng der Plan ist.
+    public func marker(row: Int, width: Int, height: Int) -> ClosedRange<Double>? {
+        guard let b = rows.first(where: { $0.row == row }), width > 0, height > 0 else { return nil }
+        let air = 3.0 / 362 * Double(width) / Double(height)
+        let y0 = max(0, b.y0 - air, b.top), y1 = min(1, b.y1 + air, b.bottom)
+        return y0 < y1 ? y0...y1 : nil
     }
 }
