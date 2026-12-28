@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="180" viewBox="0 0 260 180">
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2="0.3" y2="1">
+      <stop stop-color="#CCF4FF"/><stop offset="1" stop-color="#56B7E9"/>
+    </linearGradient>
+  </defs>
+  <!-- Pfoten -->
+  <path d="M20 129Q26 113 47 128Q62 139 83 126C110 113 122 149 101 157Q53 184 24 153Q15 144 20 129Z" fill="url(#fur)"/>
+  <path d="M167 112Q180 123 171 144Q161 160 147 149Q135 140 144 123Q151 106 167 112Z" fill="url(#fur)"/>
+  <path d="M95 129L101 134M88 136L94 141M146 127L154 129M144 136L152 138" stroke="#3571AF" stroke-width="4" stroke-linecap="round"/>
+</svg>

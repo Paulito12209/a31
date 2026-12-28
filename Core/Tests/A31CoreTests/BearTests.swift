@@ -10,6 +10,14 @@ final class BearTests: XCTestCase {
         XCTAssertEqual(BearSeason.on("2027-09-01"), .autumn)
     }
 
+    func testWinterIncludesChristmasAndLeapDay() {
+        XCTAssertFalse(BearSeason.on("2027-11-30").isWinter)
+        XCTAssertTrue(BearSeason.on("2027-12-01").isWinter)
+        XCTAssertTrue(BearSeason.on("2028-01-01").isWinter)
+        XCTAssertTrue(BearSeason.on("2028-02-29").isWinter)
+        XCTAssertFalse(BearSeason.on("2028-03-01").isWinter)
+    }
+
     func testPalmSundayThroughEasterMonday() {
         XCTAssertEqual(BearSeason.on("2026-03-28"), .spring)
         XCTAssertEqual(BearSeason.on("2026-03-29"), .easter)

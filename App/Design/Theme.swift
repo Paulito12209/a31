@@ -250,14 +250,14 @@ struct SectionHeader: View {
     }
 }
 
-struct EmptyHint: View {
-    let icon: String
+struct EmptyHint<Artwork: View>: View {
     let title: String
     let text: String
+    @ViewBuilder let artwork: () -> Artwork
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 34, weight: .medium)).foregroundStyle(Theme.sky).accessibilityHidden(true)
+            artwork().font(.system(size: 34, weight: .medium)).foregroundStyle(Theme.sky).accessibilityHidden(true)
             Text(title).font(.app(19, .bold)).foregroundStyle(Theme.text)
             Text(text).font(.app(15)).foregroundStyle(Theme.muted)
         }
@@ -265,6 +265,12 @@ struct EmptyHint: View {
         .padding(28)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension EmptyHint where Artwork == Image {
+    init(icon: String, title: String, text: String) {
+        self.init(title: title, text: text) { Image(systemName: icon) }
     }
 }
 

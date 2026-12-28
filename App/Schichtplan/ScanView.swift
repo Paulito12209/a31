@@ -102,7 +102,9 @@ struct ScanView: View {
     private var start: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                EmptyHint(icon: "camera.viewfinder", title: "Aushang fotografieren", text: "Die App sucht die Zeile von „\(model.name ?? "")“ und trägt deine Schichten ein.")
+                EmptyHint(title: "Aushang fotografieren", text: "Die App sucht die Zeile von „\(model.name ?? "")“ und trägt deine Schichten ein.") {
+                    ScanningBear(color: model.bearColor).frame(height: 106)
+                }
                 tip("rectangle.dashed", "Den ganzen Plan aufs Bild, mit den Tagen oben und den Namen links.")
                 tip("light.max", "Gerade halten, keine Schatten. Bei WhatsApp-Fotos hilft „HD“.")
                 tip("lock", "Gelesen wird auf dem iPhone, nichts wird hochgeladen.")

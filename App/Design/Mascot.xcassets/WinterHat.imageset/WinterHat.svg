@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <defs>
+    <linearGradient id="cap" x1="0.4" y1="0" x2="0.7" y2="1">
+      <stop stop-color="#FF777A"/><stop offset="1" stop-color="#D62653"/>
+    </linearGradient>
+  </defs>
+  <!-- Zipfel und Bommel -->
+  <path d="M21 75C18 27 47 5 78 8Q110 9 127 51L53 72Q50 54 46 49Q30 54 21 75Z" fill="url(#cap)"/>
+  <path d="M25 67Q31 36 59 30Q46 41 63 64L49 72L43 51Q32 58 25 67" fill="#B82354"/>
+  <path d="M43 31Q68 2 103 29" fill="none" stroke="#FF9D8F" stroke-width="5" stroke-linecap="round"/>
+  <path d="M13 57Q14 50 24 52Q32 49 36 57Q45 57 43 68Q47 75 37 80Q36 88 25 85Q16 90 12 81Q3 81 6 71Q1 62 13 57" fill="#FFF9ED"/>
+  <path d="M7 72Q26 87 43 67Q47 75 37 80Q36 88 25 85Q16 90 12 81Q5 81 7 72" fill="#D5EBF8"/>
+  <!-- Pelzbesatz -->
+  <path d="M46 76Q50 55 91 47L130 43L131 59Q85 59 54 86Z" fill="#427BBA" opacity=".28"/>
+  <path d="M45 77Q36 67 47 60Q48 51 59 52Q65 42 73 46Q79 36 90 40Q99 32 108 37Q120 30 126 39Q139 38 139 48Q143 59 131 61Q123 66 116 61Q107 67 99 63Q93 69 83 68Q79 75 69 74Q64 83 54 81Q47 83 45 77" fill="#DAEFFA"/>
+  <path d="M43 72Q37 66 47 60Q48 51 59 52Q65 42 73 46Q79 36 90 40Q99 32 108 37Q120 30 126 39Q139 38 139 48Q137 55 129 55Q120 60 113 55Q104 61 98 57Q89 64 82 62Q76 70 69 68Q64 77 54 75Q47 81 43 72" fill="#FFF9ED"/>
+</svg>

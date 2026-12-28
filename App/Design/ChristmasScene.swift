@@ -1,18 +1,25 @@
 import SwiftUI
 
-struct ChristmasScene: View {
+struct ChristmasTree: View {
+    let compact: Bool
+
+    var body: some View {
+        Image(.christmasTree).resizable().scaledToFit()
+            .frame(width: compact ? 76 : 104, height: compact ? 57 : 78)
+            .padding(.trailing, 58).padding(.top, 6)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+struct Snowfall: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Image(.christmasTree).resizable().scaledToFit()
-                .frame(width: 104, height: 78)
-                .padding(.trailing, 58).padding(.top, 6)
-            TimelineView(.animation(minimumInterval: 1 / 24, paused: reduceMotion || !visible || scenePhase != .active)) { timeline in
-                snow(at: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate)
-            }
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: reduceMotion || !visible || scenePhase != .active)) { timeline in
+            snow(at: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate)
         }
         .onScrollVisibilityChange(threshold: 0.1) { visible = $0 }
         .allowsHitTesting(false)

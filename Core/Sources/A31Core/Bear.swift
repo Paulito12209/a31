@@ -17,6 +17,9 @@ extension Store {
 public enum BearSeason {
     case spring, summer, autumn, winter, christmas, easter
 
+    /// Der Dezember hat einen eigenen Festtagsschmuck, gehört aber zum Winter.
+    public var isWinter: Bool { self == .winter || self == .christmas }
+
     public static func on(_ day: DayKey) -> Self {
         let date = Dates.parts(Dates.startOfDay(day))
         switch date.month {
