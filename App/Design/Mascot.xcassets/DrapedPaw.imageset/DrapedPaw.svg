@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <defs>
+    <linearGradient id="fur" x1="0.35" y1="0" x2="0.55" y2="1">
+      <stop stop-color="#CCF4FF"/><stop offset="1" stop-color="#56B7E9"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="67" cy="161" rx="31" ry="19" fill="#060A22" opacity=".22"/>
+  <path d="M37 145C37 116 96 114 96 147L95 156C95 183 37 183 37 156Z" fill="url(#fur)"/>
+  <path d="M56 162v9m17-9v9" stroke="#3571AF" stroke-width="5.5" stroke-linecap="round"/>
+</svg>

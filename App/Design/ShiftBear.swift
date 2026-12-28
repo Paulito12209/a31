@@ -26,8 +26,9 @@ struct ShiftBear: View {
                     }
             }
         }
-        .frame(width: motif == .dayOff ? 100 : 86, height: 56)
-        .offset(y: motif == .dayOff ? -51 : -45)
+        // Die Liegefläche im Schlafmotiv liegt bei y = 156 von 180.
+        .frame(width: motif == .dayOff ? 94 : 86, height: motif == .dayOff ? 53 : 56)
+        .offset(y: motif == .dayOff ? -46 : -45)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -49,19 +50,24 @@ struct DayOffBear: View {
 
     var body: some View {
         Group {
-            if expanded && season == .christmas {
-                // Ohne Uhrzeit ist neben dem Kissen Platz für den ganzen Baum.
+            if !expanded {
+                // In der kleinen Ansicht ist das Stundenkästchen selbst die Liegefläche.
+                sleepingBear
+                    .overlay { Image(.drapedPaw).resizable().fur(color) }
+            } else if season == .christmas {
                 Color.clear.aspectRatio(2.5, contentMode: .fit)
                     .overlay {
                         GeometryReader { geo in
                             let width = geo.size.width
                             Image(.christmasTree).resizable().scaledToFit()
-                                .frame(width: width * 0.44)
-                                .offset(x: width * 0.56)
-                            sleepingBear.frame(width: width * 0.71)
+                                .frame(width: width * 0.48)
+                                .offset(x: width * 0.56, y: -width * 0.08)
+                            sleepingBear
+                                .frame(width: width * 0.66)
+                                .offset(y: width * 0.06)
                         }
                     }
-            } else if season.isWinter {
+            } else if season == .winter {
                 sleepingBear
             } else {
                 Image(.deckChair).resizable().scaledToFit()
@@ -73,12 +79,20 @@ struct DayOffBear: View {
     }
 
     private var sleepingBear: some View {
-        Image(.winterQuilt).resizable().scaledToFit()
-            .overlay { Image(.winterBear).resizable().fur(color) }
-            .overlay {
+        Group {
+            if season.isWinter {
+                Image(.winterQuilt).resizable().scaledToFit()
+            } else {
+                Image(.curledBear).resizable().scaledToFit().fur(color)
+            }
+        }
+        .overlay { Image(.winterBear).resizable().fur(color) }
+        .overlay {
+            if season.isWinter {
                 Image(.winterHat).resizable()
                     .hueRotation(.degrees(season == .christmas ? 0 : -145))
             }
+        }
     }
 }
 

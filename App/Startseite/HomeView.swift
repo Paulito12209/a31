@@ -306,7 +306,6 @@ private struct HeroCard: View {
         let own = model.shift(on: day)
         let season = BearSeason.on(day)
         let motif = own == nil ? Shift.Motif.dayOff : own?.motif
-        let deckChair = motif == .dayOff && !season.isWinter
         let christmas = motif != nil && season == .christmas
         let snow = christmas || (motif == .dayOff && season.isWinter)
         // Freier Tag: die nächste Schicht danach. Bei vergangenen Tagen gibt es nichts anzukündigen.
@@ -326,12 +325,6 @@ private struct HeroCard: View {
                         .opacity(own == nil ? 0.7 : 1)
                         .padding(.trailing, motif == .dayOff ? 108 : 96)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                        .background(alignment: .trailing) {
-                            if deckChair {
-                                DayOffBear(season: season, color: model.bearColor)
-                                    .frame(width: 100, height: 56)
-                            }
-                        }
                 } else {
                     time(shown).padding(.top, 2)
                 }
@@ -340,7 +333,7 @@ private struct HeroCard: View {
                     conflict(shown, own: mine)
                 } else {
                     TimelineView(.everyMinute) { t in
-                        stats(shown, now: t.date, motif: deckChair ? nil : motif, season: season)
+                        stats(shown, now: t.date, motif: motif, season: season)
                     }
                 }
             } else {
@@ -436,7 +429,7 @@ private struct HeroCard: View {
                 stat(model.reminder.enabled ? Dates.time(s.start.addingTimeInterval(-Double(model.reminder.leadMinutes) * 60)) : "Aus", "Erinnerung")
             }
             stat(Dates.hoursDecimal(s.end.timeIntervalSince(s.start)), s.sick == nil ? "geplant" : "gearbeitet")
-                .overlay(alignment: motif == .dayOff ? .topTrailing : .top) {
+                .overlay(alignment: s.isCancelled ? .topTrailing : .top) {
                     if let motif {
                         ShiftBear(motif: motif, season: season, color: model.bearColor)
                     }

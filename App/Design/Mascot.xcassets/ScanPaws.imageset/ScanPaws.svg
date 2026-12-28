@@ -1,32 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="280" height="240" viewBox="0 0 280 240">
   <defs>
-    <linearGradient id="fur" x1="0.55" y1="0" x2="0.3" y2="1">
-      <stop stop-color="#D2F6FF"/><stop offset="0.68" stop-color="#64C5F2"/><stop offset="1" stop-color="#409BD4"/>
+    <linearGradient id="left" x1="0.1" y1="0" x2="0.9" y2="0.8">
+      <stop stop-color="#CCF4FF"/><stop offset="0.7" stop-color="#68C6F2"/><stop offset="1" stop-color="#398BCC"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0.95" y1="0" x2="0.1" y2="0.8">
+      <stop stop-color="#CCF4FF"/><stop offset="0.7" stop-color="#68C6F2"/><stop offset="1" stop-color="#398BCC"/>
     </linearGradient>
   </defs>
-  <!-- Die Hände halten die Ränder frei vom Sucher. -->
-  <g transform="translate(12 -2) rotate(13 168 148)">
-    <path d="M131 155Q105 159 113 135Q119 121 130 123Q135 126 134 140Z" fill="#418CCB"/>
-    <path d="M128 130Q139 127 138 139L136 155Q133 166 122 163Q112 160 114 150Q117 135 128 130" fill="url(#fur)"/>
+  <!-- Linke Tatze am Gehäuserand -->
+  <g transform="translate(130 139) rotate(54)">
+    <ellipse cx="4" cy="24" rx="29" ry="25" fill="#060A22" opacity=".22"/>
+    <path d="M-30 78L-28 55L-34 46L-27 46Q-34 0 0 0Q35 0 29 44L35 40L30 57L29 78Z" fill="url(#left)"/>
+    <path d="M-8 4v9M8 4v9" stroke="#3571AF" stroke-width="5" stroke-linecap="round"/>
+    <rect x="-32" y="67" width="64" height="44" rx="19" fill="#29518F"/>
+    <rect x="-34" y="63" width="68" height="14" rx="7" fill="#F8FDFF"/>
+    <g transform="translate(0 93)" fill="#F8FDFF">
+      <path d="M-9 4Q0-8 9 4Q13 11 0 9Q-13 11-9 4"/>
+      <circle cx="-10" cy="-5" r="3.7"/><circle cy="-10" r="3.7"/><circle cx="10" cy="-5" r="3.7"/>
+    </g>
   </g>
-  <!-- Eine Schulter im Vordergrund, der angewinkelte Arm und der Daumen -->
-  <path d="M91 200Q102 190 135 205C166 217 183 190 197 167L219 175Q200 241 134 234Q100 225 91 200Z" fill="#3571AF"/>
-  <path d="M93 196Q107 180 131 197C164 215 183 190 191 169Q196 143 218 146C236 148 230 173 220 186Q189 242 133 227Q102 221 93 196" fill="url(#fur)"/>
-  <path d="M198 169Q194 157 205 148Q215 139 224 149" fill="none" stroke="#C1EFFF" stroke-width="7" stroke-linecap="round"/>
-  <path d="M213 146l5 4m-12 2 5 4" stroke="#3571AF" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- Blick über die Schulter nach rechts zum Schichtplan -->
-  <g transform="translate(64 170) scale(.88) rotate(-16) translate(-73 -163)">
-    <ellipse cx="107" cy="131" rx="18" ry="19" fill="#F8FDFF"/>
-    <ellipse cx="110" cy="131" rx="10" ry="11" fill="#29518F"/>
-    <path d="M19 157Q71 130 124 158Q127 192 93 204Q48 216 27 188L20 191L21 182L13 185L17 174L10 174Z" fill="#3571AF" transform="translate(0 5)"/>
-    <path d="M19 157Q25 124 69 120L65 112L80 116L82 108L94 119Q122 128 124 158Q127 192 93 204Q48 216 27 188L20 191L21 182L13 185L17 174L10 174Z" fill="url(#fur)"/>
-    <circle cx="43" cy="128" r="22" fill="#F8FDFF"/>
-    <path d="M55 140A13 13 0 1 1 54 118Q44 130 55 140" fill="#29518F"/>
-    <path d="M34 146Q47 134 61 139Q56 150 40 151Z" fill="#B2EAFC"/>
-    <ellipse cx="110" cy="150" rx="6" ry="8" fill="#121B5C"/>
-    <circle cx="112" cy="147" r="2.5" fill="#FFFFFF"/>
-    <ellipse cx="98" cy="166" rx="10" ry="5" fill="#29518F"/>
-    <path d="M112 167Q118 154 131 161Q139 171 124 181Q111 188 112 167" fill="#FFFFFF"/>
-    <path d="M123 158Q130 154 136 159Q137 166 131 168Q123 166 123 158" fill="#121B5C"/>
+  <!-- Rechte Tatze auf dem Auslöser, dessen Ring sichtbar bleibt -->
+  <g transform="translate(166 179) rotate(-65)">
+    <ellipse cx="-4" cy="24" rx="29" ry="26" fill="#060A22" opacity=".23"/>
+    <path d="M-27 59L-28 46L-33 35L-27 37Q-32 0 0 0Q31 0 27 35L32 32L28 46L27 59Z" fill="url(#right)"/>
+    <path d="M-8 4v9M8 4v9" stroke="#3571AF" stroke-width="5" stroke-linecap="round"/>
+    <rect x="-29" y="51" width="58" height="35" rx="16" fill="#29518F"/>
+    <rect x="-31" y="47" width="62" height="13" rx="6.5" fill="#F8FDFF"/>
   </g>
 </svg>
