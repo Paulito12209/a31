@@ -17,6 +17,7 @@ final class AppModel {
         didSet { if photos != oldValue { PlanOriginals.prune(keeping: photos) } }
     }
     private(set) var templates: [ShiftTemplate] = []
+    private(set) var bearColor = BearColor.sky
     private(set) var reminder = ReminderSetting()
     private(set) var logDays: Set<DayKey> = []
     private(set) var shiftsByDay: [DayKey: [Shift]] = [:]
@@ -57,6 +58,7 @@ final class AppModel {
             logDays = Set(entries.filter { !$0.isEmpty }.map { Dates.dayKey($0.createdAt) })
             photos = try store.planPhotos()
             templates = try store.templates()
+            bearColor = try store.bearColor()
             reminder = try store.reminderSetting()
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
             let upcoming = NextShift.upcoming(shifts, now: Date())

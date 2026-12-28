@@ -98,6 +98,20 @@ public struct Shift: Identifiable, Equatable {
     public var conflict: Conflict?
     public var sick: Sick?
 
+    public enum Motif: Equatable { case dayOff, morning, daytime, night }
+
+    /// Maßgeblich ist der Schichtbeginn, auch bei Arbeit über Mitternacht.
+    public var motif: Motif? {
+        guard conflict == nil, own?.isSick != true else { return nil }
+        if own?.kind == .off { return .dayOff }
+        guard !isCancelled else { return nil }
+        switch Dates.parts(start).hour {
+        case 5..<12: return .morning
+        case 12..<20: return .daytime
+        default: return .night
+        }
+    }
+
     /// Ende, wie es ohne „krank“ gälte.
     public var fullEnd: Date { sick?.until ?? end }
 

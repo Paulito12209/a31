@@ -59,6 +59,7 @@ public enum Backup {
         var createdAt: String
         var name: String?
         var reminder: ExportData.ReminderRow?
+        var bearColor: String?
         var tables: [String: [[String: SQLValue]]]
     }
 
@@ -71,7 +72,7 @@ public enum Backup {
     // MARK: Schreiben
 
     public static func write(_ store: Store, images folder: URL, to url: URL, withImages: Bool = true, now: Date = Date()) throws {
-        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), tables: [:])
+        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), bearColor: try store.bearColor().rawValue, tables: [:])
         var files: [String] = []
         for t in tables {
             if !withImages, fileColumn[t.name] != nil { continue }
@@ -168,9 +169,12 @@ public enum Backup {
                     }
                 }
                 try db.run("UPDATE own_shift SET dirty = 0")
-                // Name und Erinnerung nur, wenn dieses iPhone noch neu ist
+                // Name und Einstellungen nur, wenn dieses iPhone noch neu ist
                 if try store.planName() == nil {
                     if let name = content.name { try store.setName(name) }
+                    if let color = content.bearColor.flatMap(BearColor.init(rawValue:)) {
+                        try store.setBearColor(color)
+                    }
                     if let r = content.reminder {
                         var mine = try store.reminderSetting()
                         mine.enabled = r.enabled

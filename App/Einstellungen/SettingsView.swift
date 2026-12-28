@@ -31,6 +31,10 @@ struct SettingsView: View {
                     reminders
 
                     Section("Erscheinungsbild") {
+                        BearColorPicker(selection: Binding(
+                            get: { model.bearColor },
+                            set: { color in model.change { try $0.setBearColor(color) } }
+                        ))
                         SegmentPicker(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
                     }
 

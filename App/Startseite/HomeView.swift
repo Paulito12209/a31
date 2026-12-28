@@ -311,13 +311,26 @@ private struct HeroCard: View {
             caption(own, next: shown)
             if let shown {
                 // Uhrzeit abgesetzt von Tag und Herkunft; am freien Tag zurückgenommen, sie gilt ja nicht heute
-                time(shown).opacity(own == nil ? 0.7 : 1).padding(.top, 2)
+                if let motif = own == nil ? Shift.Motif.dayOff : shown.motif {
+                    time(shown, compact: true)
+                        .opacity(own == nil ? 0.7 : 1)
+                        .padding(.trailing, motif == .dayOff ? 108 : 96)
+                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                        .background(alignment: .trailing) {
+                            ShiftBear(motif: motif, day: day, color: model.bearColor).frame(width: motif == .dayOff ? 100 : 86, height: 56)
+                        }
+                } else {
+                    time(shown).padding(.top, 2)
+                }
                 Spacer(minLength: 0)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
                     conflict(shown, own: mine)
                 } else {
                     TimelineView(.everyMinute) { t in stats(shown, now: t.date) }
                 }
+            } else {
+                Color.clear
+                    .background { ShiftBear(motif: .dayOff, day: day, color: model.bearColor).padding(.top, 6) }
             }
         }
         .foregroundStyle(Theme.onHero)
@@ -333,6 +346,8 @@ private struct HeroCard: View {
                 }
                 .accessibilityLabel("Schicht ändern")
                 .padding(12)
+            } else {
+                DayOffCloud()
             }
         }
         .deco(150, Theme.decoOnHero, x: 40, y: -50)
@@ -376,10 +391,10 @@ private struct HeroCard: View {
         }
     }
 
-    private func time(_ s: Shift) -> some View {
+    private func time(_ s: Shift, compact: Bool = false) -> some View {
         Text(Dates.timeRange(s.start, s.end))
             .font(.app(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(0.6)
+            .lineLimit(1).minimumScaleFactor(compact ? 0.35 : 0.6)
             .strikethrough(s.isCancelled).opacity(s.isCancelled ? 0.6 : 1)
             .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
     }

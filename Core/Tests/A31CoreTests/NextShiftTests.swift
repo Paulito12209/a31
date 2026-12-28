@@ -47,6 +47,31 @@ final class NextShiftTests: XCTestCase {
         XCTAssertEqual(NextShift.upcoming(merged, now: Dates.date("2026-12-26", "10:00")), [ShiftTime(start: valid.start, end: valid.end)])
     }
 
+    func testDayOffMotifExcludesSicknessCancellationsAndConflicts() {
+        let start = Dates.date("2026-12-29", "06:00")
+        let end = Dates.date("2026-12-29", "14:00")
+        var entry = OwnShift(id: "o", kind: .off, start: start, end: end, base: nil)
+        let conflict = Shift.Conflict(planShiftId: "p", start: start, end: end, cancelled: false)
+        XCTAssertEqual(Shift(own: entry, plan: nil, conflict: nil).motif, .dayOff)
+        XCTAssertNil(Shift(own: entry, plan: nil, conflict: conflict).motif)
+        entry.isSick = true
+        XCTAssertNil(Shift(own: entry, plan: nil, conflict: nil).motif)
+        let cancelled = PlanShift(id: "p", start: start, end: end, status: .cancelled)
+        XCTAssertNil(Shift(plan: cancelled).motif)
+    }
+
+    func testMotifByLocalStartTime() {
+        let cases: [(String, Shift.Motif)] = [
+            ("04:59", .night), ("05:00", .morning), ("11:59", .morning),
+            ("12:00", .daytime), ("19:59", .daytime), ("20:00", .night)
+        ]
+        for (time, motif) in cases {
+            let start = Dates.date("2026-12-29", time)
+            let shift = PlanShift(id: "p", start: start, end: start.addingTimeInterval(8 * Dates.hour))
+            XCTAssertEqual(Shift(plan: shift).motif, motif, time)
+        }
+    }
+
     func testShortDate() {
         XCTAssertEqual(Dates.dayMonthShort("2026-12-28"), "28. Dez.")
         XCTAssertEqual(Dates.dayMonthShort("2026-03-01"), "1. März")

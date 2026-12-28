@@ -159,6 +159,8 @@ final class StoreTests: XCTestCase {
 
     func testMoveToNewPhone() throws {
         let a = try filled(), file = dir.appendingPathComponent("x.a31")
+        XCTAssertEqual(try a.bearColor(), .sky)
+        try a.setBearColor(.white)
         try Backup.write(a, images: images("a"), to: file)
         let info = try Backup.inspect(file)
         XCTAssertEqual(info.name, "Max Mustermann")
@@ -172,6 +174,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try b.logEntries(), try a.logEntries())
         XCTAssertEqual(try b.planPhotos().map(\.row), [0.3...0.4])
         XCTAssertEqual(try b.planName(), "Max Mustermann")
+        XCTAssertEqual(try b.bearColor(), .white)
         XCTAssertEqual(try b.reminderSetting(), ReminderSetting(leadMinutes: 60, asAlarm: true, appLock: false)) // Sperre stellt jedes iPhone selbst ein
         XCTAssertEqual(try Data(contentsOf: images("b").appendingPathComponent("1-a.jpg")), Data([1, 2, 3, 0, 255]))
         // noch einmal: nichts doppelt
