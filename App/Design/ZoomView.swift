@@ -8,19 +8,22 @@ struct ZoomView: UIViewRepresentable {
     var highlight: ClosedRange<Double>?
     /// Startvergrößerung passend zur Höhe (lange, breite Pläne)
     var fillHeight = false
-    var onTap: () -> Void = {}
+    var touches = PhotoTouches()
 
     func makeUIView(context: Context) -> ZoomScrollView {
         let v = ZoomScrollView(image: image, highlight: highlight, fillHeight: fillHeight)
-        v.onTap = onTap
+        v.touches = touches
         return v
     }
 
-    func updateUIView(_ view: ZoomScrollView, context: Context) { view.onTap = onTap }
+    func updateUIView(_ view: ZoomScrollView, context: Context) { view.touches = touches }
 }
 
 final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
-    var onTap: () -> Void = {}
+    var touches = PhotoTouches()
+    private lazy var closing = UIPanGestureRecognizer(target: self, action: #selector(pulled))
+    /// Vergrößerung beim Öffnen; nur dann schließt das Ziehen, sonst verschiebt es das Bild
+    private var startScale: CGFloat = 1
     private let picture: UIImageView
     private let marker = UIView()
     /// Linien über und unter der Zeile
@@ -54,6 +57,9 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
         let single = UITapGestureRecognizer(target: self, action: #selector(tapped))
         single.require(toFail: double)
         addGestureRecognizer(single)
+        closing.maximumNumberOfTouches = 1
+        addGestureRecognizer(closing)
+        panGestureRecognizer.require(toFail: closing)
         isAccessibilityElement = true
         accessibilityLabel = "Bild, zum Vergrößern doppeltippen"
         accessibilityTraits = .image
@@ -83,6 +89,7 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
             maximumZoomScale = max(fit * 6, 1)
             let start = fillHeight ? min(max(fit, bounds.height * 0.62 / size.height), fit * 3) : fit
             zoomScale = start
+            startScale = start
             if let highlight, fillHeight {
                 let y = size.height * start * (highlight.lowerBound + highlight.upperBound) / 2 - bounds.height / 2
                 contentOffset = CGPoint(x: 0, y: min(max(0, y), max(0, size.height * start - bounds.height)))
@@ -101,7 +108,25 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { picture }
     func scrollViewDidZoom(_ scrollView: UIScrollView) { center() }
 
-    @objc private func tapped() { onTap() }
+    @objc private func tapped() { touches.tap() }
+
+    /// Nach unten ziehen, solange das Bild nicht vergrößert ist und oben nichts mehr kommt.
+    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard g === closing else { return super.gestureRecognizerShouldBegin(g) }
+        let v = closing.velocity(in: nil)
+        return v.y > abs(v.x) * 1.2 && zoomScale <= startScale * 1.05 && contentOffset.y <= 1 - contentInset.top
+    }
+
+    /// Gemessen am Fenster, weil das Bild dem Finger folgt.
+    @objc private func pulled(_ g: UIPanGestureRecognizer) {
+        let y = g.translation(in: nil).y
+        switch g.state {
+        case .began, .changed: touches.pull(.moved(y))
+        case .ended: touches.pull(.ended(close: y > 120 || (y > 30 && g.velocity(in: nil).y > 900)))
+        case .cancelled, .failed: touches.pull(.ended(close: false))
+        default: break
+        }
+    }
 
     @objc private func doubleTapped(_ g: UITapGestureRecognizer) {
         if zoomScale > minimumZoomScale * 1.05 {

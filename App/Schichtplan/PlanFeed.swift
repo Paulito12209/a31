@@ -160,26 +160,24 @@ private struct OwnRowLines: View {
 
 /// Plan groß ansehen, eigene Zeile hervorgehoben.
 struct PlanPhotoViewer: View {
-    @Environment(\.dismiss) private var dismiss
     let photo: PlanPhoto
     let names: Bool
     @State private var image: UIImage?
     @State private var original: UIImage?
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            if let image = (names ? original : nil) ?? image { ZoomView(image: image, highlight: photo.row, fillHeight: true).id(ObjectIdentifier(image)).ignoresSafeArea() } else { ProgressView().tint(.white) }
-        }
-        .overlay(alignment: .top) {
-            HStack {
-                RoundIcon(icon: "xmark", label: "Schließen") { dismiss() }
-                Spacer()
-                Text(Dates.weekLabel(photo.weekStart)).font(.app(16, .semibold)).foregroundStyle(.white)
-                    .padding(.horizontal, 14).frame(minHeight: 40).background(.black.opacity(0.5), in: Capsule())
+        PhotoStage { touches in
+            ZStack {
+                if let image = (names ? original : nil) ?? image {
+                    ZoomView(image: image, highlight: photo.row, fillHeight: true, touches: touches).id(ObjectIdentifier(image))
+                } else {
+                    ProgressView().tint(.white)
+                }
             }
-            .padding(.horizontal, 16).padding(.top, 8)
-        }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } title: {
+            Text(Dates.weekLabel(photo.weekStart))
+        } actions: {}
         .task(id: names) {
             original = names ? await PlanOriginals.load(photo.file, edge: 2000) : nil
             if image == nil { image = await ImageStore.load(photo.file, edge: 2000) }

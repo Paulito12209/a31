@@ -408,7 +408,6 @@ struct ImagePager: View {
     let onNote: (LogImage) -> Void
     let onDelete: (LogImage) -> Void
     @State private var page: Int?
-    @State private var chrome = true
 
     init(images: [LogImage], start: Int, onNote: @escaping (LogImage) -> Void, onDelete: @escaping (LogImage) -> Void) {
         self.images = images
@@ -419,27 +418,17 @@ struct ImagePager: View {
     }
 
     var body: some View {
-        Pager(items: Array(images.indices), current: $page, axes: [.horizontal, .vertical]) { i in
-            FullImage(file: images[i].file) { withAnimation(.easeInOut(duration: 0.2)) { chrome.toggle() } }
-        }
-        .ignoresSafeArea()
-        .background(Color.black.ignoresSafeArea())
-        .overlay(alignment: .top) {
-            if chrome {
-                HStack(spacing: 10) {
-                    RoundIcon(icon: "xmark", label: "Schließen") { dismiss() }
-                    Spacer()
-                    RoundIcon(icon: "text.bubble", label: "Notiz zum Bild") { close(then: onNote) }
-                    RoundIcon(icon: "trash", label: "Bild löschen") { close(then: onDelete) }
-                }
-                .overlay {
-                    if images.count > 1 { Text("\((page ?? start) + 1) / \(images.count)").font(.app(16, .semibold)).monospacedDigit().foregroundStyle(.white) }
-                }
-                .padding(.horizontal, 16).padding(.top, 8)
-                .transition(.opacity)
+        PhotoStage { touches in
+            Pager(items: Array(images.indices), current: $page, axes: [.horizontal, .vertical]) { i in
+                FullImage(file: images[i].file, touches: touches)
             }
+        } title: {
+            if images.count > 1 { Text("\((page ?? start) + 1) / \(images.count)").monospacedDigit() }
+        } actions: {
+            RoundIcon(icon: "trash", label: "Bild löschen") { close(then: onDelete) }
+            Spacer()
+            RoundIcon(icon: "text.bubble", label: "Notiz zum Bild") { close(then: onNote) }
         }
-        .statusBarHidden(!chrome)
     }
 
     /// Rückfrage oder Tastatur erst zeigen, wenn die Ansicht zu ist.
@@ -450,26 +439,14 @@ struct ImagePager: View {
     }
 }
 
-struct RoundIcon: View {
-    let icon: String
-    let label: String
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 46, height: 46).background(.black.opacity(0.5), in: Circle())
-        }
-        .accessibilityLabel(label)
-    }
-}
-
 private struct FullImage: View {
     let file: String
-    let onTap: () -> Void
+    let touches: PhotoTouches
     @State private var image: UIImage?
 
     var body: some View {
         ZStack {
-            if let image { ZoomView(image: image, onTap: onTap) } else { ProgressView().tint(.white) }
+            if let image { ZoomView(image: image, touches: touches) } else { ProgressView().tint(.white) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { image = await ImageStore.load(file, edge: 2048) }
