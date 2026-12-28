@@ -127,6 +127,7 @@ struct ImportView: View {
             .frame(maxWidth: .infinity).padding(.top, 60)
         case .ask(let info):
             VStack(alignment: .leading, spacing: Theme.gap) {
+                OnboardingArt(scene: .transfer).frame(height: 90)
                 Text(info.name.map { "Daten von \($0)" } ?? "Daten aus A31").font(.app(24, .bold, relativeTo: .title2)).foregroundStyle(Theme.text)
                 if let d = info.createdAt { Text("Erstellt am \(Dates.shortDateTime(d)) Uhr").font(.app(15)).foregroundStyle(Theme.muted) }
                 VStack(spacing: 0) {
@@ -139,7 +140,7 @@ struct ImportView: View {
                     count("photo", "Bilder", info.images)
                 }
                 .card()
-                Text("Was auf diesem iPhone schon da ist, bleibt. Gleiche Einträge gibt es danach nicht doppelt, bei Unterschieden gilt der neuere Stand.").font(.app(15)).foregroundStyle(Theme.muted)
+                Text("Deine Daten bleiben erhalten. A31 führt doppelte Einträge zusammen und behält die neuere Version.").font(.app(15)).foregroundStyle(Theme.muted)
             }
         case .done(let r):
             EmptyHint(icon: "checkmark.circle", title: r.isEmpty ? "Alles schon da" : "Übernommen", text: r.isEmpty ? "In der Datei war nichts Neues." : "\(r.shifts) Schichten, \(r.timeEvents) Zeit-Einträge, \(r.logEntries) Logbuch-Einträge und \(r.images) Bilder. Die Datei kannst du jetzt löschen.")

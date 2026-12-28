@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="280" height="240" viewBox="0 0 280 240">
   <defs>
-    <linearGradient id="fur" x1="0.35" y1="0" x2="0.65" y2="1">
-      <stop stop-color="#98DEFF"/><stop offset="1" stop-color="#397DC1"/>
+    <linearGradient id="fur" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#68C6F2"/><stop offset="1" stop-color="#397DC1"/>
     </linearGradient>
   </defs>
-  <!-- Die linke Tatze stützt das Telefon von hinten. -->
-  <path d="M37 178L77 137Q93 105 121 106Q149 107 155 140L124 185L77 218Z" fill="url(#fur)"/>
+  <!-- Handfläche der linken Tatze: liegt hinter dem Telefon und trägt es. -->
+  <g transform="rotate(12 183 113)">
+    <path d="M150 116C116 114 92 138 89 166C87 182 82 190 72 199L106 230C117 224 124 216 136 206L200 200L200 116Z" fill="url(#fur)"/>
+  </g>
 </svg>
