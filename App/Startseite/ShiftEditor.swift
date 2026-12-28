@@ -124,7 +124,9 @@ struct ShiftEditor: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabled()
+            // Bis an den Kartenrand blättern, aber nicht darüber hinaus
+            .contentMargins(.horizontal, 18, for: .scrollContent)
+            .padding(.horizontal, -18)
             if ownTime {
                 VStack(spacing: 0) {
                     TimeField(title: "Beginn", time: $slot.start)

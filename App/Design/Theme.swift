@@ -1,3 +1,4 @@
+import A31Core
 import SwiftUI
 import UIKit
 
@@ -69,9 +70,13 @@ enum Theme {
         let bar = UINavigationBar.appearance()
         let ink = UIColor(text)
         let large = UIFont(name: "Outfit-Bold", size: 32) ?? .boldSystemFont(ofSize: 32)
-        let small = UIFont(name: "Outfit-SemiBold", size: 17) ?? .boldSystemFont(ofSize: 17)
         bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large, maximumPointSize: 40), .foregroundColor: ink]
-        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: small, maximumPointSize: 22), .foregroundColor: ink]
+        bar.titleTextAttributes = [.font: titleFont, .foregroundColor: ink]
+    }
+
+    /// Kleiner Titel in der Mitte
+    static var titleFont: UIFont {
+        UIFontMetrics(forTextStyle: .headline).scaledFont(for: UIFont(name: "Outfit-SemiBold", size: 17) ?? .boldSystemFont(ofSize: 17), maximumPointSize: 22)
     }
 }
 
@@ -145,25 +150,69 @@ extension View {
             .background(color, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
-    /// Knopf, der beim Scrollen unten stehen bleibt.
+    /// Knopf, der beim Scrollen unten stehen bleibt. Der Inhalt verschwimmt dahinter wie bei der Tab-Leiste.
     func bottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
         safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) { bar() }
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
-                .background(Theme.background.opacity(0.96))
+                .background { BarBackdrop().padding(.top, -BarBackdrop.above).ignoresSafeArea(edges: .bottom) }
         }
     }
 
-    /// Einheitliches Blatt: Hintergrund, Titel und „Fertig“/„Abbrechen“ links oben.
+    /// Einheitliches Blatt: Hintergrund, Titel immer in der Mitte und „Fertig“/„Abbrechen“ links oben.
+    /// Würde der Text den Titel verschieben, steht dort ein X.
     func sheetTitle(_ title: String, cancel: String = "Abbrechen", onCancel: @escaping () -> Void) -> some View {
-        navigationTitle(title)
+        modifier(SheetTitle(title: title, cancel: cancel, onCancel: onCancel))
+    }
+}
+
+private struct SheetTitle: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize // Titel wächst mit, also neu messen
+    let title: String
+    let cancel: String
+    let onCancel: () -> Void
+    @State private var width: CGFloat = 0
+
+    private var fits: Bool {
+        TitleBar.fitsLabel(width: width, title: measure(title, Theme.titleFont), label: measure(cancel, .systemFont(ofSize: 17, weight: .medium)))
+    }
+
+    private func measure(_ text: String, _ font: UIFont) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(cancel, action: onCancel) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: onCancel) {
+                        if fits { Text(cancel) } else { Image(systemName: "xmark") }
+                    }
+                    .accessibilityLabel(cancel)
+                }
             }
             .background(Theme.background.ignoresSafeArea())
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+/// Verlauf hinter allem, was unten steht (Tab-Leiste, Knöpfe): Inhalt verschwimmt nach unten hin, damit er nicht damit konkurriert.
+struct BarBackdrop: View {
+    /// So weit beginnt der Verlauf über der Leiste
+    static let above: CGFloat = 20
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.7), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
+            LinearGradient(stops: [
+                .init(color: Theme.background.opacity(0), location: 0), .init(color: Theme.background.opacity(0.55), location: 0.35),
+                .init(color: Theme.background.opacity(0.85), location: 0.7), .init(color: Theme.background.opacity(0.95), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .allowsHitTesting(false)
     }
 }
 

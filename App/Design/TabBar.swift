@@ -90,7 +90,7 @@ struct FloatingTabBar: View {
         GeometryReader { g in
             let bottom = max(16, g.safeAreaInsets.bottom - 8)
             ZStack(alignment: .bottom) {
-                backdrop.frame(height: bottom + Self.height + 20).opacity(bar.hidden ? 0 : 1).allowsHitTesting(false)
+                BarBackdrop().frame(height: bottom + Self.height + BarBackdrop.above).opacity(bar.hidden ? 0 : 1)
                 HStack(spacing: 4) {
                     ForEach(bar.layout.bar, id: \.self) { button($0) }
                 }
@@ -141,18 +141,6 @@ struct FloatingTabBar: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(active ? .white : .clear, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .contentShape(Rectangle())
-    }
-
-    /// Inhalt verschwimmt nach unten hin, damit er nicht mit der Leiste konkurriert.
-    private var backdrop: some View {
-        ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.7), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
-            LinearGradient(stops: [
-                .init(color: Theme.background.opacity(0), location: 0), .init(color: Theme.background.opacity(0.55), location: 0.35),
-                .init(color: Theme.background.opacity(0.85), location: 0.7), .init(color: Theme.background.opacity(0.95), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-        }
     }
 }
 
