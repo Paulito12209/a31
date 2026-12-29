@@ -37,6 +37,8 @@ final class TabBarState {
     var space: CGFloat = 0
     /// Woche, die die Startseite als Nächstes zeigen soll (nach einem Scan auf einer anderen Seite)
     var showWeek: DayKey?
+    /// Eintrag, den das Logbuch als Nächstes öffnen soll (nach dem Teilen eines Bildes)
+    var showEntry: String?
     /// Seite, von der aus eine nicht angepinnte Seite geöffnet wurde
     private var origin = AppTab.more
 

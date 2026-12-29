@@ -2,7 +2,7 @@ import Foundation
 
 /// Rechnet aus, wie ein Plan-Foto zugeschnitten und geschwärzt wird, bevor es gespeichert wird.
 /// Geschwärzt wird die ganze Namensspalte, damit auch Personalnummern und schlecht gelesene
-/// Namen verschwinden. Nach dem Zuschnitt beziehen sich alle Lagen auf das zugeschnittene Bild.
+/// Namen verschwinden. Nur der eigene Name kann frei bleiben, siehe `masks(showing:)`. Nach dem Zuschnitt beziehen sich alle Lagen auf das zugeschnittene Bild.
 public struct PlanPhotoLayout: Equatable {
     public struct Band: Equatable {
         public var row: Int
@@ -18,6 +18,8 @@ public struct PlanPhotoLayout: Equatable {
     public var masks: [Box]
     public var rows: [Band]
     public var shiftCount: Int
+    /// Höhe der Namenszelle je Zeile, soweit sie frei bleiben darf, ohne einen Nachbarn zu zeigen
+    var nameGaps: [Int: ClosedRange<Double>]
 
     /// `nil`, wenn das Foto kein Plan ist oder die Namen nicht sicher verdeckt werden könnten.
     public static func analyze(_ result: ReaderResult, today: DayKey) -> PlanPhotoLayout? {
@@ -70,7 +72,32 @@ public struct PlanPhotoLayout: Equatable {
             // Die eigenen Zeiten liegen immer ganz in der Markierung
             return Band(row: row, y0: cy(y0), y1: cy(y1), top: cy(min(above, own.map(\.box.y).min() ?? y0)), bottom: cy(max(below, own.map(\.box.maxY).max() ?? y1)))
         }.sorted { $0.y0 < $1.y0 }
-        return PlanPhotoLayout(weekStart: monday, crop: crop, masks: masks, rows: rows, shiftCount: p.times)
+        // Lage aller Texte in der Namensspalte, auch der einzeln gelesenen Zeilen
+        let leftLines = result.lines.filter { $0.box.midX < mondayStart }.map(\.box)
+        var gaps: [Int: ClosedRange<Double>] = [:]
+        for row in namedRows {
+            let own = left.filter { $0.cell.row == row }
+            let y0 = own.map(\.box.y).min() ?? 0, y1 = own.map(\.box.maxY).max() ?? 0
+            let mid = (y0 + y1) / 2, air = (y1 - y0) * 0.15
+            var lo = y0 - air, hi = y1 + air
+            let others = left.filter { $0.cell.row != row }.map(\.box) + leftLines.filter { $0.midY < y0 || $0.midY > y1 }
+            for o in others {
+                if o.midY < mid { lo = max(lo, o.maxY) } else { hi = min(hi, o.y) }
+            }
+            // Bleibt kaum etwas vom eigenen Namen übrig, liegen die Zeilen zu eng: dann lieber alles verdecken
+            guard hi - lo >= (y1 - y0) * 0.6, cy(lo) < cy(hi) else { continue }
+            gaps[row] = cy(lo)...cy(hi)
+        }
+        return PlanPhotoLayout(weekStart: monday, crop: crop, masks: masks, rows: rows, shiftCount: p.times, nameGaps: gaps)
+    }
+
+    /// Schwarze Flächen mit freiem eigenen Namen: ein Balken darüber, einer darunter.
+    /// Ohne Zeile oder ohne sicheren Abstand zu den Nachbarn bleibt der Balken ganz.
+    public func masks(showing row: Int?) -> [Box] {
+        guard let row, let gap = nameGaps[row], let bar = masks.first else { return masks }
+        let above = Box(x: bar.x, y: bar.y, w: bar.w, h: gap.lowerBound - bar.y)
+        let below = Box(x: bar.x, y: gap.upperBound, w: bar.w, h: bar.maxY - gap.upperBound)
+        return [above, below].filter { $0.h > 0 } + masks.dropFirst()
     }
 
     /// Markierung der eigenen Zeile: ihre erkannte Höhe und dazu in der Liste (rund 362 Punkte breit) je 3 Punkte Luft,

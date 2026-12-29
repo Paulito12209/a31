@@ -50,7 +50,12 @@ struct LogbookView: View {
             .background(Theme.background.ignoresSafeArea())
             .overlay(alignment: .bottom) { if hasEntries { tools } }
             .overlay(alignment: .bottom) { if hasEntries, searching { searchRow.transition(.opacity) } }
-            .navigationDestination(for: String.self) { NoteView(entryId: $0) }
+            .navigationDestination(for: String.self) { NoteView(entryId: $0).id($0) }
+        }
+        .onChange(of: bar.showEntry, initial: true) { _, id in
+            guard let id else { return }
+            bar.showEntry = nil
+            path = [id]
         }
         .onChange(of: path) { _, new in
             bar.covered = !new.isEmpty

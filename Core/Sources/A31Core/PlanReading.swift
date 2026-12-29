@@ -107,6 +107,11 @@ enum PlanPattern {
 }
 
 public enum PlanText {
+    /// Mehrere „Nachname, Vorname“ im Bild: könnte ein Plan sein, auch wenn er sich nicht lesen lässt.
+    public static func looksLikeNameList(_ lines: [String]) -> Bool {
+        lines.reduce(0) { $0 + PlanPattern.commaName.matches($1).count } >= 3
+    }
+
     /// Zerlegt eine erkannte Zeile in Tage, Uhrzeiten, Stunden und den Rest. Die einfache
     /// Texterkennung (iOS 18) fasst nebeneinander stehende Spalten oft zu einer Zeile zusammen.
     public static func pieces(of line: String) -> [Range<String.Index>] {

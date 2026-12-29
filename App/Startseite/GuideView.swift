@@ -8,7 +8,8 @@ struct GuideView: View {
         ("Schichtplan", [
             ("camera.viewfinder", "Plan scannen", "Aushang fotografieren oder ein Foto auswählen. Die App findet deine Zeile, du prüfst kurz und übernimmst deine Schichten."),
             ("person.text.rectangle", "Falscher Name?", "Der Name muss so klingen wie im Plan. Du änderst ihn in den Einstellungen. Oder du tippst nach dem Scannen deine Zeile selbst an."),
-            ("photo", "Schichtpläne", "Das Foto kannst du aufheben. Du findest es unter „Schichtpläne“. Die Namen sind verdeckt, mit dem Auge blendest du sie ein."),
+            ("photo", "Schichtpläne", "Das Foto kannst du aufheben. Du findest es unter „Schichtpläne“. Alle Namen außer deinem sind verdeckt, mit dem Auge blendest du sie ein."),
+            ("square.and.arrow.up", "Bild aus WhatsApp", "Bild öffnen, teilen und A31 wählen. Dann entscheidest du: als Plan scannen oder ins Logbuch."),
         ]),
         ("Startseite", [
             ("hand.draw", "Blättern", "Große Karte wischen: ein Tag. Wochenleiste wischen: eine Woche. „Startseite“ unten antippen: zurück zu heute."),

@@ -89,6 +89,15 @@ struct MainTabs: View {
             .toolbarVisibility(.hidden, for: .tabBar) // eigene Leiste, siehe FloatingTabBar
         }
         .overlay { FloatingTabBar() }
+        .sheet(item: $model.sharedImages) { images in
+            SharedImageView(images: images) { monday in
+                bar.showWeek = monday
+                bar.select(.home)
+            } onEntry: { id in
+                bar.showEntry = id
+                bar.select(.log)
+            }
+        }
         .environment(bar)
         .trackingConfirmation(model.asking ?? lastAsked, isPresented: $model.asking.isSet())
         .onChange(of: model.asking) { _, new in if let new { lastAsked = new } }

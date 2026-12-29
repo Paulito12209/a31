@@ -6,6 +6,8 @@ import SwiftUI
 struct ScanView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// Geteilte Bilder: gleich lesen, ohne Auswahl von Kamera oder Fotos
+    var shared: [URL] = []
     /// Montag der übernommenen Woche
     let onImported: (DayKey) -> Void
 
@@ -17,11 +19,7 @@ struct ScanView: View {
         case failed(String)
     }
 
-    /// Ein gelesenes Blatt. Namen bleiben nur hier im Arbeitsspeicher.
-    private struct Page {
-        let image: CGImage
-        let scan: PlanReader.Scan
-    }
+    private typealias Page = PlanReader.Page
 
     private struct Draft: Identifiable {
         let id = UUID()
@@ -82,6 +80,11 @@ struct ScanView: View {
                 }
             }
             .ignoresSafeArea()
+        }
+        .onAppear {
+            guard !shared.isEmpty, work == nil else { return }
+            let urls = shared
+            read { urls.compactMap { try? Data(contentsOf: $0) } }
         }
         .onDisappear { work?.cancel() }
     }
@@ -183,11 +186,11 @@ struct ScanView: View {
                 }
                 if let preview {
                     VStack(alignment: .leading, spacing: 12) {
-                        Image(uiImage: preview).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).accessibilityLabel("Plan mit schwarzer Namensspalte")
+                        Image(uiImage: preview).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).accessibilityLabel("Plan, Namen der anderen verdeckt")
                         Toggle(isOn: $keepPhoto) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Foto aufheben").font(.app(16, .semibold)).foregroundStyle(Theme.text)
-                                Text("Nur auf diesem iPhone. Die Namen sind verdeckt, mit dem Auge blendest du sie ein.").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                                Text("Nur auf diesem iPhone. Alle Namen außer deinem sind verdeckt, mit dem Auge blendest du sie ein.").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
                             }
                         }
                     }
@@ -238,27 +241,15 @@ struct ScanView: View {
             var reason = GfosPlan.Failure.notAPlan
             // Mehrere Blätter: das mit dem eigenen Namen gewinnt
             for data in await load() {
-                let photo = await Task.detached { ImageStore.decode(data, maxEdge: 3000) }.value
-                guard let photo else { continue }
-                // Erst gerade gedreht; klappt das Lesen dann nicht, noch einmal wie fotografiert
-                let straight = await Task.detached { PlanStraightener.straighten(photo) }.value
+                let result = await PlanReader.open(data, today: today)
                 if Task.isCancelled { return }
-                var image = photo
-                var reading: Result<PlanReader.Scan, GfosPlan.ReadError>?
-                for candidate in [straight, photo].compactMap({ $0 }) {
-                    image = candidate
-                    reading = try? await PlanReader.scan(candidate, today: today)
-                    if case .success? = reading { break }
-                }
-                guard let result = reading else { continue }
-                if Task.isCancelled { return }
+                guard let result else { continue }
                 switch result {
                 case .failure(let e):
                     reason = e.failure
-                case .success(let scan):
-                    let page = Page(image: image, scan: scan)
+                case .success(let page):
                     firstPage = firstPage ?? page
-                    switch scan.sheet.match(name: name) {
+                    switch page.scan.sheet.match(name: name) {
                     case .one(let p):
                         show(page, p)
                         return
@@ -289,7 +280,7 @@ struct ScanView: View {
         person = p
         drafts = row.shifts.map { Draft(day: $0.date, slot: $0.slot, check: $0.check) }
         warnings = row.warnings
-        preview = page.scan.layout.flatMap { PlanMasker.render(page.image, crop: $0.crop, masks: $0.masks, maxEdge: 1800) }.map { UIImage(cgImage: $0) }
+        preview = page.scan.layout.flatMap { PlanMasker.render(page.image, crop: $0.crop, masks: $0.masks(showing: p.row), maxEdge: 1800) }.map { UIImage(cgImage: $0) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         withAnimation { step = .review(page) }
     }

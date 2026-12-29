@@ -1,6 +1,7 @@
 import A31Core
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Der Zustand der App. Alles kommt aus der lokalen Datenbank; nach jeder Änderung wird neu geladen.
 @MainActor
@@ -19,12 +20,16 @@ final class AppModel {
     private(set) var templates: [ShiftTemplate] = []
     private(set) var bearColor = BearColor.sky
     private(set) var reminder = ReminderSetting()
+    /// Zuletzt am Auge gewählt: Namen der Kollegen zeigen
+    private(set) var showsPlanNames = false
     private(set) var logDays: Set<DayKey> = []
     private(set) var shiftsByDay: [DayKey: [Shift]] = [:]
     private(set) var today = Dates.dayKey(Date())
 
     var problem: String?
     var incoming: SharedFile?
+    /// Geteilte Bilder: fragen, ob Plan oder Logbuch
+    var sharedImages: SharedImages?
     /// Knopf aus der Dynamic Island: diese Rückfrage zeigen
     var asking: TrackingAction?
 
@@ -60,6 +65,7 @@ final class AppModel {
             templates = try store.templates()
             bearColor = try store.bearColor()
             reminder = try store.reminderSetting()
+            showsPlanNames = try store.showsPlanNames()
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
             let upcoming = NextShift.upcoming(shifts, now: Date())
             SharedShifts.save(upcoming)
@@ -160,6 +166,7 @@ final class AppModel {
         guard url.isFileURL, store != nil else { return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true { return receiveImage(url) }
         let copy = Files.temporary("import-\(UUID().uuidString).a31")
         do {
             try FileManager.default.copyItem(at: url, to: copy)
@@ -171,6 +178,27 @@ final class AppModel {
         if url.deletingLastPathComponent().lastPathComponent == "Inbox" { try? FileManager.default.removeItem(at: url) }
         // Ein offenes Blatt würde den Import verdecken
         closeSheets { self.incoming = SharedFile(url: copy) }
+    }
+
+    /// Bild aus dem Teilen-Menü. Mehrere kommen einzeln an und landen in derselben Auswahl.
+    private func receiveImage(_ url: URL) {
+        // Die Kopie von iOS zeigt womöglich Namen, deshalb in jedem Fall wegräumen
+        defer { if url.deletingLastPathComponent().lastPathComponent == "Inbox" { try? FileManager.default.removeItem(at: url) } }
+        guard name != nil else {
+            problem = "Richte A31 zuerst ein. Danach kannst du das Bild noch einmal teilen."
+            return
+        }
+        let copy = Files.temporary("bild-\(UUID().uuidString).\(url.pathExtension)")
+        do {
+            try Data(contentsOf: url).write(to: copy, options: .completeFileProtection)
+        } catch {
+            problem = "Das Bild konnte nicht geöffnet werden. Liegt es in iCloud, lade es zuerst auf dieses iPhone."
+            return
+        }
+        let show: () -> Void = {
+            if self.sharedImages == nil { self.sharedImages = SharedImages(urls: [copy]) } else { self.sharedImages?.urls.append(copy) }
+        }
+        if sharedImages == nil { closeSheets(then: show) } else { show() }
     }
 
     private func closeSheets(then done: @escaping () -> Void) {

@@ -60,6 +60,7 @@ public enum Backup {
         var name: String?
         var reminder: ExportData.ReminderRow?
         var bearColor: String?
+        var showsPlanNames: Bool?
         var tables: [String: [[String: SQLValue]]]
     }
 
@@ -72,7 +73,7 @@ public enum Backup {
     // MARK: Schreiben
 
     public static func write(_ store: Store, images folder: URL, to url: URL, withImages: Bool = true, now: Date = Date()) throws {
-        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), bearColor: try store.bearColor().rawValue, tables: [:])
+        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), bearColor: try store.bearColor().rawValue, showsPlanNames: try store.showsPlanNames(), tables: [:])
         var files: [String] = []
         for t in tables {
             if !withImages, fileColumn[t.name] != nil { continue }
@@ -175,6 +176,7 @@ public enum Backup {
                     if let color = content.bearColor.flatMap(BearColor.init(rawValue:)) {
                         try store.setBearColor(color)
                     }
+                    if content.showsPlanNames == true { try store.setShowsPlanNames(true) }
                     if let r = content.reminder {
                         var mine = try store.reminderSetting()
                         mine.enabled = r.enabled

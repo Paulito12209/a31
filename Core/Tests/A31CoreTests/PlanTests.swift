@@ -222,6 +222,50 @@ final class PlanPhotoTests: XCTestCase {
         XCTAssertLessThanOrEqual(l.rows[0].y1, l.rows[1].y0 + 1e-9)
     }
 
+    /// Eigener Name frei, ein Balken darüber und einer darunter. Kein Nachbar darf zu sehen sein.
+    func testOwnNameStaysVisible() throws {
+        for r in [Fake.plan([Fake.otto, Fake.max, Fake.erika]), Fake.lines([Fake.otto, Fake.max, Fake.erika])] {
+            let l = try XCTUnwrap(PlanPhotoLayout.analyze(r, today: today))
+            let sheet = try GfosPlan.open(r, today: today).get()
+            guard case .one(let me) = sheet.match(name: "Max Mustermann") else { return XCTFail("Zeile fehlt") }
+            let masks = l.masks(showing: me.row)
+            XCTAssertEqual(masks.count, 2)
+            XCTAssertEqual(masks[1].maxY, 1, accuracy: 1e-6)
+            let texts = r.lines.isEmpty ? r.tables[0].cells.map { ($0.text, $0.box!) } : r.lines.map { ($0.text, $0.box) }
+            for (text, box) in texts where text.contains(",") {
+                let y0 = (box.y - l.crop.y) / l.crop.h, y1 = (box.maxY - l.crop.y) / l.crop.h
+                if text.contains("Mustermann") {
+                    XCTAssertFalse(masks.contains { $0.y < y1 - 1e-9 && $0.maxY > y0 + 1e-9 }, text)
+                } else {
+                    XCTAssertTrue(masks.contains { $0.y <= y0 + 1e-9 && $0.maxY >= y1 - 1e-9 }, text)
+                }
+            }
+        }
+    }
+
+    func testOwnNameFirstLastAndUnknown() throws {
+        let l = try XCTUnwrap(PlanPhotoLayout.analyze(Fake.plan([Fake.max, Fake.erika]), today: today))
+        XCTAssertEqual(l.masks(showing: nil), l.masks)
+        XCTAssertEqual(l.masks(showing: 99), l.masks)
+        // Der Name danach bzw. davor bleibt ganz verdeckt
+        XCTAssertTrue(l.masks(showing: 2).contains { $0.y <= (0.26 - l.crop.y) / l.crop.h + 1e-9 && $0.maxY > 0.99 })
+        XCTAssertTrue(l.masks(showing: 3).contains { $0.y == l.masks[0].y && $0.maxY >= (0.25 - l.crop.y) / l.crop.h - 1e-9 })
+    }
+
+    /// Ragt ein Nachbar in die eigene Zelle, bleibt der ganze Balken.
+    func testCrowdedNamesKeepFullBar() throws {
+        var r = Fake.plan([Fake.otto, Fake.max, Fake.erika])
+        let i = try XCTUnwrap(r.tables[0].cells.firstIndex { $0.text.contains("Erika") })
+        r.tables[0].cells[i].box!.y = 0.27
+        let l = try XCTUnwrap(PlanPhotoLayout.analyze(r, today: today))
+        XCTAssertEqual(l.masks(showing: 3), l.masks)
+    }
+
+    func testNameListIsNoticed() {
+        XCTAssertTrue(PlanText.looksLikeNameList(["Mustermann, Max", "Beispiel, Erika 07.50", "Fremd, Otto"]))
+        XCTAssertFalse(PlanText.looksLikeNameList(["Milch, Butter", "Kasse 3", "06:00-14:00"]))
+    }
+
     func testRejects() {
         XCTAssertNil(PlanPhotoLayout.analyze(ReaderResult(tables: [ReaderTable(cells: [Fake.cell("Katze", 0, 0, 0.1, 0.1, 0.2)])], fullText: "Katze"), today: today))
         XCTAssertNil(PlanPhotoLayout.analyze(Fake.plan([Fake.max, Fake.erika], boxes: false), today: today))

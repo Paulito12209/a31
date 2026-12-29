@@ -34,6 +34,55 @@ enum PlanReader {
         return .failure(failure)
     }
 
+    /// Ein gelesenes Blatt. Namen bleiben nur hier im Arbeitsspeicher.
+    struct Page {
+        let image: CGImage
+        let scan: Scan
+    }
+
+    /// Erst gerade gedreht; klappt das Lesen dann nicht, noch einmal wie fotografiert. `nil`: kein Bild oder abgebrochen.
+    static func open(_ data: Data, today: DayKey) async -> Result<Page, GfosPlan.ReadError>? {
+        guard let photo = await Task.detached(operation: { ImageStore.decode(data, maxEdge: 3000) }).value else { return nil }
+        let straight = await Task.detached { PlanStraightener.straighten(photo) }.value
+        var last: Result<Page, GfosPlan.ReadError>?
+        for candidate in [straight, photo].compactMap({ $0 }) {
+            if Task.isCancelled { return nil }
+            guard let reading = try? await scan(candidate, today: today) else { continue }
+            last = reading.map { Page(image: candidate, scan: $0) }
+            if case .success = reading { break }
+        }
+        return Task.isCancelled ? nil : last
+    }
+
+    enum Cover {
+        case noPlan
+        /// Plan mit verdeckten Namen, nur der eigene ist zu sehen
+        case covered(Data)
+        /// Namen sind wahrscheinlich im Bild, lassen sich aber nicht sicher verdecken
+        case unsafe
+    }
+
+    /// Verdeckt die Namen, falls das Bild ein Plan ist.
+    static func cover(_ data: Data, name: String, today: DayKey) async -> Cover {
+        switch await open(data, today: today) {
+        case .success(let page):
+            guard let layout = page.scan.layout else { return .unsafe }
+            var row: Int?
+            if case .one(let p) = page.scan.sheet.match(name: name) { row = p.row }
+            guard let image = PlanMasker.render(page.image, crop: layout.crop, masks: layout.masks(showing: row), maxEdge: 2048),
+                  let jpeg = UIImage(cgImage: image).jpegData(compressionQuality: 0.9) else { return .unsafe }
+            return .covered(jpeg)
+        case .failure(let e) where e.failure != .notAPlan:
+            return .unsafe
+        default:
+            let names = await Task.detached { () -> Bool in
+                guard let photo = ImageStore.decode(data, maxEdge: 3000), let found = try? LineReader.observe(photo) else { return false }
+                return PlanText.looksLikeNameList(found.compactMap { $0.topCandidates(1).first?.string })
+            }.value
+            return names ? .unsafe : .noPlan
+        }
+    }
+
     private static func evaluate(_ result: ReaderResult, today: DayKey) -> Result<Scan, GfosPlan.ReadError> {
         GfosPlan.open(result, today: today).map { Scan(sheet: $0, layout: PlanPhotoLayout.analyze(result, today: today)) }
     }

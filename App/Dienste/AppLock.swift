@@ -13,6 +13,7 @@ final class LockWindow {
     private var unlocked = false
     private var asking = false
     private let state = LockState()
+    var isLocked: Bool { state.locked }
 
     private static let graceSeconds: TimeInterval = 30
 
@@ -57,11 +58,13 @@ final class LockWindow {
         w.rootViewController = UIHostingController(rootView: LockView(state: state) { [weak self] in self?.authenticate() })
         w.isHidden = false
         window = w
+        state.locked = true
     }
 
     private func hide() {
         window?.isHidden = true
         window = nil
+        if state.locked { state.locked = false }
     }
 
     private func authenticate() {
@@ -97,6 +100,7 @@ final class LockWindow {
 @Observable
 final class LockState {
     var canRetry = false
+    var locked = false
 }
 
 private struct LockView: View {

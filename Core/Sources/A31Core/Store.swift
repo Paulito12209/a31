@@ -102,6 +102,11 @@ public final class Store {
         try setMeta("display_name", String((full.split(separator: " ").first ?? "").prefix(30)))
     }
 
+    /// Zuletzt gewählt: Namen der Kollegen zeigen (Auge bei den Schichtplänen). Anfangs aus.
+    public func showsPlanNames() throws -> Bool { try meta("plan_names") == "1" }
+
+    public func setShowsPlanNames(_ on: Bool) throws { try setMeta("plan_names", on ? "1" : nil) }
+
     // MARK: Übernahme aus der früheren App
 
     /// Einmalig beim ersten Start der nativen App: Schichten, Zeiten, Logbuch und Fotos bleiben.

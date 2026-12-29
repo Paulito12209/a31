@@ -9,8 +9,11 @@ struct PlansView: View {
     @State private var before = 0
     @State private var viewing: PlanPhoto?
     @State private var scrolled = false
-    /// Namen eingeblendet; beim Verlassen der Seite oder App wieder aus
+    /// Namen eingeblendet. Die Wahl merkt sich das Modell, nach dem Verlassen der App braucht es wieder Face ID oder Code.
     @State private var revealed = false
+    @State private var asking = false
+    /// Abfrage abgebrochen: nicht von selbst noch einmal fragen
+    @State private var declined = false
     @State private var notice: Notice?
     @Environment(\.scenePhase) private var phase
 
@@ -21,6 +24,12 @@ struct PlansView: View {
 
     /// Im App-Umschalter sind die Namen immer verdeckt.
     private var showNames: Bool { revealed && phase == .active }
+
+    /// Namen waren zuletzt an und die Seite ist zu sehen: Wahl wiederherstellen
+    private var shouldRestore: Bool {
+        model.showsPlanNames && !revealed && bar.tab == .plans && phase == .active && !LockWindow.shared.isLocked
+            && model.sharedImages == nil && model.incoming == nil
+    }
 
     var body: some View {
         NavigationStack {
@@ -48,8 +57,21 @@ struct PlansView: View {
             }
         }
         .fullScreenCover(item: $viewing) { PlanPhotoViewer(photo: $0, names: showNames) }
-        .onChange(of: phase) { _, new in if new == .background { revealed = false } }
-        .onChange(of: bar.tab) { _, new in if new != .plans { revealed = false } }
+        .onChange(of: phase) { _, new in
+            if new == .background {
+                revealed = false
+                declined = false
+            }
+        }
+        .onChange(of: bar.tab) { _, new in if new != .plans { declined = false } }
+        .onChange(of: shouldRestore, initial: true) { _, new in
+            guard new, !declined, hasOriginals, LockWindow.deviceHasPasscode else { return }
+            Task {
+                // Kurz warten: beim Öffnen über das Teilen-Menü kommt gleich noch die Auswahl
+                try? await Task.sleep(for: .milliseconds(400))
+                if shouldRestore, !declined { reveal() }
+            }
+        }
         .alert(notice?.title ?? "", isPresented: $notice.isSet(), presenting: notice) { _ in
             Button("OK", role: .cancel) {}
         } message: { Text($0.text) }
@@ -64,9 +86,10 @@ struct PlansView: View {
     private func toggleNames() {
         if revealed {
             withAnimation(.snappy) { revealed = false }
+            model.change { try $0.setShowsPlanNames(false) }
             return
         }
-        guard model.photos.contains(where: { PlanOriginals.exists($0.file) }) else {
+        guard hasOriginals else {
             notice = Notice(title: "Keine Namen gespeichert", text: "Diese Pläne wurden noch mit festem Balken gespeichert. Scanne sie neu, dann kannst du die Namen einblenden.")
             return
         }
@@ -74,8 +97,21 @@ struct PlansView: View {
             notice = Notice(title: "iPhone-Code fehlt", text: "Richte in den iPhone-Einstellungen einen Code oder Face ID ein, um Namen einzublenden.")
             return
         }
+        reveal()
+    }
+
+    private var hasOriginals: Bool { model.photos.contains { PlanOriginals.exists($0.file) } }
+
+    private func reveal() {
+        guard !asking else { return }
+        asking = true
         Task {
-            if await LockWindow.shared.confirm("Namen im Schichtplan einblenden") { withAnimation(.snappy) { revealed = true } }
+            let ok = await LockWindow.shared.confirm("Namen im Schichtplan einblenden")
+            asking = false
+            declined = !ok
+            guard ok else { return }
+            withAnimation(.snappy) { revealed = true }
+            if !model.showsPlanNames { model.change { try $0.setShowsPlanNames(true) } }
         }
     }
 
@@ -98,7 +134,7 @@ struct PlanFeed: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if weeks.isEmpty {
-                EmptyHint(icon: "photo.on.rectangle.angled", title: "Noch kein Plan", text: "Gescannte Pläne kannst du hier nachschauen. Namen sind verdeckt.").background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                EmptyHint(icon: "photo.on.rectangle.angled", title: "Noch kein Plan", text: "Gescannte Pläne kannst du hier nachschauen. Alle Namen außer deinem sind verdeckt.").background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
             }
             ForEach(weeks.prefix(shownWeeks)) { w in
                 Text(Dates.weekLabel(w.id)).font(.app(15, .semibold)).foregroundStyle(Theme.muted).padding(.top, 4)
