@@ -31,6 +31,8 @@ final class TabBarState {
     var collapsed = false
     /// Notiz offen: gar keine Leiste
     var covered = false
+    /// Einstellungen offen, sie liegen über allem
+    private(set) var settingsOpen = false
     /// steigt, wenn der aktive Reiter noch einmal angetippt wird
     private(set) var taps: [AppTab: Int] = [:]
     /// Platz, den die Leiste über dem sicheren Bereich braucht
@@ -52,7 +54,11 @@ final class TabBarState {
     /// Reiter, der in der Leiste weiß ist: nicht angepinnte Seiten gehören zu „Mehr“.
     var active: AppTab { layout.contains(tab) ? tab : .more }
 
+    func openSettings() { withAnimation(.smooth(duration: 0.45)) { settingsOpen = true } }
+    func closeSettings() { withAnimation(.smooth(duration: 0.35)) { settingsOpen = false } }
+
     func select(_ new: AppTab) {
+        if settingsOpen { closeSettings() }
         if new == tab {
             taps[new, default: 0] += 1
         } else {

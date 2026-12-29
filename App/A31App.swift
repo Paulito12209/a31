@@ -89,6 +89,8 @@ struct MainTabs: View {
             .toolbarVisibility(.hidden, for: .tabBar) // eigene Leiste, siehe FloatingTabBar
         }
         .overlay { FloatingTabBar() }
+        .accessibilityHidden(bar.settingsOpen)
+        .overlay { SettingsLayer() }
         .sheet(item: $model.sharedImages) { images in
             SharedImageView(images: images) { monday in
                 bar.showWeek = monday

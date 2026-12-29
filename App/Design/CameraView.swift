@@ -59,3 +59,21 @@ struct DocumentCamera: UIViewControllerRepresentable {
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) { done([]) }
     }
 }
+
+/// Kamera für den Schichtplan: wenn möglich mit Blatt-Erkennung. Leer heißt abgebrochen.
+struct PlanCamera: View {
+    let done: ([Data]) -> Void
+
+    static var isAvailable: Bool { DocumentCamera.isAvailable || CameraView.isAvailable }
+
+    var body: some View {
+        Group {
+            if DocumentCamera.isAvailable {
+                DocumentCamera(done: done)
+            } else {
+                CameraView { data in done(data.map { [$0] } ?? []) }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}

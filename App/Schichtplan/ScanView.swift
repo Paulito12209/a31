@@ -8,6 +8,8 @@ struct ScanView: View {
     @Environment(\.dismiss) private var dismiss
     /// Geteilte Bilder: gleich lesen, ohne Auswahl von Kamera oder Fotos
     var shared: [URL] = []
+    /// Schon mit der Kamera aufgenommen: ebenfalls gleich lesen
+    var photos: [Data] = []
     /// Montag der übernommenen Woche
     let onImported: (DayKey) -> Void
 
@@ -66,25 +68,20 @@ struct ScanView: View {
             }
         }
         .fullScreenCover(isPresented: $camera) {
-            Group {
-                if DocumentCamera.isAvailable {
-                    DocumentCamera { pages in
-                        camera = false
-                        if !pages.isEmpty { read { pages } }
-                    }
-                } else {
-                    CameraView { data in
-                        camera = false
-                        if let data { read { [data] } }
-                    }
-                }
+            PlanCamera { pages in
+                camera = false
+                if !pages.isEmpty { read { pages } }
             }
-            .ignoresSafeArea()
         }
         .onAppear {
-            guard !shared.isEmpty, work == nil else { return }
-            let urls = shared
-            read { urls.compactMap { try? Data(contentsOf: $0) } }
+            guard work == nil else { return }
+            if !photos.isEmpty {
+                let pages = photos
+                read { pages }
+            } else if !shared.isEmpty {
+                let urls = shared
+                read { urls.compactMap { try? Data(contentsOf: $0) } }
+            }
         }
         .onDisappear { work?.cancel() }
     }
@@ -95,7 +92,7 @@ struct ScanView: View {
 
     private var sourceButtons: some View {
         VStack(spacing: 10) {
-            if DocumentCamera.isAvailable || CameraView.isAvailable {
+            if PlanCamera.isAvailable {
                 Button { camera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }.buttonStyle(PrimaryButton())
             }
             Button { pick = true } label: { Label("Aus Fotos wählen", systemImage: "photo.on.rectangle") }.buttonStyle(SoftButton())

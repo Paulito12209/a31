@@ -6,15 +6,18 @@ struct GuideView: View {
 
     private let sections: [(String, [(String, String, String)])] = [
         ("Schichtplan", [
-            ("camera.viewfinder", "Plan scannen", "Aushang fotografieren oder ein Foto auswählen. Die App findet deine Zeile, du prüfst kurz und übernimmst deine Schichten."),
+            ("camera.viewfinder", "Plan scannen", "Aushang fotografieren oder ein Foto auswählen. Der runde Kamera-Knopf auf der Karte startet gleich die Kamera. Die App findet deine Zeile, du prüfst kurz und übernimmst deine Schichten."),
             ("person.text.rectangle", "Falscher Name?", "Der Name muss so klingen wie im Plan. Du änderst ihn in den Einstellungen. Oder du tippst nach dem Scannen deine Zeile selbst an."),
             ("photo", "Schichtpläne", "Das Foto kannst du aufheben. Du findest es unter „Schichtpläne“. Alle Namen außer deinem sind verdeckt, mit dem Auge blendest du sie ein."),
             ("square.and.arrow.up", "Bild aus WhatsApp", "Bild öffnen, teilen und A31 wählen. Dann entscheidest du: als Plan scannen oder ins Logbuch."),
         ]),
         ("Startseite", [
-            ("hand.draw", "Blättern", "Große Karte wischen: ein Tag. Wochenleiste wischen: eine Woche. „Startseite“ unten antippen: zurück zu heute."),
+            ("hand.draw", "Blättern", "Oben bei der Uhrzeit wischen: ein Tag. Wochenleiste wischen: eine Woche. „Startseite“ unten antippen: zurück zu heute."),
             ("circle.grid.2x1", "Punkte unter den Tagen", "Voller Punkt: Schicht. Heller Kreis: Eintrag im Logbuch."),
-            ("pencil", "Stimmt nicht?", "Stift in der großen Karte: Zeit ändern, frei oder krank eintragen. Dein Eintrag gilt vor dem Plan."),
+            ("pencil", "Stimmt nicht?", "Stift neben dem Tag: Zeit ändern, frei oder krank eintragen. Dein Eintrag gilt vor dem Plan."),
+        ]),
+        ("Einstellungen", [
+            ("gearshape", "Von oben ziehen", "Auf der Startseite ganz oben kräftig nach unten ziehen, bis das Zahnrad voll ist. Oder das Zahnrad antippen."),
         ]),
         ("Leiste unten", [
             ("square.grid.2x2", "Mehr", "Hier liegen Zeiten, Logbuch und alles, was nicht in der Leiste steht."),

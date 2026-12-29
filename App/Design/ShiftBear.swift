@@ -20,7 +20,7 @@ struct ShiftBear: View {
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: symbol)
                             .font(.system(size: 21, weight: .semibold))
-                            .foregroundStyle(Theme.pause)
+                            .foregroundStyle(Theme.dayMotif)
                             .frame(width: 30, height: 28)
                             .padding(.bottom, 11)
                     }
@@ -100,7 +100,7 @@ struct DayOffCloud: View {
     var body: some View {
         Image(systemName: "cloud.fill")
             .font(.system(size: 27))
-            .foregroundStyle(Theme.onHero)
+            .foregroundStyle(.white)
             .frame(width: 46, height: 46)
             .padding(12)
             .allowsHitTesting(false)
@@ -116,15 +116,15 @@ private struct SeasonalDetail: View {
         case .christmas:
             EmptyView() // Die ganze Karte hat einen Weihnachtsbaum.
         case .winter:
-            Image(systemName: "snowflake").resizable().scaledToFit().foregroundStyle(Theme.onHero)
+            Image(systemName: "snowflake").resizable().scaledToFit().foregroundStyle(Theme.onDay)
         case .spring:
-            Image(systemName: "camera.macro").resizable().scaledToFit().foregroundStyle(.pink, Theme.pause)
+            Image(systemName: "camera.macro").resizable().scaledToFit().foregroundStyle(.pink, Theme.sunny)
         case .summer:
-            Image(systemName: "sun.max.fill").resizable().scaledToFit().foregroundStyle(Theme.pause)
+            Image(systemName: "sun.max.fill").resizable().scaledToFit().foregroundStyle(Theme.sunny)
         case .autumn:
             Image(systemName: "leaf.fill").resizable().scaledToFit().foregroundStyle(.orange)
         case .easter:
-            Image(systemName: "hare.fill").resizable().scaledToFit().foregroundStyle(Theme.onHero)
+            Image(systemName: "hare.fill").resizable().scaledToFit().foregroundStyle(Theme.onDay)
         }
     }
 }

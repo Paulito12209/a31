@@ -6,7 +6,6 @@ struct ChristmasTree: View {
     var body: some View {
         Image(.christmasTree).resizable().scaledToFit()
             .frame(width: compact ? 76 : 104, height: compact ? 57 : 78)
-            .padding(.trailing, 58).padding(.top, 6)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -15,6 +14,9 @@ struct ChristmasTree: View {
 struct Snowfall: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var scheme
+    /// Bis hier fallen die Flocken kräftig, darunter zurückhaltend hinter der Schrift
+    let clear: CGFloat
     @State private var visible = false
 
     var body: some View {
@@ -37,22 +39,23 @@ struct Snowfall: View {
                 let x = size.width * Double((index * 37) % 101) / 100 + 6 * sin(phase + time * 0.7)
                 let diameter: CGFloat = index.isMultiple(of: 6) ? 9 : CGFloat(2 + index % 3)
                 let rect = CGRect(x: x, y: y, width: diameter, height: diameter)
-                let fade = min(1, max(0, (y - 60) / 30))
-                context.opacity = (0.52 - 0.32 * fade) * (0.8 + 0.2 * sin(phase + time))
+                let fade = min(1, max(0, (y - clear) / 30))
+                // Weiß auf Hellblau braucht mehr Deckkraft
+                context.opacity = (0.52 - 0.32 * fade) * (0.8 + 0.2 * sin(phase + time)) * (scheme == .dark ? 1 : 1.7)
                 if index.isMultiple(of: 6) {
                     context.draw(flake, in: rect)
                 } else {
-                    context.fill(Path(ellipseIn: rect), with: .color(Theme.onHero))
+                    context.fill(Path(ellipseIn: rect), with: .color(.white))
                 }
             }
         }
-        .foregroundStyle(Theme.onHero)
+        .foregroundStyle(.white)
     }
 }
 
 /// Hält auch lange Tagesnamen und Notizen vor dem Baumschmuck lesbar.
 struct SnowTextBackground: View {
     var body: some View {
-        Theme.hero.padding(-5).blur(radius: 5)
+        Theme.day.padding(-5).blur(radius: 5)
     }
 }

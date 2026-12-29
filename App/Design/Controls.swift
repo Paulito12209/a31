@@ -187,14 +187,27 @@ struct Pager<Item: Hashable, Page: View>: View {
     }
 }
 
-/// Zahnrad oben rechts, öffnet die Einstellungen.
+/// Zahnrad oben rechts, öffnet die Einstellungen. Beim Ziehen dreht und füllt es sich.
 struct SettingsButton: View {
-    @State private var open = false
+    @Environment(TabBarState.self) private var bar
+    var progress: PullProgress?
 
     var body: some View {
-        Button { open = true } label: { Image(systemName: "gearshape").font(.system(size: 22, weight: .medium)).frame(width: 44, height: 44) }
-            .accessibilityLabel("Einstellungen")
-            .sheet(isPresented: $open) { SettingsView() }
+        let done = progress?.value ?? 0
+        Button { bar.openSettings() } label: {
+            icon("gearshape", turned: done)
+                .overlay {
+                    icon("gearshape.fill", turned: done).foregroundStyle(Theme.highlight)
+                        .mask(alignment: .bottom) { Rectangle().scaleEffect(y: done, anchor: .bottom) }
+                }
+                .scaleEffect(1 + 0.25 * done)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Einstellungen")
+    }
+
+    private func icon(_ name: String, turned: Double) -> some View {
+        Image(systemName: name).font(.system(size: 22, weight: .medium)).frame(width: 28, height: 28).rotationEffect(.degrees(180 * turned))
     }
 }
 

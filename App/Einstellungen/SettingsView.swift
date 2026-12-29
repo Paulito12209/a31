@@ -2,9 +2,30 @@ import A31Core
 import SwiftUI
 import UserNotifications
 
+/// Die Einstellungen kommen von oben über die ganze Seite, anders als ein Blatt von unten.
+struct SettingsLayer: View {
+    @Environment(TabBarState.self) private var bar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack {
+                if bar.settingsOpen {
+                    SettingsView(close: bar.closeSettings)
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape, bar.closeSettings)
+                        // Ganz hinaus, samt der Fläche unter dem Home-Balken
+                        .transition(reduceMotion ? .opacity : .offset(y: -(g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom + 40)))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 struct SettingsView: View {
+    let close: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
 
@@ -15,6 +36,9 @@ struct SettingsView: View {
     @State private var denied = false
     @State private var askErase = false
     @State private var lockBusy = false
+    @State private var pull = PullProgress()
+    /// Platz, den die Leiste unten über dem sicheren Bereich braucht
+    @State private var barSpace: CGFloat = 0
 
     var body: some View {
         @Bindable var model = model
@@ -25,7 +49,13 @@ struct SettingsView: View {
                         TextField("Vor- und Nachname", text: $name)
                             .textContentType(.name).autocorrectionDisabled().submitLabel(.done)
                             .onSubmit(saveName)
-                    } header: { title("Name im Schichtplan") }
+                    } header: {
+                        VStack(alignment: .leading, spacing: 18) {
+                            Text("Einstellungen").font(.app(28, .bold, relativeTo: .title)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                            title("Name im Schichtplan")
+                        }
+                        .textCase(nil)
+                    }
 
                     reminders
 
@@ -70,7 +100,12 @@ struct SettingsView: View {
             .foregroundStyle(Theme.text)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .sheetTitle("Einstellungen", cancel: "Fertig") { dismiss() }
+            .contentMargins(.top, 12, for: .scrollContent)
+            .pullAction(.bottom, distance: 240, progress: pull, action: close)
+            .background(Theme.background.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: barSpace).allowsHitTesting(false) }
+            .overlay { CloseBar(progress: pull, space: $barSpace, close: close) }
+            .ownHeader()
         }
         .onAppear(perform: load)
         .onDisappear(perform: saveName)
@@ -85,7 +120,7 @@ struct SettingsView: View {
                 loaded = false
                 name = ""
                 model.eraseAll()
-                dismiss()
+                close()
             }
         } message: {
             Text("Schichten, Zeiten, Logbuch und Fotos auf diesem iPhone werden gelöscht. Das lässt sich nicht rückgängig machen.")
@@ -94,7 +129,7 @@ struct SettingsView: View {
 
     /// Abschnittstitel: deutlich größer als die Zeilen darunter.
     private func title(_ text: String) -> some View {
-        SectionHeader(title: text).textCase(nil).padding(.bottom, 4)
+        SectionHeader(title: text, color: Theme.highlight).textCase(nil).padding(.bottom, 4)
     }
 
     private var reminders: some View {
@@ -157,6 +192,46 @@ struct SettingsView: View {
             }
             lockBusy = false
         }
+    }
+}
+
+/// Leiste ganz unten, der Inhalt läuft verschwommen dahinter durch. Die ganze Fläche schließt.
+/// Beim Weiterziehen am Ende füllt sie sich.
+private struct CloseBar: View {
+    let progress: PullProgress
+    @Binding var space: CGFloat
+    let close: () -> Void
+    private let height: CGFloat = 60
+
+    var body: some View {
+        GeometryReader { g in
+            let safe = g.safeAreaInsets.bottom
+            let done = progress.value
+            Button(action: close) {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.up").font(.system(size: 15, weight: .bold)).accessibilityHidden(true)
+                    Text(done > 0.05 ? "Weiter ziehen" : "Schließen").font(.app(17, .semibold))
+                }
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity).frame(height: height)
+                .background {
+                    ZStack {
+                        Rectangle().fill(.ultraThinMaterial)
+                        Theme.background.opacity(0.6)
+                        Theme.tint.scaleEffect(x: done, anchor: .leading)
+                    }
+                }
+                .overlay(alignment: .top) { Theme.border.frame(height: 1) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Einstellungen schließen")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .onChange(of: height - safe, initial: true) { _, new in space = max(0, new) }
+        }
+        .ignoresSafeArea(.keyboard)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 

@@ -19,13 +19,20 @@ enum Theme {
     static let hero = color(0x121B5C, 0x18205A)
     static let heroTile = color(0x232C6E, 0x242C6C)
     static let onHero = Color.white
-    /// Runder Knopf in der großen Karte: im Dunkeln wie der Hintergrund der Seite
+    /// Runder Knopf im oberen Bereich der Startseite: im Dunkeln wie der Hintergrund der Seite
     static let heroStat = color(0xFFFFFF, 0x060A22)
-    /// Kästchen in der Tageskarte: hell wie die hellblauen Kacheln, im Dunkeln wie der Hintergrund der Seite
-    static let dayBox = color(0xBEE6F7, 0x060A22)
-    static let onDayBox = color(0x121B5C, 0xFFFFFF)
+    // Oberer Bereich der Startseite: hell hellblau, im Dunkeln dunkelblau
+    static let day = color(0xBEE6F7, 0x18205A)
+    static let onDay = color(0x121B5C, 0xFFFFFF)
+    /// Kästchen darin, immer gegenläufig zum Grund
+    static let dayBox = color(0x121B5C, 0xBEE6F7)
+    static let onDayBox = color(0xFFFFFF, 0x121B5C)
+    /// Symbol neben dem Bären und die Sonne: Gelb ist auf Hellblau kaum zu sehen
+    static let dayMotif = color(0x121B5C, 0xFFE9A8)
+    static let sunny = color(0xE08A00, 0xFFE9A8)
     // Angeschnittene Kreise auf den Karten
     static let decoOnHero = alpha(0xFFFFFF, 0.35, 0xFFFFFF, 0.10)
+    static let decoOnDay = alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10)
     static let decoOnTint = alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10)
     static let decoOnSky = alpha(0xFFFFFF, 0.45, 0xFFFFFF, 0.30)
     // Schwebende Navigation
@@ -39,6 +46,8 @@ enum Theme {
     static let muted = color(0x545C8A, 0xAEB6DC)
     // Bedienung
     static let accent = color(0x121B5C, 0x8AD6F5)
+    /// Helleres Blau für Abschnittstitel unter einem großen Titel und für das volle Zahnrad
+    static let highlight = color(0x2A86C4, 0x8AD6F5)
     static let primary = color(0x121B5C, 0xEEF6FB)
     static let onPrimary = color(0xFFFFFF, 0x121B5C)
     static let danger = color(0xB3261E, 0xFFB4AB)
@@ -241,10 +250,11 @@ extension View {
 
 struct SectionHeader: View {
     let title: String
+    var color = Theme.text
     var body: some View {
         Text(title)
             .font(.app(20, .bold, relativeTo: .title3))
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
