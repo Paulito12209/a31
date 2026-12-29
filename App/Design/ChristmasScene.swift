@@ -5,7 +5,7 @@ struct ChristmasTree: View {
 
     var body: some View {
         Image(.christmasTree).resizable().scaledToFit()
-            .frame(width: compact ? 76 : 104, height: compact ? 57 : 78)
+            .frame(width: compact ? 104 : 140, height: compact ? 78 : 105)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

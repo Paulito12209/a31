@@ -112,11 +112,11 @@ struct HomeView: View {
             }
             .foregroundStyle(Theme.onDay)
             .padding(.horizontal, Theme.screenPadding)
-            DayPager(day: $day, edit: { sheet = .shift($0) })
+            DayPager(day: $day, edit: { sheet = .shift($0) }).padding(.top, 16)
         }
         .padding(.bottom, 22)
         .background {
-            if snow { Snowfall(clear: 120).padding(.top, -70).transition(.opacity) }
+            if snow { Snowfall(clear: 136).padding(.top, -70).transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.25), value: snow)
         .deco(200, Theme.decoOnDay, x: 52, y: -110)
@@ -129,11 +129,20 @@ struct HomeView: View {
     private var page: some View {
         let monday = Dates.monday(of: focus)
         return VStack(spacing: 0) {
-            Text(Dates.weekRelativeLabel(Dates.daysBetween(Dates.monday(of: model.today), monday) / 7, week: Dates.isoWeek(monday)))
-                .font(.app(13, .medium, relativeTo: .footnote)).foregroundStyle(Theme.muted)
-                .contentTransition(.opacity)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Theme.screenPadding)
+            HStack(spacing: 8) {
+                Text(Dates.weekRelativeLabel(Dates.daysBetween(Dates.monday(of: model.today), monday) / 7))
+                    .font(.app(13, .medium, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                Text("KW \(Dates.isoWeek(monday))")
+                    .font(.app(13, .semibold, relativeTo: .footnote)).foregroundStyle(Theme.navy)
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(Theme.sky, in: Capsule())
+                    .accessibilityLabel("Kalenderwoche \(Dates.isoWeek(monday))")
+            }
+            .lineLimit(1)
+            .contentTransition(.opacity)
+            .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Theme.screenPadding)
             WeekStrip(day: $day).padding(.top, 10)
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
         }
@@ -390,12 +399,13 @@ struct DayPager: View {
 
     var body: some View {
         Pager(items: days, current: $day) { DayView(day: $0, edit: edit) }
-        .frame(height: height)
+        .frame(height: text + 64)
         .sensoryFeedback(.selection, trigger: day)
     }
 
-    /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Wächst mit der Schriftgröße.
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 200
+    /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Der Platz für die Schrift wächst mit ihr,
+    /// die 64 Punkte für Bär und Baum bleiben.
+    @ScaledMetric(relativeTo: .body) private var text: CGFloat = 200
 }
 
 /// Jeder Tag hat denselben Aufbau, damit beim Wechseln nichts springt:
@@ -419,16 +429,17 @@ private struct DayView: View {
                 .accessibilityAddTraits(.isHeader)
             caption(own, next: shown, snow: snow)
             if let shown {
+                Spacer(minLength: 0) // Uhrzeit steht dicht über den Kästchen, neben dem Bären
                 // Uhrzeit abgesetzt von Tag und Herkunft; am freien Tag zurückgenommen, sie gilt ja nicht heute
                 if let motif {
                     time(shown, compact: true)
                         .opacity(own == nil ? 0.7 : 1)
-                        .padding(.trailing, motif == .dayOff ? 122 : 116)
+                        .padding(.trailing, motif == .dayOff ? 126 : 120)
                         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                 } else {
-                    time(shown).padding(.top, 2)
+                    time(shown)
                 }
-                Spacer(minLength: 0)
+                Color.clear.frame(height: 14)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
                     conflict(shown, own: mine)
                 } else {

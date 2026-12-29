@@ -6,6 +6,7 @@ struct ShiftBear: View {
     let motif: Shift.Motif
     let season: BearSeason
     let color: BearColor
+    private let scale: CGFloat = 1.35
 
     var body: some View {
         Group {
@@ -14,21 +15,21 @@ struct ShiftBear: View {
             } else {
                 Image(.workingBear).resizable().scaledToFit().fur(color)
                     .overlay(alignment: .topTrailing) {
-                        SeasonalDetail(season: season).frame(width: 20, height: 19)
-                            .padding(.trailing, 6)
+                        SeasonalDetail(season: season).frame(width: 20 * scale, height: 19 * scale)
+                            .padding(.trailing, 6 * scale)
                     }
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: symbol)
-                            .font(.system(size: 21, weight: .semibold))
+                            .font(.system(size: 21 * scale, weight: .semibold))
                             .foregroundStyle(Theme.dayMotif)
-                            .frame(width: 30, height: 28)
-                            .padding(.bottom, 11)
+                            .frame(width: 30 * scale, height: 28 * scale)
+                            .padding(.bottom, 11 * scale)
                     }
             }
         }
         // Die Liegefläche im Schlafmotiv liegt bei y = 156 von 180.
-        .frame(width: motif == .dayOff ? 94 : 86, height: motif == .dayOff ? 53 : 56)
-        .offset(y: motif == .dayOff ? -46 : -45)
+        .frame(width: (motif == .dayOff ? 94 : 86) * scale, height: (motif == .dayOff ? 53 : 56) * scale)
+        .offset(y: (motif == .dayOff ? -46 : -45) * scale)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

@@ -31,9 +31,9 @@ final class DatesTests: XCTestCase {
         XCTAssertEqual(Dates.isoWeek("2027-01-04"), 1)
         XCTAssertEqual(Dates.weekLabel("2026-11-23"), "KW 48 · 23.–28.11.")
         XCTAssertEqual(Dates.weekLabel("2026-11-30"), "KW 49 · 30.11.–05.12.")
-        XCTAssertEqual(Dates.weekRelativeLabel(0, week: 47), "Diese Woche · KW 47")
-        XCTAssertEqual(Dates.weekRelativeLabel(4, week: 51), "In 4 Wochen · KW 51")
-        XCTAssertEqual(Dates.weekRelativeLabel(-3, week: 44), "Vor 3 Wochen · KW 44")
+        XCTAssertEqual(Dates.weekRelativeLabel(0), "Diese Woche")
+        XCTAssertEqual(Dates.weekRelativeLabel(4), "In 4 Wochen")
+        XCTAssertEqual(Dates.weekRelativeLabel(-3), "Vor 3 Wochen")
     }
 
     func testTexts() {

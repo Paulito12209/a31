@@ -201,7 +201,7 @@ private struct CloseBar: View {
     let progress: PullProgress
     @Binding var space: CGFloat
     let close: () -> Void
-    private let height: CGFloat = 60
+    private let height: CGFloat = 76
 
     var body: some View {
         GeometryReader { g in

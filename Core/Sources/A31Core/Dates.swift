@@ -208,18 +208,16 @@ public enum Dates {
         return "KW \(isoWeek(mondayKey)) · \(range)"
     }
 
-    /// „Diese Woche · KW 47“, „In 4 Wochen · KW 51“ …
-    public static func weekRelativeLabel(_ n: Int, week kw: Int) -> String {
-        let name: String
+    /// „Diese Woche“, „In 4 Wochen“ …
+    public static func weekRelativeLabel(_ n: Int) -> String {
         switch n {
-        case 0: name = "Diese Woche"
-        case 1: name = "Nächste Woche"
-        case 2: name = "Übernächste Woche"
-        case -1: name = "Letzte Woche"
-        case -2: name = "Vorletzte Woche"
-        default: name = n > 0 ? "In \(n) Wochen" : "Vor \(-n) Wochen"
+        case 0: "Diese Woche"
+        case 1: "Nächste Woche"
+        case 2: "Übernächste Woche"
+        case -1: "Letzte Woche"
+        case -2: "Vorletzte Woche"
+        default: n > 0 ? "In \(n) Wochen" : "Vor \(-n) Wochen"
         }
-        return "\(name) · KW \(kw)"
     }
 
     public static func greeting(_ now: Date) -> String {
