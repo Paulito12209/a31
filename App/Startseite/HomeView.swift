@@ -429,17 +429,10 @@ private struct DayView: View {
                 .accessibilityAddTraits(.isHeader)
             caption(own, next: shown, snow: snow)
             if let shown {
-                Spacer(minLength: 0) // Uhrzeit steht dicht über den Kästchen, neben dem Bären
-                // Uhrzeit abgesetzt von Tag und Herkunft; am freien Tag zurückgenommen, sie gilt ja nicht heute
-                if let motif {
-                    time(shown, compact: true)
-                        .opacity(own == nil ? 0.7 : 1)
-                        .padding(.trailing, motif == .dayOff ? 126 : 120)
-                        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                } else {
-                    time(shown)
-                }
-                Color.clear.frame(height: 14)
+                Spacer(minLength: 0)
+                // Groß und mittig: vor dem Baum, der Bär darf sie unten etwas verdecken. Am freien Tag zurückgenommen, sie gilt ja nicht heute
+                time(shown, muted: own == nil)
+                Color.clear.frame(height: 32)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
                     conflict(shown, own: mine)
                 } else {
@@ -470,7 +463,7 @@ private struct DayView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58) }
+            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 34 : 22) }
         }
         .padding(.horizontal, Theme.screenPadding)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -512,11 +505,16 @@ private struct DayView: View {
         }
     }
 
-    private func time(_ s: Shift, compact: Bool = false) -> some View {
+    private func time(_ s: Shift, muted: Bool) -> some View {
         Text(Dates.timeRange(s.start, s.end))
-            .font(.app(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(compact ? 0.35 : 0.6)
-            .strikethrough(s.isCancelled).opacity(s.isCancelled ? 0.6 : 1)
+            .font(.app(64, .bold, relativeTo: .largeTitle)).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.3) // füllt die Breite, auch auf dem iPhone SE
+            .strikethrough(s.isCancelled)
+            .foregroundStyle(muted || s.isCancelled ? Theme.onDay.mix(with: Theme.day, by: 0.3) : Theme.onDay)
+            // Schein in der Farbe des Grundes, damit sie sich vom Baum abhebt
+            .shadow(color: Theme.day, radius: 2)
+            .shadow(color: Theme.day, radius: 7)
+            .frame(maxWidth: .infinity)
             .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
     }
 
