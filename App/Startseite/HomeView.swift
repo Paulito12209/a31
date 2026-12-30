@@ -16,6 +16,7 @@ struct HomeView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
+    @Environment(\.scenePhase) private var phase
     /// Tag, der gerade zu sehen ist; steuert Wochenleiste und Karte gemeinsam
     @State private var day: DayKey? = Dates.dayKey(Date())
     @State private var sheet: Sheet?
@@ -25,6 +26,7 @@ struct HomeView: View {
     @State private var rewind = 0
     @State private var topHeight: CGFloat = 0
     @State private var strip = Strip.clear
+    @State private var night = Daylight.isNight(Date())
 
     /// Fläche hinter Uhrzeit und Akku, je nachdem, was gerade darunter liegt
     private enum Strip { case clear, day, page }
@@ -53,6 +55,12 @@ struct HomeView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 Color.clear.frame(height: 0)
                     .background((strip == .page ? Theme.background : Theme.day).opacity(strip == .clear ? 0 : 0.92), ignoresSafeAreaEdges: .top)
+            }
+        }
+        .task(id: phase) {
+            while phase == .active, !Task.isCancelled {
+                night = Daylight.isNight(Date())
+                try? await Task.sleep(for: .seconds(60))
             }
         }
         .onAdd(.home) { sheet = .shift(focus) }
@@ -116,7 +124,7 @@ struct HomeView: View {
                 // Immer eine Zeile, lange Namen enden mit „…“
                 Text(greeting).font(.app(24, .bold, relativeTo: .title)).lineLimit(1).truncationMode(.tail).accessibilityLabel(greeting).accessibilityValue(look.weather.map { "Wetter: \($0.label)" } ?? "").accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                SettingsButton(progress: pull, onDisc: look.weather?.look.showsSky == true)
+                SettingsButton(progress: pull, onDisc: SkyDisc.isLit(model.weather))
             }
             .foregroundStyle(Theme.onDay)
             .padding(.horizontal, Theme.screenPadding)
@@ -144,10 +152,12 @@ struct HomeView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            SkyDisc(weather: look.weather, running: moving).offset(x: 52, y: -110)
+            SkyDisc(weather: model.weather, night: night, running: moving) // an allen Tagen gleich, er zeigt das Jetzt
+                .offset(x: 52, y: -110)
         }
         .animation(.easeOut(duration: 0.25), value: snow)
         .animation(.easeOut(duration: 0.4), value: look.weather)
+        .animation(.easeOut(duration: 0.4), value: night)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
     }
 

@@ -118,7 +118,7 @@ private struct WeatherPreview: View {
             if let bear = model.mascot { ShiftBear(motif: .morning, season: BearSeason.on(model.today), color: bear) }
         }
         .background { WeatherScene(look: weather.look, night: weather.night, clear: 60).id(weather.label).transition(.opacity) }
-        .background(alignment: .topTrailing) { SkyDisc(weather: weather).offset(x: 64, y: -98) }
+        .background(alignment: .topTrailing) { SkyDisc(weather: weather, night: weather.night).offset(x: 64, y: -98) }
         .background(Theme.day)
         .clipShape(.rect(cornerRadius: Theme.tileRadius, style: .continuous))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

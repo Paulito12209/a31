@@ -106,7 +106,7 @@ struct WeatherScene: View {
         }
         context.opacity = strength
         var bolt = context.resolve(Image(systemName: "bolt.fill"))
-        bolt.shading = .color(Theme.sun)
+        bolt.shading = .color(Theme.sunny)
         let side = [0.56, 0.7, 0.44][Int(time / 11) % 3]
         context.draw(bolt, in: CGRect(x: size.width * side, y: clear * 0.86, width: 26, height: 38))
     }
@@ -126,19 +126,25 @@ struct WeatherScene: View {
     }
 }
 
-/// Der angeschnittene Kreis hinter dem Zahnrad: Schmuck, Sonne oder Mond.
+/// Der angeschnittene Kreis hinter dem Zahnrad: tags die Sonne, nachts der Mond.
+/// Bei klarem Himmel leuchtet er zusätzlich, hinter Wolken und Regen bleibt er blass.
 struct SkyDisc: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    /// `nil`: der ruhige Kreis ohne Wetter
+    /// Echtes Wetter, `nil`: nicht eingeschaltet oder nicht geladen
     let weather: HomeWeather?
+    /// Gilt nur ohne echtes Wetter
+    let night: Bool
     var running = true
     static let size: CGFloat = 200
 
+    /// Sonne oder Mond sind zu sehen, das Zahnrad steht also auf hellem Grund
+    static func isLit(_ weather: HomeWeather?) -> Bool { weather?.look.showsSky ?? true }
+
     var body: some View {
         ZStack {
-            if let weather, weather.look.showsSky {
-                if weather.night { moon } else { sun }
+            if Self.isLit(weather) {
+                if weather?.night ?? night { moon } else { sun }
             } else {
                 Circle().fill(Theme.decoOnDay)
             }
@@ -149,11 +155,13 @@ struct SkyDisc: View {
     }
 
     private var sun: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion || !running || scenePhase != .active)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: weather == nil || reduceMotion || !running || scenePhase != .active)) { timeline in
             let breath = reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 0.9)
             ZStack {
-                Circle().fill(Theme.sun.opacity(0.14)).scaleEffect(1.55 + 0.06 * breath)
-                Circle().fill(Theme.sun.opacity(0.24)).scaleEffect(1.27 + 0.035 * breath)
+                if weather != nil {
+                    Circle().fill(Theme.sun.opacity(0.22)).scaleEffect(1.55 + 0.06 * breath)
+                    Circle().fill(Theme.sun.opacity(0.32)).scaleEffect(1.27 + 0.035 * breath)
+                }
                 Circle().fill(Theme.sun)
             }
         }
@@ -161,7 +169,7 @@ struct SkyDisc: View {
 
     private var moon: some View {
         ZStack {
-            Circle().fill(Theme.moon.opacity(0.18)).scaleEffect(1.25)
+            if weather != nil { Circle().fill(Theme.moon.opacity(0.18)).scaleEffect(1.25) }
             Circle().fill(Theme.moon)
             // Krater unten links, dort ist er zu sehen
             crater(30, -58, 34)

@@ -32,7 +32,7 @@ enum Theme {
     static var dayMotif: Color { color(0x121B5C, 0xFFE9A8) }
     static var sunny: Color { color(0xE08A00, 0xFFE9A8) }
     // Wetter auf der Startseite
-    static var sun: Color { color(0xFFC933, 0xFFCF4D) }
+    static var sun: Color { color(0xF9DC8C, 0xEBCF86) }
     static var moon: Color { color(0xFFFFFF, 0xE6E9F2) }
     static var crater: Color { alpha(0x6B7285, 0.20, 0x6B7285, 0.28) }
     static var cloud: Color { alpha(0xFFFFFF, 0.80, 0xFFFFFF, 0.15) }
