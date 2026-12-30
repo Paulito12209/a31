@@ -7,7 +7,6 @@
       <stop stop-color="#FFF8BA"/><stop offset="1" stop-color="#FFB755"/>
     </linearGradient>
   </defs>
-  <ellipse cx="96" cy="133" rx="92" ry="7" fill="#060A22" opacity=".34"/>
   <rect x="86" y="111" width="20" height="23" rx="4" fill="#BD7160"/>
   <!-- Zweige, von unten nach oben -->
   <path d="M96 43Q72 82 32 112Q23 120 40 122Q101 131 154 121Q166 119 159 112Q120 82 96 43" fill="url(#fir)"/>

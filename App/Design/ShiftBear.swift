@@ -6,7 +6,9 @@ struct ShiftBear: View {
     let motif: Shift.Motif
     let season: BearSeason
     let color: BearColor
-    private let scale: CGFloat = 1.75
+    private static let scale: CGFloat = 1.75
+    private var scale: CGFloat { Self.scale }
+    static func width(_ motif: Shift.Motif?) -> CGFloat { (motif == .dayOff ? 94 : 86) * scale }
 
     var body: some View {
         Group {
@@ -28,7 +30,7 @@ struct ShiftBear: View {
             }
         }
         // Die Liegefläche im Schlafmotiv liegt bei y = 156 von 180.
-        .frame(width: (motif == .dayOff ? 94 : 86) * scale, height: (motif == .dayOff ? 53 : 56) * scale)
+        .frame(width: Self.width(motif), height: (motif == .dayOff ? 53 : 56) * scale)
         .overhanging(motif == .dayOff ? 24 / 180 : 11 / 56)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -48,30 +50,18 @@ struct DayOffBear: View {
     let season: BearSeason
     let color: BearColor
     var expanded = false
-    /// Jahr des Tages, für die Jahreszahl an Neujahr
-    var year = 0
+
+    private static let festiveWidth: CGFloat = 230
+    /// So weit ragt der große Bär an Festtagen über die Kante, an der er liegt
+    static let festiveHeight: CGFloat = festiveWidth * (180 - 15) / 320
 
     var body: some View {
         Group {
             if !expanded {
                 sleepingBear
-            } else if season.isFestive {
-                Color.clear.aspectRatio(2.5, contentMode: .fit)
-                    .overlay {
-                        GeometryReader { geo in
-                            let width = geo.size.width
-                            FestiveScene(season: season, year: year)
-                                // „Happy New Year“ etwas schmaler, sonst liegt die Decke auf der Schrift
-                                .frame(width: width * (season == .newYear ? 0.42 : 0.48))
-                                .offset(x: width * (season == .newYear ? 0.615 : 0.56), y: width * (season == .newYear ? 0.075 : 0.03))
-                            sleepingBear
-                                .frame(width: width * 0.66)
-                                .offset(y: width * 0.06)
-                        }
-                    }
-                    .overhanging(0.045)
-            } else if season == .winter {
-                sleepingBear.frame(maxWidth: 300)
+            } else if season.isWinter {
+                // An Festtagen kleiner, darüber steht der Festschmuck
+                sleepingBear.frame(maxWidth: season.isFestive ? Self.festiveWidth : 300)
                     .overhanging(15 / 180)
             } else {
                 Image(.deckChair).resizable().scaledToFit()

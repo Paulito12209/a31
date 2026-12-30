@@ -125,7 +125,12 @@ struct HomeView: View {
         }
         .padding(.bottom, -DayPager.overhang)
         .background {
-            if snow { Snowfall(clear: 85, confetti: look.season.isTurnOfYear).padding(.top, -70).transition(.opacity) }
+            if snow {
+                Group {
+                    if look.season == .newYearsEve { Fireworks() } else { Snowfall(clear: 85, confetti: look.season == .newYear) }
+                }
+                .padding(.top, -70).transition(.opacity)
+            }
         }
         .animation(.easeOut(duration: 0.25), value: snow)
         .deco(200, Theme.decoOnDay, x: 52, y: -110)
@@ -471,6 +476,7 @@ private struct DayView: View {
                 if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.bottom, -12) }
                 // Mittig zwischen Tag und Bär: der leere Rand der Ziffern zählt nicht mit
                 time(shown, muted: own == nil)
+                    .anchorPreference(key: TimeBounds.self, value: .bounds) { $0 }
                     .padding(.top, look.upcoming == nil ? -18 : 0)
                     .padding(.bottom, -11)
                 Spacer(minLength: 0)
@@ -480,7 +486,7 @@ private struct DayView: View {
                     Color.clear.frame(height: 80) // Platz für Bär und Festschmuck
                 }
             } else {
-                if let upcoming = look.upcoming { small(upcoming, snow: snow) }
+                if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.top, 14) }
                 Spacer(minLength: 0)
             }
         }
@@ -488,22 +494,23 @@ private struct DayView: View {
         .foregroundStyle(Theme.onDay)
         .padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(alignment: .topTrailing) { if shown == nil { DayOffCloud() } }
+        .overlay(alignment: .topTrailing) { if shown == nil && !(look.festive && look.upcoming != nil) { DayOffCloud() } }
         // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
         .overlay(alignment: .bottom) {
             if shown == nil {
-                DayOffBear(season: season, color: model.bearColor, expanded: true, year: year)
+                DayOffBear(season: season, color: model.bearColor, expanded: true)
             } else if let motif {
-                // Allein in der Mitte, mit Festschmuck links und rechts
-                HStack(alignment: .bottom, spacing: 0) {
-                    ShiftBear(motif: motif, season: season, color: model.bearColor)
-                        .offset(x: look.festive || motif == .dayOff ? 0 : -8) // das Bild hat links etwas leeren Rand
-                    if look.festive {
-                        Spacer(minLength: 4)
-                        // Links neben dem Stift. Wird es eng, wird das Bild kleiner statt den Bären zu berühren
-                        FestiveScene(season: season, year: year).frame(maxWidth: 140).layoutPriority(1)
-                            .padding(.trailing, own == nil ? 0 : 46)
-                    }
+                // Allein in der Mitte, neben dem Festschmuck links
+                ShiftBear(motif: motif, season: season, color: model.bearColor)
+                    .offset(x: look.festive || motif == .dayOff ? 0 : -8) // das Bild hat links etwas leeren Rand
+                    .frame(maxWidth: .infinity, alignment: look.festive ? .leading : .center)
+            }
+        }
+        .overlayPreferenceValue(TimeBounds.self) { time in
+            if look.festive {
+                GeometryReader { g in
+                    let place = festivePlace(in: g.size, time: time.map { g[$0] }, look: look)
+                    FestiveScene(season: season, year: year).frame(width: place.width).position(place.center)
                 }
             }
         }
@@ -514,6 +521,18 @@ private struct DayView: View {
         .padding(.bottom, DayPager.overhang)
         .padding(.horizontal, Theme.screenPadding)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// Mit Uhrzeit: mittig zwischen ihr und der Kante, rechts vom Bären und links vom Stift.
+    /// Ohne Uhrzeit: mittig über dem Bären, neben der kleinen Zeile weiter rechts.
+    private func festivePlace(in size: CGSize, time: CGRect?, look: DayLook) -> (center: CGPoint, width: CGFloat) {
+        guard let time else {
+            let width: CGFloat = 128
+            return (CGPoint(x: look.upcoming == nil ? size.width / 2 : size.width - width / 2, y: (size.height - DayOffBear.festiveHeight) / 2), width)
+        }
+        let left = ShiftBear.width(look.motif), right = size.width - (look.own == nil ? 0 : 46)
+        let digits = time.maxY - 15 // unter den Ziffern ist die Zeile leer
+        return (CGPoint(x: (left + right) / 2, y: (digits + size.height) / 2), min(116, right - left - 8))
     }
 
     // MARK: Zeilen
@@ -564,6 +583,12 @@ private struct DayView: View {
             .buttonStyle(PressableCard())
         }
     }
+}
+
+/// Wo die große Uhrzeit steht, damit sich der Festschmuck danach richten kann.
+private struct TimeBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 /// Zeit bis Beginn oder Ende und die Erinnerung, als Pillen in einer Zeile.
