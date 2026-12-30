@@ -101,14 +101,14 @@ struct GuideCards: View {
         switch topic {
         case .navigation: [
             Step(icon: "hand.tap", name: "Leiste unten", text: "Wechselt die Seite. Noch einmal antippen: zurück nach oben."),
-            Step(icon: "plus", name: "Plus", text: "Legt an, was zur Seite passt: Schicht, Plan, Zeiten oder Eintrag im Logbuch."),
+            Step(icon: "plus", name: "Plus", text: "Legt an, was zur Seite passt: Schicht, Plan oder Eintrag. Bei „Zeiterfassung“ ist es der Startknopf."),
             Step(icon: "square.grid.2x2", name: "Mehr", text: "Hier liegt alles, was nicht in der Leiste steht."),
             Step(icon: "pin", name: "Anpinnen", text: "Unter „Mehr“ die Stecknadel antippen: Die Seite kommt in die Leiste. Lange drücken: Reihenfolge ändern."),
         ]
         case .settings: [
             Step(icon: "gearshape", name: "Öffnen", text: "Zahnrad oben rechts antippen. Oder ganz oben kräftig nach unten ziehen, bis es klickt."),
             Step(icon: "bell", name: "Erinnerung", text: "Wie lange vor der Schicht, auf Wunsch auch bei „Nicht stören“."),
-            Step(icon: "paintpalette", name: "Aussehen", text: "Hell oder dunkel, Farbthema und Maskottchen."),
+            Step(icon: "paintpalette", name: "Aussehen", text: "Hell oder dunkel, Farbthema, Maskottchen und Namen in der Leiste."),
             Step(icon: "iphone.and.arrow.forward", name: "Neues iPhone", text: "„Auf neues iPhone umziehen“: Datei an dich senden, dort öffnen und mit A31 teilen."),
         ]
         case .home: [
@@ -118,15 +118,15 @@ struct GuideCards: View {
             Step(icon: "arrow.uturn.backward", name: "Zurück zu heute", text: "Unten auf „Zurück zu heute“ tippen, wenn du weitergeblättert hast."),
         ]
         case .plans: [
-            Step(icon: "camera.viewfinder", name: "Plan scannen", text: "Aushang fotografieren oder Foto wählen. Die App findet deine Zeile, du prüfst und übernimmst."),
+            Step(icon: "camera.viewfinder", name: "Plan scannen", text: "Fotografieren, Foto oder Datei wählen. Die App findet deine Zeile, du prüfst und übernimmst."),
             Step(icon: "person.text.rectangle", name: "Falscher Name?", text: "In den Einstellungen so schreiben wie im Plan. Oder nach dem Scannen deine Zeile antippen."),
             Step(icon: "eye.slash", name: "Namen verdeckt", text: "Auf aufgehobenen Plänen siehst du nur deinen Namen. Das Auge blendet die anderen ein."),
             Step(icon: "square.and.arrow.up", name: "Bild aus WhatsApp", text: "Bild teilen, A31 wählen, dann scannen oder ins Logbuch legen."),
         ]
         case .times: [
-            Step(icon: "play.fill", name: "Starten", text: "Auf der Startseite oder unter „Zeiterfassung“. Die App fragt immer erst nach."),
+            Step(icon: "play.fill", name: "Starten", text: "Auf der Startseite, oder bei „Zeiterfassung“ unten rechts. Die App fragt immer erst nach."),
             Step(icon: "pause.fill", name: "Pause und Feierabend", text: "Pausieren, fortsetzen und beenden mit den runden Knöpfen."),
-            Step(icon: "clock.arrow.circlepath", name: "Vergessen?", text: "Unter „Zeiterfassung“ mit dem Plus nachtragen. Zum Ändern einen Eintrag antippen."),
+            Step(icon: "clock.arrow.circlepath", name: "Vergessen?", text: "Bei „Zeiterfassung“ auf „Zeiten nachtragen“. Zum Ändern einen Eintrag antippen."),
             Step(icon: "lock.iphone", name: "Immer im Blick", text: "Die laufende Zeit steht auch auf dem Sperrbildschirm."),
         ]
         case .log: [
@@ -183,9 +183,13 @@ private struct GuideArt: View {
             HStack(spacing: 8) {
                 HStack(spacing: 2) {
                     ForEach([AppTab.home, .plans, .log, .more], id: \.self) { tab in
-                        icon(tab, size: 21).foregroundStyle(tab == .home ? Theme.navy : .white)
-                            .frame(width: 48, height: 46)
-                            .background(tab == .home ? .white : .clear, in: Capsule())
+                        VStack(spacing: 2) {
+                            icon(tab, size: model.showsTabNames ? 17 : 21)
+                            if model.showsTabNames { Text(tab.shortTitle).font(.app(10, .semibold)).lineLimit(1).fixedSize() }
+                        }
+                        .foregroundStyle(tab == .home ? Theme.navy : .white)
+                        .frame(width: 50, height: 46)
+                        .background(tab == .home ? Theme.navActive : .clear, in: Capsule())
                     }
                 }
                 .padding(5)

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <ellipse cx="176" cy="169" rx="137" ry="8" fill="#120C04" opacity=".42"/>
+  <path fill="#FCE99A" d="M168 24q1 12 11 13-10 1-11 13-1-12-11-13 10-1 11-13M195 17q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"/>
+  <!-- Liegestuhl -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M59 166l33-56m102 56 70-35" stroke="#A48C13" stroke-width="10"/>
+    <path d="M84 166l65-32m118 32-64-32M84 95l-26 71" stroke="#FCE99A" stroke-width="10"/>
+    <path d="M20 46l75 85h201" stroke="#F09A63" stroke-width="23"/>
+    <path d="M11 52l76 87h211" stroke="#FFE9A8" stroke-width="8"/>
+    <path d="M24 50l12-10m4 28 12-10m4 28 12-10m4 28 12-10m4 28 12-10m13 19v-10m27 10v-10m27 10v-10m27 10v-10m27 10v-10m27 10v-10m27 10v-10" stroke="#FFF6DC" stroke-width="12"/>
+  </g>
+</svg>

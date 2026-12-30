@@ -167,6 +167,8 @@ final class StoreTests: XCTestCase {
         try a.setShowsMascot(false)
         XCTAssertFalse(try a.showsPlanNames())
         try a.setShowsPlanNames(true)
+        XCTAssertTrue(try a.showsTabNames())
+        try a.setShowsTabNames(false)
         try Backup.write(a, images: images("a"), to: file)
         let info = try Backup.inspect(file)
         XCTAssertEqual(info.name, "Max Mustermann")
@@ -184,6 +186,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try b.theme(), .green)
         XCTAssertFalse(try b.showsMascot())
         XCTAssertTrue(try b.showsPlanNames())
+        XCTAssertFalse(try b.showsTabNames())
         XCTAssertEqual(try b.reminderSetting(), ReminderSetting(leadMinutes: 60, asAlarm: true, appLock: false)) // Sperre stellt jedes iPhone selbst ein
         XCTAssertEqual(try Data(contentsOf: images("b").appendingPathComponent("1-a.jpg")), Data([1, 2, 3, 0, 255]))
         // noch einmal: nichts doppelt

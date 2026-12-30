@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <defs>
+    <linearGradient id="quilt" x1="0.4" y1="0" x2="0.55" y2="1">
+      <stop stop-color="#FF8D79"/><stop offset="0.5" stop-color="#EF5362"/><stop offset="1" stop-color="#B93061"/>
+    </linearGradient>
+    <linearGradient id="pillow" x1="0" y1="0" x2="0.1" y2="1">
+      <stop stop-color="#FFFCF0"/><stop offset="1" stop-color="#D5BAF6"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="157" cy="166" rx="148" ry="11" fill="#11071D" opacity=".48"/>
+  <!-- Weiches Kissen -->
+  <path d="M17 128Q0 90 31 101Q87 87 141 111L227 138L180 166H43Q6 175 11 158Q14 149 17 128Z" fill="url(#pillow)"/>
+  <path d="M17 114Q23 120 29 123M20 156Q35 143 50 146" stroke="#C2A3E7" stroke-linecap="round" stroke-width="4" fill="none"/>
+  <path d="M26 137Q57 170 130 153L145 124Z" fill="#9B75C5" opacity=".45"/>
+  <!-- Steppdecke -->
+  <path d="M121 105C149 61 199 46 238 58Q275 65 286 100Q291 115 305 135Q321 158 295 165Q252 173 190 166L113 165Q145 141 121 105Z" fill="url(#quilt)"/>
+  <path d="M230 57Q265 70 274 115Q276 128 290 145Q299 155 288 166Q320 165 309 140Q293 116 287 98Q274 62 230 57" fill="#C9315D" opacity=".5"/>
+  <path d="M193 65Q216 57 238 64M280 122Q288 140 298 146" fill="none" stroke="#FFAD8C" stroke-width="4" stroke-linecap="round"/>
+  <!-- Gestrickte Bordüre -->
+  <path d="M175 86Q231 73 283 93L293 119Q249 105 170 120Z" fill="#C63158"/>
+  <g fill="none" stroke="#FFEDCA" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M173 84Q230 70 279 89M166 122Q239 105 293 122"/>
+    <path d="M188 100l9-10 11 8-9 10ZM221 95l10-9 10 9-10 10ZM254 97l8-8 12 11-9 7Z"/>
+  </g>
+  <g fill="#FFCF87">
+    <circle cx="181" cy="102" r="3"/><circle cx="214" cy="96" r="3"/><circle cx="248" cy="96" r="3"/><circle cx="281" cy="104" r="3"/>
+  </g>
+  <g stroke="#FFE4BE" fill="none" stroke-linecap="round">
+    <path d="M201 126v22M191 132l20 11M191 143l20-11M262 126v22M252 132l20 11M252 143l20-11" stroke-width="4"/>
+    <path d="M163 155Q212 149 275 155" stroke-width="3" stroke-dasharray="4 7"/>
+    <path d="M224 136l6 6 6-6m-12-7 6 6 6-6" stroke-width="3"/>
+  </g>
+  <!-- Flauschiger Umschlag -->
+  <path d="M136 92C158 97 155 141 119 165Q135 171 162 166Q176 162 173 150Q183 142 179 133Q188 125 181 115Q185 104 177 97L158 79Z" fill="#8C294E" opacity=".6"/>
+  <path d="M126 84Q133 66 150 72Q164 70 167 84Q180 91 175 102Q185 110 178 120Q181 132 171 138Q174 150 161 153Q160 164 147 164Q138 174 124 166Q105 171 101 157Q135 117 126 84" fill="#FFE3C6"/>
+  <path d="M123 89Q135 74 144 77Q153 69 162 83Q176 87 171 101Q181 109 173 117Q178 128 165 133Q168 143 157 146Q155 158 141 157Q130 166 122 159Q108 164 99 154Q139 122 123 89" fill="#FFF9E9"/>
+</svg>

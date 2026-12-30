@@ -102,6 +102,11 @@ public final class Store {
         try setMeta("display_name", String((full.split(separator: " ").first ?? "").prefix(30)))
     }
 
+    /// Namen unter den Zeichen der Leiste. An, solange nichts anderes gewählt ist.
+    public func showsTabNames() throws -> Bool { try meta("tab_names") != "0" }
+
+    public func setShowsTabNames(_ on: Bool) throws { try setMeta("tab_names", on ? nil : "0") }
+
     /// Zuletzt gewählt: Namen der Kollegen zeigen (Auge bei den Schichtplänen). Anfangs aus.
     public func showsPlanNames() throws -> Bool { try meta("plan_names") == "1" }
 

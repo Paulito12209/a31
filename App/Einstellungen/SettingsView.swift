@@ -64,6 +64,10 @@ struct SettingsView: View {
                     Section {
                         MenuRow(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
                         SwatchRow(title: "Thema", current: Theme.current.swatch) { choosingTheme = true }
+                        Toggle("Namen in der Leiste", isOn: Binding(
+                            get: { model.showsTabNames },
+                            set: { on in withAnimation(.snappy) { _ = model.change { try $0.setShowsTabNames(on) } } }
+                        ))
                         Toggle("Maskottchen anzeigen", isOn: Binding(
                             get: { model.showsMascot },
                             set: { on in withAnimation { _ = model.change { try $0.setShowsMascot(on) } } }

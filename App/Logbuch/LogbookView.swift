@@ -22,6 +22,9 @@ struct LogbookView: View {
     /// Filter kleben oben, darüber steht die kleine Überschrift
     @State private var stuck = false
     @State private var pull = PullProgress()
+    /// Sichtbare Höhe über der Leiste, für das leere Logbuch
+    @State private var screenful: CGFloat = 0
+    private static let emptyBottom: CGFloat = 32
 
     private var visible: [LogSummary] {
         let words = query.split(separator: " ")
@@ -40,13 +43,15 @@ struct LogbookView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     PageHeader(before: "Log", serif: "buch", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() }, pull: pull)
                     if hasEntries { stickyFilters.padding(.top, Theme.gap).zIndex(1) }
-                    list.padding(.top, 12)
+                    if hasEntries { list.padding(.top, 12) } else { empty }
                 }
+                .frame(minHeight: hasEntries ? nil : max(0, screenful - PageHeader.top - Self.emptyBottom), alignment: .top)
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, PageHeader.top)
-                .padding(.bottom, 80) // Platz für die Knöpfe über der Leiste
+                .padding(.bottom, hasEntries ? 80 : Self.emptyBottom) // Platz für die Knöpfe über der Leiste
                 .pullDamped()
             }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, new in screenful = new }
             .scrollDismissesKeyboard(.immediately)
             .tabScreen(.log, collapses: true)
             .pullsSettings(pull)
@@ -191,12 +196,19 @@ struct LogbookView: View {
 
     // MARK: Einträge
 
+    /// Knopf unten in Daumennähe, der Hinweis mittig im Platz darüber
+    private var empty: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            EmptyHint(icon: "book.closed", title: "Dein Logbuch ist leer", text: "Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone.")
+            Spacer(minLength: 0)
+            Button("Ersten Eintrag schreiben", action: create).buttonStyle(PrimaryButton())
+        }
+    }
+
     private var list: some View {
         LazyVStack(alignment: .leading, spacing: 12) {
-            if !hasEntries {
-                EmptyHint(icon: "book.closed", title: "Dein Logbuch ist leer", text: "Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone.")
-                Button("Ersten Eintrag schreiben", action: create).buttonStyle(PrimaryButton())
-            } else if visible.isEmpty {
+            if visible.isEmpty {
                 EmptyHint(icon: "magnifyingglass", title: "Nichts gefunden", text: "Andere Suche oder anderer Filter?")
             }
             ForEach(groups) { g in

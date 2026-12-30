@@ -13,20 +13,10 @@
     <path d="M72 199C83 188 86 178 87 166C89 148 102 139 119 138C135 137 149 140 152 152C155 165 147 174 136 178C127 181 121 187 120 197C119 208 118 218 108 232Z" fill="url(#left)"/>
     <path d="M137 146.500Q144 147 145 153" stroke="#3571AF" stroke-width="4.5" stroke-linecap="round" fill="none"/>
   </g>
-  <g transform="translate(94 172) rotate(47)">
-    <rect x="-31" y="21" width="62" height="42" rx="18" fill="#29518F"/>
-    <rect x="-33" y="16" width="66" height="14" rx="7" fill="#F8FDFF"/>
-    <g transform="translate(0 47)" fill="#F8FDFF">
-      <path d="M-9 4Q0-8 9 4Q13 11 0 9Q-13 11-9 4"/>
-      <circle cx="-10" cy="-5" r="3.7"/><circle cy="-10" r="3.7"/><circle cx="10" cy="-5" r="3.7"/>
-    </g>
-  </g>
   <!-- Rechte Tatze auf dem Auslöser, dessen Ring sichtbar bleibt -->
   <g transform="translate(167 176) rotate(-65) scale(1.1)">
     <ellipse cx="-4" cy="24" rx="29" ry="26" fill="#060A22" opacity=".23"/>
     <path d="M-27 59L-28 46L-33 35L-27 37Q-32 0 0 0Q31 0 27 35L32 32L28 46L27 59Z" fill="url(#right)"/>
     <path d="M-8 4v9M8 4v9" stroke="#3571AF" stroke-width="5" stroke-linecap="round"/>
-    <rect x="-29" y="51" width="58" height="35" rx="16" fill="#29518F"/>
-    <rect x="-31" y="47" width="62" height="13" rx="6.5" fill="#F8FDFF"/>
   </g>
 </svg>

@@ -62,7 +62,7 @@ struct DayOffBear: View {
                 sleepingBear.frame(maxWidth: 300)
                     .overhanging(15 / 180)
             } else {
-                Image(.deckChair).resizable().scaledToFit()
+                Image.themed("DeckChair").resizable().scaledToFit()
                     .overlay { Image(.dayOffBear).resizable().fur(color) }
                     .frame(maxWidth: 300)
                     .overhanging(12 / 180)
@@ -75,7 +75,7 @@ struct DayOffBear: View {
     private var sleepingBear: some View {
         Group {
             if season.isWinter {
-                Image(.winterQuilt).resizable().scaledToFit()
+                Image.themed("WinterQuilt").resizable().scaledToFit()
             } else {
                 Image(.curledBear).resizable().scaledToFit().fur(color)
             }

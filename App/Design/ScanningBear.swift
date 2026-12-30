@@ -12,7 +12,7 @@ struct ScanningBear: View {
         if let color {
             bear(color)
         } else {
-            Image(.scanPhone).resizable().scaledToFit()
+            Image.themed("ScanPhone").resizable().scaledToFit()
                 .visualEffect { [centered] content, g in content.offset(x: centered ? -g.size.width * 43 / 280 : 0) }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -25,8 +25,9 @@ struct ScanningBear: View {
             .scaledToFit()
             .fur(color)
             // Das Raster bleibt auch bei weißem Fell kontrastreich.
-            .overlay { Image(.scanPhone).resizable() }
+            .overlay { Image.themed("ScanPhone").resizable() }
             .overlay { Image(.scanPaws).resizable().fur(color) }
+            .overlay { Image.themed("ScanCuffs").resizable() }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

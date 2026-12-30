@@ -236,20 +236,14 @@ struct HomeView: View {
     }
 
     private func trackingButton(_ action: TrackingAction) -> some View {
-        let (icon, label) = switch action {
-        case .startShift: ("play.fill", "Schicht starten")
-        case .startBreak: ("pause.fill", "Pause starten")
-        case .endBreak: ("play.fill", "Weiter arbeiten")
-        case .endShift: ("stop.fill", "Feierabend")
-        }
-        return Button { model.ask(action) } label: {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+        Button { model.ask(action) } label: {
+            Image(systemName: action.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 44, height: 44).background(Theme.surface, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(PressableCard())
-        .accessibilityLabel(label)
+        .accessibilityLabel(action.buttonLabel)
     }
 
     /// Die Karte öffnet die Auswahl, der runde Knopf darauf gleich die Kamera.

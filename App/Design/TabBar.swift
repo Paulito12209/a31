@@ -43,6 +43,25 @@ extension AppTab {
     }
 }
 
+extension TrackingAction {
+    var icon: String {
+        switch self {
+        case .startShift, .endBreak: "play.fill"
+        case .startBreak: "pause.fill"
+        case .endShift: "stop.fill"
+        }
+    }
+
+    var buttonLabel: String {
+        switch self {
+        case .startShift: "Schicht starten"
+        case .startBreak: "Pause starten"
+        case .endBreak: "Weiter arbeiten"
+        case .endShift: "Feierabend"
+        }
+    }
+}
+
 /// Zustand der schwebenden Navigation, geteilt mit allen Hauptseiten.
 @MainActor
 @Observable
@@ -76,7 +95,7 @@ final class TabBarState {
     }
 
     var hidden: Bool { collapsed || (covered && tab == .log) }
-    /// Reiter, der in der Leiste weiß ist: nicht angepinnte Seiten gehören zu „Mehr“.
+    /// Reiter, der in der Leiste hervorgehoben ist: nicht angepinnte Seiten gehören zu „Mehr“.
     var active: AppTab { layout.contains(tab) ? tab : .more }
 
     func openSettings() { withAnimation(.smooth(duration: 0.45)) { settingsOpen = true } }
@@ -120,8 +139,9 @@ final class TabBarState {
     func back() { select(layout.contains(origin) ? origin : .more) }
 }
 
-/// Schwebende Pille mit den angepinnten Reitern, der aktive ist weiß. Rechts daneben das Plus für die offene Seite.
+/// Schwebende Pille mit den angepinnten Reitern, der aktive ist hell. Rechts daneben das Plus für die offene Seite, bei der Zeiterfassung Start und Pause.
 struct FloatingTabBar: View {
+    @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
     static let height: CGFloat = 68
 
@@ -159,12 +179,11 @@ struct FloatingTabBar: View {
 
     @ViewBuilder
     private var addButton: some View {
-        let plus = Image(systemName: "plus").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
-            .frame(width: Self.height, height: Self.height)
-            .background(Theme.nav, in: Circle())
-            .contentShape(Circle())
+        let plus = roundIcon("plus")
         Group {
-            if let label = bar.tab.addLabel {
+            if bar.tab == .times {
+                trackingMenu
+            } else if let label = bar.tab.addLabel {
                 Button { bar.add(on: bar.tab) } label: { plus }.accessibilityLabel(label)
             } else {
                 Menu {
@@ -177,6 +196,26 @@ struct FloatingTabBar: View {
             }
         }
         .buttonStyle(PressableCard())
+    }
+
+    private func roundIcon(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: Self.height, height: Self.height)
+            .background(Theme.nav, in: Circle())
+            .contentShape(Circle())
+    }
+
+    /// Antippen: starten, Pause oder weiter, immer mit Rückfrage. Gedrückt halten: alles andere.
+    private var trackingMenu: some View {
+        let actions = TrackingState.allowed(model.tracking.status)
+        let main = actions[0]
+        return Menu {
+            ForEach(actions) { a in Button(a.buttonLabel, systemImage: a.icon) { model.ask(a) } }
+            Button("Zeiten nachtragen", systemImage: "clock") { bar.add(on: .times) }
+        } label: { roundIcon(main.icon) } primaryAction: { model.ask(main) }
+            .menuStyle(.button)
+            .accessibilityLabel(main.buttonLabel)
     }
 
     /// Angepinnte Reiter zeigen beim Gedrückthalten ein Menü.
@@ -198,13 +237,15 @@ struct FloatingTabBar: View {
     }
 
     private func label(_ tab: AppTab, active: Bool) -> some View {
-        VStack(spacing: 2) {
-            TabIcon(tab: tab).stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20)
-            Text(bar.layout.bar.count > 3 ? tab.shortTitle : tab.title).font(.app(13, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        let names = model.showsTabNames
+        let size: CGFloat = names ? 20 : 25
+        return VStack(spacing: 2) {
+            TabIcon(tab: tab).stroke(style: StrokeStyle(lineWidth: names ? 1.7 : 2, lineCap: .round, lineJoin: .round)).frame(width: size, height: size)
+            if names { Text(bar.layout.bar.count > 3 ? tab.shortTitle : tab.title).font(.app(13, .semibold)).lineLimit(1).minimumScaleFactor(0.75) }
         }
         .foregroundStyle(active ? Theme.navy : .white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(active ? .white : .clear, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(active ? Theme.navActive : .clear, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .contentShape(Rectangle())
     }
 }

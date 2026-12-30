@@ -62,7 +62,13 @@ struct TimesView: View {
                         PageHeader(before: "Zeit", serif: "erfassung", compact: scrolled, line: scrolled, back: bar.layout.contains(.times) ? nil : { bar.back() }, pull: pull)
                         status
                         week
-                        history
+                        if model.tracking.sessions.isEmpty {
+                            history
+                            addTimes
+                        } else {
+                            addTimes
+                            history
+                        }
                     }
                     .frame(minHeight: screenful, alignment: .top)
                     .zIndex(1) // Kopfzeile bleibt über dem Hinweis
@@ -202,10 +208,14 @@ struct TimesView: View {
 
     // MARK: Verlauf
 
+    private var addTimes: some View {
+        Button { adding = true } label: { Label("Zeiten nachtragen", systemImage: "clock.arrow.circlepath") }.buttonStyle(SoftButton())
+    }
+
     @ViewBuilder
     private var history: some View {
         if model.tracking.sessions.isEmpty {
-            EmptyHint(icon: "clock", title: "Noch keine Zeiten", text: "Tippe auf „Schicht starten“, wenn du anfängst. Vergessene Zeiten trägst du mit ＋ nach.")
+            EmptyHint(icon: "clock", title: "Noch keine Zeiten", text: "Tippe unten rechts auf Start, wenn du anfängst.")
         } else {
             LazyVStack(alignment: .leading, spacing: 10) {
                 ForEach(DateGroup.by(model.tracking.sessions.reversed()) { Dates.monday(of: Dates.dayKey($0.start)) }) { g in

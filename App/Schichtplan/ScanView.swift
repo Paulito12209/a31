@@ -34,6 +34,7 @@ struct ScanView: View {
     @State private var step = Step.start
     @State private var camera = false
     @State private var pick = false
+    @State private var pickFile = false
     @State private var picked: [PhotosPickerItem] = []
     @State private var drafts: [Draft] = []
     @State private var warnings: [String] = []
@@ -67,6 +68,10 @@ struct ScanView: View {
                 return out
             }
         }
+        .fileImporter(isPresented: $pickFile, allowedContentTypes: [.image, .pdf], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
+            read { await Task.detached { urls.prefix(4).flatMap(PlanFile.images) }.value }
+        }
         .fullScreenCover(isPresented: $camera) {
             PlanCamera { pages in
                 camera = false
@@ -95,34 +100,55 @@ struct ScanView: View {
             if PlanCamera.isAvailable {
                 Button { camera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }.buttonStyle(PrimaryButton())
             }
-            Button { pick = true } label: { Label("Aus Fotos wählen", systemImage: "photo.on.rectangle") }.buttonStyle(SoftButton())
+            HStack(spacing: 10) {
+                Button { pick = true } label: { Label("Aus Fotos", systemImage: "photo.on.rectangle") }.buttonStyle(SoftButton())
+                Button { pickFile = true } label: { Label("Aus Dateien", systemImage: "folder") }.buttonStyle(SoftButton())
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
     private var start: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                EmptyHint(title: "Aushang fotografieren", text: "Die App sucht die Zeile von „\(model.name ?? "")“ und trägt deine Schichten ein.") {
-                    ScanningBear(color: model.mascot, centered: true).frame(height: 106)
-                        .overlay(alignment: .topLeading) {
-                            if model.showsMascot { Image(systemName: "camera.viewfinder").padding(4) }
-                        }
+            VStack(spacing: 12) {
+                VStack(spacing: 4) {
+                    ScanningBear(color: model.mascot, centered: true).frame(height: 150).padding(.bottom, 12)
+                    Text("Aushang fotografieren").font(.app(22, .bold, relativeTo: .title3))
+                    Text("Gesucht wird „\(model.name ?? "")“").font(.app(15))
                 }
-                tip("rectangle.dashed", "Den ganzen Plan aufs Bild, mit den Tagen oben und den Namen links.")
-                tip("light.max", "Gerade halten, keine Schatten. Bei WhatsApp-Fotos hilft „HD“.")
-                tip("lock", "Gelesen wird auf dem iPhone, nichts wird hochgeladen.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 20).padding(.vertical, 24)
+                .frame(maxWidth: .infinity)
+                .deco(150, Theme.decoOnTint, x: 46, y: -56)
+                .background(Theme.tint)
+                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                .accessibilityElement(children: .combine)
+                HStack(spacing: 12) {
+                    tip("rectangle.dashed", "Ganzer Plan", "Tage oben, Namen links")
+                    tip("light.max", "Gut lesbar", "Gerade und ohne Schatten")
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Label("Bleibt auf deinem iPhone", systemImage: "lock")
+                    .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted).padding(.top, 4)
             }
             .padding(Theme.screenPadding)
         }
         .bottomBar { sourceButtons }
     }
 
-    private func tip(_ icon: String, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: icon).foregroundStyle(Theme.text).frame(width: 26).accessibilityHidden(true)
-            Text(text).font(.app(16)).foregroundStyle(Theme.text)
+    private func tip(_ icon: String, _ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: icon).font(.system(size: 17, weight: .medium))
+                .frame(width: 40, height: 40).background(Theme.soft, in: Circle())
+                .padding(.bottom, 8).accessibilityHidden(true)
+            Text(title).font(.app(16, .bold)).foregroundStyle(Theme.text)
+            Text(text).font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+            Spacer(minLength: 0)
         }
-        .card(radius: Theme.tileRadius, padding: 14)
+        .foregroundStyle(Theme.text)
+        .card(padding: 16)
+        .accessibilityElement(children: .combine)
     }
 
     private var reading: some View {

@@ -25,6 +25,8 @@ final class AppModel {
     private(set) var reminder = ReminderSetting()
     /// Zuletzt am Auge gewählt: Namen der Kollegen zeigen
     private(set) var showsPlanNames = false
+    /// Namen unter den Zeichen der Leiste
+    private(set) var showsTabNames = true
     private(set) var logDays: Set<DayKey> = []
     private(set) var shiftsByDay: [DayKey: [Shift]] = [:]
     private(set) var today = Dates.dayKey(Date())
@@ -71,6 +73,7 @@ final class AppModel {
             show(try store.theme())
             reminder = try store.reminderSetting()
             showsPlanNames = try store.showsPlanNames()
+            showsTabNames = try store.showsTabNames()
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
             let upcoming = NextShift.upcoming(shifts, now: Date())
             SharedShifts.save(upcoming)

@@ -63,6 +63,7 @@ public enum Backup {
         var showsMascot: Bool?
         var theme: String?
         var showsPlanNames: Bool?
+        var showsTabNames: Bool?
         var tables: [String: [[String: SQLValue]]]
     }
 
@@ -75,7 +76,7 @@ public enum Backup {
     // MARK: Schreiben
 
     public static func write(_ store: Store, images folder: URL, to url: URL, withImages: Bool = true, now: Date = Date()) throws {
-        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), bearColor: try store.bearColor().rawValue, showsMascot: try store.showsMascot(), theme: try store.theme().rawValue, showsPlanNames: try store.showsPlanNames(), tables: [:])
+        var content = Content(format: format, version: version, createdAt: Dates.iso(now), name: try store.planName(), reminder: .init(try store.reminderSetting()), bearColor: try store.bearColor().rawValue, showsMascot: try store.showsMascot(), theme: try store.theme().rawValue, showsPlanNames: try store.showsPlanNames(), showsTabNames: try store.showsTabNames(), tables: [:])
         var files: [String] = []
         for t in tables {
             if !withImages, fileColumn[t.name] != nil { continue }
@@ -181,6 +182,7 @@ public enum Backup {
                     if let theme = content.theme.flatMap(AppTheme.init(rawValue:)) { try store.setTheme(theme) }
                     if content.showsMascot == false { try store.setShowsMascot(false) }
                     if content.showsPlanNames == true { try store.setShowsPlanNames(true) }
+                    if content.showsTabNames == false { try store.setShowsTabNames(false) }
                     if let r = content.reminder {
                         var mine = try store.reminderSetting()
                         mine.enabled = r.enabled

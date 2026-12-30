@@ -37,6 +37,8 @@ enum Theme {
     static var decoOnSky: Color { alpha(0xFFFFFF, 0.45, 0xFFFFFF, 0.30) }
     // Schwebende Navigation
     static var nav: Color { color(0x121B5C, 0x1A2154) }
+    /// Offener Reiter in der Leiste
+    static var navActive: Color { color(0xBEE6F7, 0xBEE6F7) }
     static var navy: Color { color(0x121B5C, 0x121B5C) }
     static var sky: Color { color(0x55C3EE, 0x55C3EE) }
     /// Pause in der Dynamic Island, dort ist der Grund immer dunkel
@@ -132,6 +134,13 @@ enum Theme {
     /// Kleiner Titel in der Mitte
     static var titleFont: UIFont {
         UIFontMetrics(forTextStyle: .headline).scaledFont(for: UIFont(name: "Outfit-SemiBold", size: 17) ?? .boldSystemFont(ofSize: 17), maximumPointSize: 22)
+    }
+}
+
+extension Image {
+    /// Zeichnung in den Farben des Themas. Die Fassungen erzeugt `scripts/theme-art.sh`.
+    static func themed(_ name: String) -> Image {
+        Image(Theme.current == .blue ? name : "\(name)-\(Theme.current.rawValue)")
     }
 }
 
