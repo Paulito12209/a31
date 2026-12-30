@@ -15,15 +15,22 @@ extension Store {
 }
 
 public enum BearSeason {
-    case spring, summer, autumn, winter, christmas, easter
+    case spring, summer, autumn, winter, christmas, newYearsEve, newYear, easter
 
-    /// Der Dezember hat einen eigenen Festtagsschmuck, gehört aber zum Winter.
-    public var isWinter: Bool { self == .winter || self == .christmas }
+    /// Tage mit eigenem Festschmuck neben dem Bären: Baum, Silvesteruhr oder Jahreszahl.
+    public var isFestive: Bool { self == .christmas || isTurnOfYear }
+
+    /// Silvester und Neujahr
+    public var isTurnOfYear: Bool { self == .newYearsEve || self == .newYear }
+
+    /// Die Festtage haben eigenen Schmuck, gehören aber zum Winter.
+    public var isWinter: Bool { self == .winter || isFestive }
 
     public static func on(_ day: DayKey) -> Self {
         let date = Dates.parts(Dates.startOfDay(day))
         switch date.month {
-        case 12: return .christmas
+        case 12: return date.day == 31 ? .newYearsEve : .christmas
+        case 1 where date.day == 1: return .newYear
         case 3...5:
             let distance = Dates.daysBetween(easterSunday(date.year), day)
             return (-7...1).contains(distance) ? .easter : .spring

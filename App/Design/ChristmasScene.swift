@@ -1,11 +1,30 @@
+import A31Core
 import SwiftUI
 
-struct ChristmasTree: View {
-    let compact: Bool
+/// Festschmuck zum Tag: Weihnachtsbaum, Silvesteruhr oder das neue Jahr. Füllt die Breite, immer 4 zu 3.
+struct FestiveScene: View {
+    let season: BearSeason
+    let year: Int
 
     var body: some View {
-        Image(.christmasTree).resizable().scaledToFit()
-            .frame(width: compact ? 100 : 112, height: compact ? 75 : 84)
+        Image(season == .newYearsEve ? .newYearsEve : season == .newYear ? .newYear : .christmasTree)
+            .resizable().aspectRatio(4 / 3, contentMode: .fit)
+            .overlay {
+                if season == .newYear {
+                    GeometryReader { g in
+                        let w = g.size.width
+                        Text(verbatim: "\(year)").font(.app(w * 0.33, .bold))
+                            .foregroundStyle(Theme.onDay)
+                            .shadow(color: Theme.day, radius: w * 0.012)
+                            .position(x: w * 0.5, y: w * 0.385)
+                        Text("Happy New Year").font(.app(w * 0.098, .bold))
+                            .foregroundStyle(Theme.navy)
+                            .position(x: w * 0.5, y: w * 0.595)
+                    }
+                    .lineLimit(1)
+                    .dynamicTypeSize(.large) // gehört zum Bild
+                }
+            }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -17,6 +36,8 @@ struct Snowfall: View {
     @Environment(\.colorScheme) private var scheme
     /// Bis hier fallen die Flocken kräftig, darunter zurückhaltend hinter der Schrift
     let clear: CGFloat
+    /// Silvester und Neujahr: buntes Konfetti statt Schnee
+    var confetti = false
     @State private var visible = false
 
     var body: some View {
@@ -43,9 +64,12 @@ struct Snowfall: View {
                 // Weiß auf Hellblau braucht mehr Deckkraft
                 context.opacity = (0.52 - 0.32 * fade) * (0.8 + 0.2 * sin(phase + time)) * (scheme == .dark ? 1 : 1.7)
                 if index.isMultiple(of: 6) {
+                    if confetti { continue }
                     context.draw(flake, in: rect)
                 } else {
-                    context.fill(Path(ellipseIn: rect), with: .color(.white))
+                    let paper = CGRect(x: x, y: y, width: 3.5, height: 5)
+                    context.fill(confetti ? Path(roundedRect: paper, cornerRadius: 1) : Path(ellipseIn: rect),
+                                 with: .color(confetti ? Theme.confetti[index % Theme.confetti.count] : .white))
                 }
             }
         }

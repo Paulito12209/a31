@@ -30,6 +30,7 @@ enum Theme {
     /// Symbol neben dem Bären und die Sonne: Gelb ist auf Hellblau kaum zu sehen
     static let dayMotif = color(0x121B5C, 0xFFE9A8)
     static let sunny = color(0xE08A00, 0xFFE9A8)
+    static let confetti = [color(0xEF5262, 0xFF7982), color(0xE08A00, 0xFFD47C), color(0x8B6BE0, 0xA98BF2), Color.white]
     // Angeschnittene Kreise auf den Karten
     static let decoOnHero = alpha(0xFFFFFF, 0.35, 0xFFFFFF, 0.10)
     static let decoOnDay = alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10)

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <defs>
+    <linearGradient id="cone" x1="0" y1="0" x2="0.7" y2="1">
+      <stop stop-color="#A98BF2"/><stop offset="1" stop-color="#6A48C9"/>
+    </linearGradient>
+    <clipPath id="c"><path d="M86-16L114 27Q86 38 58 27Z"/></clipPath>
+  </defs>
+  <g transform="translate(97 98) rotate(-17) scale(1.13) translate(-86 -65)">
+    <path d="M86-16L114 27Q86 38 58 27Z" fill="url(#cone)"/>
+    <g clip-path="url(#c)" fill="none" stroke="#FFD47C" stroke-width="6"><path d="M68-4L112 14M56 14L112 36"/></g>
+    <path d="M58 27Q86 38 114 27" fill="none" stroke="#FFF9ED" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="86" cy="-13" r="8" fill="#FF7982"/><circle cx="83" cy="-15" r="3" fill="#FFB9B4"/>
+  </g>
+</svg>

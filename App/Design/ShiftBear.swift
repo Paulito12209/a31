@@ -50,19 +50,22 @@ struct DayOffBear: View {
     let season: BearSeason
     let color: BearColor
     var expanded = false
+    /// Jahr des Tages, für die Jahreszahl an Neujahr
+    var year = 0
 
     var body: some View {
         Group {
             if !expanded {
                 sleepingBear
-            } else if season == .christmas {
+            } else if season.isFestive {
                 Color.clear.aspectRatio(2.5, contentMode: .fit)
                     .overlay {
                         GeometryReader { geo in
                             let width = geo.size.width
-                            Image(.christmasTree).resizable().scaledToFit()
-                                .frame(width: width * 0.48)
-                                .offset(x: width * 0.56, y: width * 0.03)
+                            FestiveScene(season: season, year: year)
+                                // „Happy New Year“ etwas schmaler, sonst liegt die Decke auf der Schrift
+                                .frame(width: width * (season == .newYear ? 0.42 : 0.48))
+                                .offset(x: width * (season == .newYear ? 0.615 : 0.56), y: width * (season == .newYear ? 0.075 : 0.03))
                             sleepingBear
                                 .frame(width: width * 0.66)
                                 .offset(y: width * 0.06)
@@ -94,7 +97,9 @@ struct DayOffBear: View {
         .overlay { Image(.winterBear).resizable().fur(color) }
         .overlay { Image(.drapedPaw).resizable().fur(color) } // Pfote hängt über die Kante
         .overlay {
-            if season.isWinter {
+            if season.isTurnOfYear {
+                Image(.partyHat).resizable()
+            } else if season.isWinter {
                 Image(.winterHat).resizable()
                     .hueRotation(.degrees(season == .christmas ? 0 : -145))
             }
@@ -119,8 +124,8 @@ private struct SeasonalDetail: View {
 
     var body: some View {
         switch season {
-        case .christmas:
-            EmptyView() // Die ganze Karte hat einen Weihnachtsbaum.
+        case .christmas, .newYearsEve, .newYear:
+            EmptyView() // Die ganze Karte hat Festschmuck.
         case .winter:
             Image(systemName: "snowflake").resizable().scaledToFit().foregroundStyle(Theme.onDay)
         case .spring:

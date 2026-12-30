@@ -125,7 +125,7 @@ struct HomeView: View {
         }
         .padding(.bottom, -DayPager.overhang)
         .background {
-            if snow { Snowfall(clear: 85).padding(.top, -70).transition(.opacity) }
+            if snow { Snowfall(clear: 85, confetti: look.season.isTurnOfYear).padding(.top, -70).transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.25), value: snow)
         .deco(200, Theme.decoOnDay, x: 52, y: -110)
@@ -143,10 +143,10 @@ struct HomeView: View {
                 .contentTransition(.opacity)
                 .accessibilityLabel("Kalenderwoche \(Dates.isoWeek(monday))")
                 .frame(maxWidth: .infinity)
-            WeekStrip(day: $day).padding(.top, 10)
+            WeekStrip(day: $day).padding(.top, 17) // „KW“ steht mittig zwischen Kante und Tagen
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
         }
-        .padding(.top, 24)
+        .padding(.top, 17)
         .padding(.bottom, 24)
         .background {
             UnevenRoundedRectangle(topLeadingRadius: Theme.heroRadius, topTrailingRadius: Theme.heroRadius, style: .continuous)
@@ -293,7 +293,7 @@ private struct DayLook {
     let own: Shift?
     let season: BearSeason
     let motif: Shift.Motif?
-    let christmas: Bool
+    let festive: Bool
     let snow: Bool
     /// Die Schicht mit Uhrzeit und Kästchen. Heute frei und morgen Schicht: die von morgen.
     /// An allen anderen freien Tagen ruht sich der Bär einfach aus.
@@ -307,8 +307,8 @@ private struct DayLook {
         own = model.shift(on: day)
         season = BearSeason.on(day)
         motif = own == nil ? .dayOff : own?.motif
-        christmas = motif != nil && season == .christmas
-        snow = christmas || (motif == .dayOff && season.isWinter)
+        festive = motif != nil && season.isFestive
+        snow = festive || (motif == .dayOff && season.isWinter)
         let next = own == nil && day == model.today ? model.nextShift(after: Date()) : nil
         shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
         caption = own.map(Self.caption)
@@ -428,6 +428,7 @@ struct DayPager: View {
 
     var body: some View {
         Pager(items: days, current: $day) { DayView(day: $0, edit: edit) }
+        .scrollClipDisabled() // der Festschmuck ragt oben hinaus
         .frame(height: text + 70 + Self.overhang)
         .sensoryFeedback(.selection, trigger: day)
     }
@@ -448,19 +449,23 @@ private struct DayView: View {
 
     var body: some View {
         let look = DayLook(day, model: model)
+        let year = Dates.parts(Dates.startOfDay(day)).year
         let (own, season, motif, snow, shown) = (look.own, look.season, look.motif, look.snow, look.shown)
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
                 .font(.serif(36)).lineLimit(1)
                 .background { if snow { SnowTextBackground() } }
-                .padding(.trailing, 46)
+                .padding(.trailing, 46).padding(.bottom, -9)
                 .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
                 .accessibilityAddTraits(.isHeader)
             if let shown {
                 Spacer(minLength: 0)
                 // Gehört zur Uhrzeit, deshalb gleich darüber
                 if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.bottom, -12) }
+                // Mittig zwischen Tag und Kästchen: der leere Rand der Ziffern zählt nicht mit
                 time(shown, muted: own == nil)
+                    .padding(.top, look.upcoming == nil ? -18 : 0).padding(.bottom, -11)
+                Spacer(minLength: 0)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
                     conflict(shown, own: mine)
                 } else {
@@ -491,12 +496,16 @@ private struct DayView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 6 : -2) }
+            // Neben dem Tag und bis neben den Gruß hinauf, unten bleibt Luft zur Uhrzeit
+            if look.festive && shown != nil {
+                FestiveScene(season: season, year: year).frame(width: own == nil ? 144 : 128)
+                    .padding(.trailing, 50).padding(.top, own == nil ? -34 : -16)
+            }
         }
         // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
         .overlay(alignment: shown == nil ? .bottom : .bottomTrailing) {
             if shown == nil {
-                DayOffBear(season: season, color: model.bearColor, expanded: true)
+                DayOffBear(season: season, color: model.bearColor, expanded: true, year: year)
             } else if let motif {
                 ShiftBear(motif: motif, season: season, color: model.bearColor)
             }

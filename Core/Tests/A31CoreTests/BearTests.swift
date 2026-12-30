@@ -4,10 +4,20 @@ import XCTest
 final class BearTests: XCTestCase {
     func testSeasonsAndChristmas() {
         XCTAssertEqual(BearSeason.on("2026-12-28"), .christmas)
-        XCTAssertEqual(BearSeason.on("2027-01-01"), .winter)
+        XCTAssertEqual(BearSeason.on("2027-01-02"), .winter)
         XCTAssertEqual(BearSeason.on("2027-03-01"), .spring)
         XCTAssertEqual(BearSeason.on("2027-06-01"), .summer)
         XCTAssertEqual(BearSeason.on("2027-09-01"), .autumn)
+    }
+
+    func testTurnOfYear() {
+        XCTAssertEqual(BearSeason.on("2026-12-30"), .christmas)
+        XCTAssertEqual(BearSeason.on("2026-12-31"), .newYearsEve)
+        XCTAssertEqual(BearSeason.on("2027-01-01"), .newYear)
+        XCTAssertEqual(BearSeason.on("2027-01-31"), .winter)
+        XCTAssertTrue(BearSeason.on("2026-12-31").isWinter)
+        XCTAssertTrue(BearSeason.on("2026-12-31").isFestive)
+        XCTAssertFalse(BearSeason.on("2027-01-02").isFestive)
     }
 
     func testWinterIncludesChristmasAndLeapDay() {
