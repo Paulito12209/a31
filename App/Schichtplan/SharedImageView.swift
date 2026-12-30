@@ -63,6 +63,7 @@ struct SharedImageView: View {
             ScrollView {
                 EmptyHint(icon: "eye", title: "Namen nicht verdeckt", text: "A31 konnte die Namen auf dem Bild nicht sicher verdecken. Im Logbuch wären sie sichtbar.").padding(.top, 40)
             }
+            .scrollIndicators(.never)
             .bottomBar {
                 Button("Trotzdem ins Logbuch") { finish(data) }.buttonStyle(PrimaryButton())
                 Button("Zurück") { withAnimation { step = .choose } }.buttonStyle(SoftButton())
@@ -86,6 +87,7 @@ struct SharedImageView: View {
             }
             .padding(Theme.screenPadding)
         }
+        .scrollIndicators(.never)
         .bottomBar {
             Button { withAnimation { step = .scan } } label: { Label("Als Plan scannen", systemImage: "camera.viewfinder") }.buttonStyle(PrimaryButton())
             Button(action: toLogbook) { Label("Ins Logbuch", systemImage: "book.closed") }.buttonStyle(SoftButton())

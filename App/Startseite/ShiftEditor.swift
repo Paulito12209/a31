@@ -37,6 +37,7 @@ struct ShiftEditor: View {
                 }
                 .padding(Theme.screenPadding)
             }
+            .scrollIndicators(.never)
             .scrollDismissesKeyboard(.interactively)
             .sheetTitle(existing == nil ? "Schicht eintragen" : "Schicht ändern") { dismiss() }
             .bottomBar {

@@ -39,6 +39,7 @@ struct HomeView: View {
                 }
                 .pullDamped()
             }
+            .scrollIndicators(.never)
             .background(Theme.day.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { backToToday }
             .tabScreen(.home, atTop: goToday)

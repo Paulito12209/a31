@@ -66,6 +66,7 @@ struct NoteView: View {
             }
             .background(alignment: .top) { Color.clear.ruledPaper(line: line).padding(.top, 28) }
         }
+        .scrollIndicators(.never)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { header }

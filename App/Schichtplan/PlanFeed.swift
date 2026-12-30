@@ -45,6 +45,7 @@ struct PlansView: View {
                 .padding(.bottom, 28)
                 .pullDamped()
             }
+            .scrollIndicators(.never)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, new in scrolled = new }
             .tabScreen(.plans)
             .pullsSettings(pull)

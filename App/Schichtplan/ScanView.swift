@@ -125,7 +125,7 @@ struct ScanView: View {
     }
 
     private func failed(_ text: String) -> some View {
-        ScrollView { EmptyHint(icon: "doc.questionmark", title: "Nicht erkannt", text: text).padding(.top, 40) }
+        ScrollView { EmptyHint(icon: "doc.questionmark", title: "Nicht erkannt", text: text).padding(.top, 40) }.scrollIndicators(.never)
             .bottomBar { sourceButtons }
     }
 
@@ -148,6 +148,7 @@ struct ScanView: View {
             }
             .padding(Theme.screenPadding)
         }
+        .scrollIndicators(.never)
     }
 
     // MARK: Prüfen
@@ -190,6 +191,7 @@ struct ScanView: View {
             }
             .padding(Theme.screenPadding)
         }
+        .scrollIndicators(.never)
         .bottomBar {
             Button(count == 0 ? "Woche ohne Schichten übernehmen" : count == 1 ? "1 Schicht übernehmen" : "\(count) Schichten übernehmen") { save(page) }.buttonStyle(PrimaryButton())
         }

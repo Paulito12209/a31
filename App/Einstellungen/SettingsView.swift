@@ -108,6 +108,7 @@ struct SettingsView: View {
                 .themedRows()
                 .id(Theme.current) // Trennlinien übernehmen eine neue Farbe sonst erst beim nächsten Öffnen
             }
+            .scrollIndicators(.never)
             .listSectionSpacing(30)
             .font(.app(16))
             .foregroundStyle(Theme.text)
@@ -228,11 +229,13 @@ private struct CloseBar: View {
     let progress: PullProgress
     @Binding var space: CGFloat
     let close: () -> Void
-    private let height: CGFloat = 92
 
     var body: some View {
         GeometryReader { g in
             let safe = g.safeAreaInsets.bottom
+            // Ohne Home-Balken (iPhone SE) so hoch wie die Oberkante der Navigation, sonst mit Platz für den Balken
+            let homeBar = safe > 0
+            let height = homeBar ? 92 : FloatingTabBar.height + FloatingTabBar.gap(safeArea: safe)
             let done = progress.value
             Button(action: close) {
                 HStack(spacing: 8) {
@@ -240,7 +243,7 @@ private struct CloseBar: View {
                     Text(done > 0.05 ? "Weiter ziehen" : "Schließen").font(.app(17, .semibold))
                 }
                 .foregroundStyle(Theme.text)
-                .offset(y: -8) // etwas über der Mitte, weg vom Home-Balken
+                .offset(y: homeBar ? -8 : 0) // etwas über der Mitte, weg vom Home-Balken
                 .frame(maxWidth: .infinity).frame(height: height)
                 .background {
                     ZStack {
@@ -281,6 +284,7 @@ private struct UrgentReminderView: View {
             }
             .themedRows()
         }
+        .scrollIndicators(.never)
         .font(.app(16))
         .foregroundStyle(Theme.text)
         .scrollContentBackground(.hidden)

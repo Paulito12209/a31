@@ -40,6 +40,7 @@ struct TransferView: View {
             }
             .padding(Theme.screenPadding)
         }
+        .scrollIndicators(.never)
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle("Übertragen")
         .navigationBarTitleDisplayMode(.inline)
@@ -101,7 +102,7 @@ struct ImportView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView { content.padding(Theme.screenPadding) }
+            ScrollView { content.padding(Theme.screenPadding) }.scrollIndicators(.never)
                 .sheetTitle("Daten übernehmen", cancel: "Schließen") { dismiss() }
                 .bottomBar {
                     switch step {

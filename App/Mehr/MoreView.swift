@@ -32,6 +32,7 @@ struct MoreView: View {
                 .padding(.bottom, 28)
                 .pullDamped()
             }
+            .scrollIndicators(.never)
             .tabScreen(.more)
             .pullsSettings(pull)
             .ownHeader()

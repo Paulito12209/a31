@@ -36,6 +36,7 @@ struct AddTimesView: View {
                 .card()
                 .padding(Theme.screenPadding)
             }
+            .scrollIndicators(.never)
             .sheetTitle("Zeit nachtragen") { dismiss() }
             .bottomBar { Button("Speichern", action: save).buttonStyle(PrimaryButton()) }
         }
@@ -121,6 +122,7 @@ struct SessionEditor: View {
                     .padding(Theme.screenPadding)
                 }
             }
+            .scrollIndicators(.never)
             .sheetTitle(session.map { Dates.dayHeading(Dates.dayKey($0.start)) } ?? "Zeiten") { dismiss() }
             .bottomBar { Button("Speichern", action: save).buttonStyle(PrimaryButton()) }
         }
@@ -261,6 +263,7 @@ struct PrivacyList: View {
             }
             .padding(Theme.screenPadding)
         }
+        .scrollIndicators(.never)
         .background(Theme.background.ignoresSafeArea())
     }
 

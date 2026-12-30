@@ -144,10 +144,12 @@ struct FloatingTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
     static let height: CGFloat = 68
+    /// Abstand zum unteren Bildschirmrand
+    static func gap(safeArea: CGFloat) -> CGFloat { max(16, safeArea - 8) }
 
     var body: some View {
         GeometryReader { g in
-            let bottom = max(16, g.safeAreaInsets.bottom - 8)
+            let bottom = Self.gap(safeArea: g.safeAreaInsets.bottom)
             let hidden = bar.hidden || bar.panelOpen
             ZStack(alignment: .bottom) {
                 BarBackdrop().frame(height: bottom + Self.height + BarBackdrop.above).opacity(hidden ? 0 : 1)

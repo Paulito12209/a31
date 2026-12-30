@@ -51,6 +51,7 @@ struct LogbookView: View {
                 .padding(.bottom, hasEntries ? 80 : Self.emptyBottom) // Platz für die Knöpfe über der Leiste
                 .pullDamped()
             }
+            .scrollIndicators(.never)
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, new in screenful = new }
             .scrollDismissesKeyboard(.immediately)
             .tabScreen(.log, collapses: true)

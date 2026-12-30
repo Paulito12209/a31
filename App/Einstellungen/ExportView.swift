@@ -23,6 +23,7 @@ struct ExportView: View {
             }
             .themedRows()
         }
+        .scrollIndicators(.never)
         .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
         .disabled(busy)

@@ -33,6 +33,7 @@ struct OnboardingView: View {
                     .padding(.vertical, 12)
                     .frame(minHeight: area.size.height)
                 }
+                .scrollIndicators(.never)
                 .scrollBounceBehavior(.basedOnSize)
             }
             .background(Theme.background.ignoresSafeArea())
@@ -82,6 +83,7 @@ private struct NameView: View {
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.vertical, 8)
             }
+            .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
         }
