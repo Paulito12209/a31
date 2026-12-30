@@ -141,7 +141,7 @@ struct HomeView: View {
     private var page: some View {
         let monday = Dates.monday(of: focus)
         return VStack(spacing: 0) {
-            DarkPill(text: "KW \(Dates.isoWeek(monday))")
+            Pill(text: "KW \(Dates.isoWeek(monday))", ink: Theme.navy, fill: Theme.sky)
                 .contentTransition(.opacity)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .accessibilityElement(children: .ignore)
@@ -626,10 +626,12 @@ private struct DayView: View {
     }
 }
 
-/// Kleine dunkle Pille für Zeiten und Kalenderwoche, auf Wunsch mit Zeichen.
-private struct DarkPill: View {
+/// Kleine Pille für Zeiten und Kalenderwoche, auf Wunsch mit Zeichen.
+private struct Pill: View {
     var icon: String?
     let text: String
+    var ink = Theme.onDayBox
+    var fill = Theme.dayBox
     @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
 
     var body: some View {
@@ -637,9 +639,9 @@ private struct DarkPill: View {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .semibold)) }
             Text(text).font(.app(14, .semibold, relativeTo: .footnote)).monospacedDigit().lineLimit(1)
         }
-        .foregroundStyle(Theme.onDayBox)
+        .foregroundStyle(ink)
         .padding(.horizontal, 10).frame(height: height)
-        .background(Theme.dayBox, in: Capsule())
+        .background(fill, in: Capsule())
     }
 }
 
@@ -674,7 +676,7 @@ private struct DayPills: View {
         }
 
         private func pill(_ icon: String, _ value: String, spoken: String) -> some View {
-            DarkPill(icon: icon, text: value)
+            Pill(icon: icon, text: value)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(value) \(spoken)")
         }
