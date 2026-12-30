@@ -14,43 +14,8 @@ struct GuideCards: View {
         var id: String { name }
     }
 
-    @State private var current: Topic? = .navigation
-
     var body: some View {
-        VStack(spacing: 14) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(Topic.allCases, id: \.self) { topic in
-                        card(topic).containerRelativeFrame(.horizontal)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $current)
-            .scrollIndicators(.hidden)
-            .sensoryFeedback(.selection, trigger: current)
-            dots
-        }
-    }
-
-    private var dots: some View {
-        HStack(spacing: 0) {
-            ForEach(Topic.allCases, id: \.self) { topic in
-                let active = topic == current
-                Button { withAnimation(.smooth) { current = topic } } label: {
-                    Capsule().fill(active ? Theme.primary : Theme.border)
-                        .frame(width: active ? 22 : 8, height: 8)
-                        .padding(.horizontal, 4).frame(height: 32)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Self.title(topic).joined())
-                .accessibilityAddTraits(active ? .isSelected : [])
-            }
-        }
-        .animation(.snappy, value: current)
+        CardCarousel(items: Topic.allCases, label: { Self.title($0).joined() }, card: card)
     }
 
     private func card(_ topic: Topic) -> some View {

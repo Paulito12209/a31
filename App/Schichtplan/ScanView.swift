@@ -109,46 +109,11 @@ struct ScanView: View {
     }
 
     private var start: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                VStack(spacing: 4) {
-                    ScanningBear(color: model.mascot, centered: true).frame(height: 150).padding(.bottom, 12)
-                    Text("Aushang fotografieren").font(.app(22, .bold, relativeTo: .title3))
-                    Text("Gesucht wird „\(model.name ?? "")“").font(.app(15))
-                }
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.text)
-                .padding(.horizontal, 20).padding(.vertical, 24)
-                .frame(maxWidth: .infinity)
-                .deco(150, Theme.decoOnTint, x: 46, y: -56)
-                .background(Theme.tint)
-                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                .accessibilityElement(children: .combine)
-                HStack(spacing: 12) {
-                    tip("rectangle.dashed", "Ganzer Plan", "Tage oben, Namen links")
-                    tip("light.max", "Gut lesbar", "Gerade und ohne Schatten")
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Label("Bleibt auf deinem iPhone", systemImage: "lock")
-                    .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted).padding(.top, 4)
-            }
-            .padding(Theme.screenPadding)
-        }
-        .bottomBar { sourceButtons }
-    }
-
-    private func tip(_ icon: String, _ title: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Image(systemName: icon).font(.system(size: 17, weight: .medium))
-                .frame(width: 40, height: 40).background(Theme.soft, in: Circle())
-                .padding(.bottom, 8).accessibilityHidden(true)
-            Text(title).font(.app(16, .bold)).foregroundStyle(Theme.text)
-            Text(text).font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(Theme.text)
-        .card(padding: 16)
-        .accessibilityElement(children: .combine)
+        CardCarousel(items: ScanCard.Topic.allCases, label: { $0.title }) { ScanCard(topic: $0) }
+            .frame(maxHeight: 560)
+            .padding(.top, 12)
+            .frame(maxHeight: .infinity)
+            .bottomBar { sourceButtons }
     }
 
     private var reading: some View {

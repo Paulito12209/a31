@@ -12,7 +12,7 @@ extension AppTab {
         }
     }
 
-    /// Für die Leiste, wenn mehr als drei Reiter Platz brauchen.
+    /// Für die Leiste, neben dem Plus ist wenig Platz.
     var shortTitle: String {
         switch self {
         case .home: return "Start"
@@ -241,7 +241,7 @@ struct FloatingTabBar: View {
         let size: CGFloat = names ? 20 : 25
         return VStack(spacing: 2) {
             TabIcon(tab: tab).stroke(style: StrokeStyle(lineWidth: names ? 1.7 : 2, lineCap: .round, lineJoin: .round)).frame(width: size, height: size)
-            if names { Text(bar.layout.bar.count > 3 ? tab.shortTitle : tab.title).font(.app(13, .semibold)).lineLimit(1).minimumScaleFactor(0.75) }
+            if names { Text(tab.shortTitle).font(.app(13, .semibold)).lineLimit(1).minimumScaleFactor(0.75) }
         }
         .foregroundStyle(active ? Theme.navy : .white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
