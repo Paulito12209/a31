@@ -404,10 +404,6 @@ private struct PhotoTile: View {
         .disabled(loading)
         .overlay { if loading { ProgressView() } }
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(Theme.soft.opacity(0.5), in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).allowsHitTesting(false)
-        }
+        .background(Theme.well, in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
     }
 }

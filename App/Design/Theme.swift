@@ -9,6 +9,8 @@ enum Theme {
     static var background: Color { color(0xF4FAFD, 0x060A22) }
     static var surface: Color { color(0xFFFFFF, 0x11173C) }
     static var soft: Color { color(0xE3F4FC, 0x1A2154) }
+    /// Vertiefte Fläche in einer Karte, immer dunkler als die Karte selbst
+    static var well: Color { color(0xD6EDF8, 0x060A22) }
     static var border: Color { color(0xC6E3F0, 0x2B3468) }
     static var tint: Color { color(0xBEE6F7, 0x163C56) }
     static var paper: Color { color(0xFFFFFF, 0x0E1437) }
