@@ -141,16 +141,17 @@ struct HomeView: View {
     private var page: some View {
         let monday = Dates.monday(of: focus)
         return VStack(spacing: 0) {
-            Text("KW \(Dates.isoWeek(monday))")
-                .font(.app(15, .bold, relativeTo: .footnote)).foregroundStyle(Theme.sky)
+            DarkPill(icon: "calendar", text: "KW \(Dates.isoWeek(monday))")
                 .contentTransition(.opacity)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Kalenderwoche \(Dates.isoWeek(monday))")
                 .frame(maxWidth: .infinity)
-            WeekStrip(day: $day).padding(.top, 21) // „KW“ steht mittig zwischen Kante und Tagen
+            WeekStrip(day: $day).padding(.top, 18) // die Pille steht mittig zwischen Kante und Tagen
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
             guideSection.padding(.horizontal, Theme.screenPadding).padding(.top, 30)
         }
-        .padding(.top, 21)
+        .padding(.top, 18)
         .padding(.bottom, 24)
         .background {
             UnevenRoundedRectangle(topLeadingRadius: Theme.heroRadius, topTrailingRadius: Theme.heroRadius, style: .continuous)
@@ -487,7 +488,7 @@ struct DayPager: View {
 
     /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Der Platz für die Schrift wächst mit ihr,
     /// die 80 Punkte für Bär und Baum bleiben.
-    @ScaledMetric(relativeTo: .body) private var text: CGFloat = 184
+    @ScaledMetric(relativeTo: .body) private var text: CGFloat = 196
     /// So weit reicht der Tag über die Kante der Fläche darunter, für Pfoten und Decke
     static let overhang: CGFloat = 26
 }
@@ -520,7 +521,7 @@ private struct DayView: View {
             if let shown {
                 Spacer(minLength: 0)
                 // Gehört zur Uhrzeit, deshalb gleich darüber
-                if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.bottom, -12) }
+                if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.top, 8).padding(.bottom, -8) }
                 // Mittig zwischen Tag und Bär: der leere Rand der Ziffern zählt nicht mit
                 time(shown, muted: own == nil)
                     .padding(.top, look.upcoming == nil ? -18 : 0)
@@ -532,7 +533,7 @@ private struct DayView: View {
                     Color.clear.frame(height: 80) // Platz für Bär und Festschmuck
                 }
             } else {
-                if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.top, 14) }
+                if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.top, 22) }
                 Spacer(minLength: 0)
             }
         }
@@ -566,7 +567,7 @@ private struct DayView: View {
                 }
             }
         }
-        // Freier Tag: eintragen geht über die Kachel unter der Karte
+        // Freier Tag: eintragen geht über das Plus neben der Leiste
         .overlay(alignment: .bottomTrailing) {
             if own != nil && own?.conflict == nil { editButton.padding(.bottom, 14) }
         }
@@ -625,6 +626,23 @@ private struct DayView: View {
     }
 }
 
+/// Kleine dunkle Pille mit Zeichen, für Zeiten und Kalenderwoche.
+private struct DarkPill: View {
+    let icon: String
+    let text: String
+    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+            Text(text).font(.app(14, .semibold, relativeTo: .footnote)).monospacedDigit().lineLimit(1)
+        }
+        .foregroundStyle(Theme.onDayBox)
+        .padding(.horizontal, 10).frame(height: height)
+        .background(Theme.dayBox, in: Capsule())
+    }
+}
+
 /// Zeit bis Beginn oder Ende und die Erinnerung, als Pillen in einer Zeile.
 private struct DayPills: View {
     @Environment(AppModel.self) private var model
@@ -638,7 +656,6 @@ private struct DayPills: View {
     private struct Row: View {
         let shift: Shift
         let reminder: ReminderSetting
-        @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
 
         var body: some View {
             TimelineView(.everyMinute) { t in HStack(spacing: 6) { pills(shift, now: t.date) } }
@@ -657,15 +674,9 @@ private struct DayPills: View {
         }
 
         private func pill(_ icon: String, _ value: String, spoken: String) -> some View {
-            HStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(value).font(.app(14, .semibold, relativeTo: .footnote)).monospacedDigit().lineLimit(1)
-            }
-            .foregroundStyle(Theme.onDayBox)
-            .padding(.horizontal, 10).frame(height: height)
-            .background(Theme.dayBox, in: Capsule())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(value) \(spoken)")
+            DarkPill(icon: icon, text: value)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(value) \(spoken)")
         }
     }
 }

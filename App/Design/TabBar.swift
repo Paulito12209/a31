@@ -159,9 +159,9 @@ struct FloatingTabBar: View {
 
     @ViewBuilder
     private var addButton: some View {
-        let plus = Image(systemName: "plus").font(.system(size: 24, weight: .semibold)).foregroundStyle(Theme.navy)
+        let plus = Image(systemName: "plus").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
             .frame(width: Self.height, height: Self.height)
-            .background(Theme.add, in: Circle())
+            .background(Theme.nav, in: Circle())
             .contentShape(Circle())
         Group {
             if let label = bar.tab.addLabel {
