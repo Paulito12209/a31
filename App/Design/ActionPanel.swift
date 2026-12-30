@@ -45,7 +45,10 @@ final class ActionPanels {
         open()
     }
 
+    func close() { isOpen = false }
+
     fileprivate func choose(_ action: PanelAction) {
+        guard isOpen else { return } // zweiter Tipp beim Ausblenden
         if let next = action.question {
             withAnimation(.smooth(duration: 0.25)) { question = next }
         } else {
@@ -82,7 +85,11 @@ struct AskButton: View {
 }
 
 private struct ActionPanelHost: ViewModifier {
+    @Environment(AppModel.self) private var model
     @State private var panels = ActionPanels()
+
+    /// Von außen kommt etwas Neues: Rückfrage aus dem Widget, Umzugsdatei oder geteilte Bilder
+    private var interrupted: Bool { model.asking != nil || model.incoming != nil || model.sharedImages != nil }
 
     func body(content: Content) -> some View {
         content
@@ -90,6 +97,7 @@ private struct ActionPanelHost: ViewModifier {
             .bottomPanel(panels.question?.title ?? panels.title, close: panels.question == nil ? .icon : .none, isPresented: $panels.isOpen) {
                 if let question = panels.question { ask(question) } else { list }
             }
+            .onChange(of: interrupted) { _, new in if new { panels.close() } }
     }
 
     private var list: some View {
@@ -119,6 +127,7 @@ private struct ActionPanelHost: ViewModifier {
                     .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
             }
             Button(question.confirm) {
+                guard panels.isOpen else { return }
                 panels.isOpen = false
                 withAnimation { question.run() }
             }

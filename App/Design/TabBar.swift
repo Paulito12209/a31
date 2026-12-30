@@ -178,6 +178,10 @@ struct FloatingTabBar: View {
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.bottom, bottom)
                 .offset(y: hidden ? 140 : 0)
+                .background {
+                    // Fährt die Leiste gerade erst herein, geht ein schneller Tipp sonst durch sie hindurch auf die Seite
+                    if !hidden, !compact { Theme.nav.opacity(0.001) }
+                }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Hauptnavigation")
                 .accessibilityHidden(hidden)
@@ -189,6 +193,7 @@ struct FloatingTabBar: View {
             .onChange(of: bottom - g.safeAreaInsets.bottom, initial: true) { _, gap in bar.space = Self.height + gap }
         }
         .ignoresSafeArea(.keyboard)
+        .onChange(of: bar.tab) { panels.close() } // ein Blatt gehört zur Seite, auf der es aufging
     }
 
     @ViewBuilder
@@ -381,6 +386,11 @@ private struct TabScreen: ViewModifier {
                         })
                         .accessibilityHidden(true)
                 }
+            }
+            .onChange(of: bar.tab) {
+                // Mitten im Hochscrollen gewechselt: der nächste Tipp fängt neu an
+                rising = false
+                queued = false
             }
             .onChange(of: bar.taps[tab]) {
                 if rising { return queued = true }

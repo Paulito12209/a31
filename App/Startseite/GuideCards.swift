@@ -109,7 +109,7 @@ struct GuideCards: View {
         case .log: [
             Step(icon: "square.and.pencil", name: "Neuer Eintrag", text: "Unten rechts oder auf der Startseite: Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone."),
             Step(icon: "magnifyingglass", name: "Wiederfinden", text: "Unten suchen oder sortieren, oben nach Bild und Text filtern oder dafür zur Seite wischen."),
-            Step(icon: "hand.tap", name: "Gedrückt halten", text: "Eintrag in der Liste gedrückt halten: Foto hinzufügen oder löschen."),
+            Step(icon: "camera", name: "Foto dazu", text: "In der Liste auf die Kamera oder auf „Fotos“ tippen. Eintrag gedrückt halten: weitere Fotos oder löschen."),
             Step(icon: "square.and.arrow.up", name: "Teilen", text: "Eintrag öffnen und den Text oben rechts teilen."),
         ]
         }

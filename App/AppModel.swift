@@ -154,7 +154,9 @@ final class AppModel {
                 failed += 1
                 continue
             }
-            change { try $0.addImage(to: entryId, file: saved.file, width: saved.width, height: saved.height) }
+            // Eintrag inzwischen gelöscht: Bild wieder wegräumen, ohne Fehlermeldung
+            guard (try? store?.logEntry(entryId)) != nil else { return ImageStore.delete([saved.file]) }
+            if change({ try $0.addImage(to: entryId, file: saved.file, width: saved.width, height: saved.height) }) == nil { ImageStore.delete([saved.file]) }
         }
         if failed > 0 { problem = failed == 1 ? "Ein Bild konnte nicht gelesen werden." : "\(failed) Bilder konnten nicht gelesen werden." }
     }

@@ -122,6 +122,7 @@ struct SharedImageView: View {
                 }
                 if Task.isCancelled { return }
             }
+            if Task.isCancelled { return }
             if open { withAnimation { step = .uncovered(out) } } else { finish(out) }
         }
     }
@@ -134,7 +135,7 @@ struct SharedImageView: View {
             if (try? model.store?.logEntry(id))?.images.isEmpty ?? true {
                 model.deleteEntry(id)
                 if model.problem == nil { model.problem = "Das Bild konnte nicht gelesen werden." }
-            } else {
+            } else if !Task.isCancelled { // sonst wurde das Blatt schon geschlossen, dann nicht mehr hinspringen
                 onEntry(id)
             }
             dismiss()

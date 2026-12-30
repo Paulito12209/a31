@@ -30,6 +30,8 @@ struct NoteView: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var saving: Task<Void, Never>?
     @State private var deleted = false
+    /// Eintrag verlassen: Verspätetes aus der Bildansicht nicht mehr zeigen
+    @State private var left = false
     @State private var busy = false
     @ScaledMetric(relativeTo: .body) private var scaledLine = Paper.line
 
@@ -96,6 +98,7 @@ struct NoteView: View {
     }
 
     private func askDelete(_ image: LogImage) {
+        guard !left else { return }
         panels.ask(PanelQuestion(title: "Bild löschen?") {
             model.deleteImage(image)
             reloadImages()
@@ -308,6 +311,7 @@ struct NoteView: View {
     }
 
     private func addCaption(_ image: LogImage) {
+        guard !left else { return }
         var id = entry?.notes.first { $0.imageId == image.id }?.id
         if id == nil {
             id = model.change { try $0.addNote(to: entryId, imageId: image.id) }
@@ -342,6 +346,7 @@ struct NoteView: View {
     // MARK: Laden und Speichern
 
     private func load() {
+        left = false
         guard entry == nil, let e = try? model.store?.logEntry(entryId) else { return }
         entry = e
         title = e.title
@@ -390,7 +395,9 @@ struct NoteView: View {
 
     /// Beim Verlassen sichern; ein ganz leerer Eintrag verschwindet wieder.
     private func leave() {
-        guard !deleted, viewer == nil, !camera, !pickPhotos else { return }
+        guard viewer == nil, !camera, !pickPhotos else { return }
+        left = true
+        guard !deleted else { return }
         saving?.cancel()
         save()
         guard !busy, let e = try? model.store?.logEntry(entryId) else { return }

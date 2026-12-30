@@ -82,7 +82,8 @@ private struct SwipeBack: UIViewControllerRepresentable {
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             guard let pop = navigationController?.interactivePopGestureRecognizer, pop.delegate !== self else { return }
-            before = pop.delegate
+            // Ein Eintrag ersetzt einen anderen: das Original von iOS merken, nicht den alten Eintrag
+            before = (pop.delegate as? Controller)?.before ?? pop.delegate
             pop.delegate = self
         }
 

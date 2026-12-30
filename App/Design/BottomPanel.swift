@@ -20,6 +20,7 @@ private struct BottomPanel<Panel: View>: ViewModifier {
     @ViewBuilder let panel: () -> Panel
     /// So weit ist das Blatt gerade nach unten gezogen
     @State private var drag: CGFloat = 0
+    @GestureState private var dragging = false
 
     func body(content: Content) -> some View {
         content
@@ -38,6 +39,11 @@ private struct BottomPanel<Panel: View>: ViewModifier {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(isPresented) // beim Ausblenden geht die Seite dahinter schon wieder
                 .animation(.smooth(duration: 0.35), value: isPresented)
+            }
+            .onChange(of: isPresented) { _, new in if new { drag = 0 } } // auch wenn es noch beim Ausblenden war
+            .onChange(of: dragging) { _, new in
+                // iOS hat die Bewegung abgebrochen, `onEnded` kommt dann nicht
+                if !new, isPresented, drag != 0 { withAnimation(.snappy) { drag = 0 } }
             }
     }
 
@@ -65,6 +71,7 @@ private struct BottomPanel<Panel: View>: ViewModifier {
         .offset(y: drag)
         .gesture(
             DragGesture(coordinateSpace: .global)
+                .updating($dragging) { _, on, _ in on = true }
                 .onChanged { drag = $0.translation.height > 0 ? $0.translation.height : $0.translation.height * 0.1 }
                 .onEnded { g in
                     if g.translation.height > 80 || g.predictedEndTranslation.height > 200 { close() } else { withAnimation(.snappy) { drag = 0 } }

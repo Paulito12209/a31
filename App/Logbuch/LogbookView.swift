@@ -86,6 +86,7 @@ struct LogbookView: View {
         .onChange(of: bar.showEntry, initial: true) { _, id in
             guard let id else { return }
             bar.showEntry = nil
+            sorting = false
             path = [id]
         }
         .onChange(of: path) { _, new in
@@ -93,7 +94,12 @@ struct LogbookView: View {
             bar.collapsed = false
         }
         .onChange(of: bar.tab) { _, new in
-            if new != .log { sorting = false }
+            if new != .log {
+                sorting = false
+                // Mediathek und Kamera brauchen einen Moment, sie sollen nicht über der nächsten Seite aufgehen
+                pickPhotos = false
+                camera = false
+            }
             if new != .log, query.isEmpty { closeSearch() }
         }
         .onChange(of: typing) { _, new in
@@ -310,7 +316,7 @@ struct LogbookView: View {
     }
 
     private func create() {
-        if let id = model.change({ try $0.createLogEntry() }) { path.append(id) }
+        if let id = model.change({ try $0.createLogEntry() }) { path = [id] } // ersetzt einen noch offenen Eintrag
     }
 }
 
@@ -374,7 +380,7 @@ private struct LogCard: View {
     }
 }
 
-/// Noch kein Bild: oben die Kamera, darunter „aus Fotos“. So groß wie ein Bild in der Liste.
+/// Noch kein Bild: oben die Kamera, darunter „Fotos“. So groß wie ein Bild in der Liste.
 private struct PhotoTile: View {
     static let size = CGSize(width: 96, height: 112)
     static let radius: CGFloat = 14
@@ -392,7 +398,7 @@ private struct PhotoTile: View {
             }
             .accessibilityLabel("Foto aufnehmen")
             Button(action: library) {
-                Text("aus Fotos").font(.app(13, .medium, relativeTo: .caption)).underline().foregroundStyle(Theme.muted)
+                Text("Fotos").font(.app(13, .medium, relativeTo: .caption)).underline().foregroundStyle(Theme.muted)
                     .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6)
                     .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             }
