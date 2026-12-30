@@ -418,8 +418,8 @@ private struct DayView: View {
     var body: some View {
         let look = DayLook(day, model: model)
         let (own, season, motif, snow) = (look.own, look.season, look.motif, look.snow)
-        // Freier Tag: die nächste Schicht danach. Bei vergangenen Tagen gibt es nichts anzukündigen.
-        let shown = own ?? (day >= model.today ? model.nextShift(after: max(Date(), Dates.startOfDay(day))) : nil)
+        // Nur wer heute frei hat, sieht die nächste Schicht. An anderen freien Tagen ruht sich der Bär einfach aus.
+        let shown = own ?? (day == model.today ? model.nextShift(after: Date()) : nil)
         VStack(alignment: .leading, spacing: 2) {
             Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
                 .font(.serif(32)).lineLimit(1)
@@ -486,7 +486,7 @@ private struct DayView: View {
     private func captionText(_ own: Shift?, next: Shift?) -> (String, String?) {
         guard let own else {
             if let next { return ("Nächste Schicht · \(Dates.weekdayDayMonth(Dates.dayKey(next.start)))", nil) }
-            return (day >= model.today ? "Keine weitere Schicht eingetragen" : "Keine Schicht eingetragen", nil)
+            return (day == model.today ? "Keine weitere Schicht eingetragen" : "Keine Schicht eingetragen", nil)
         }
         if let c = own.conflict { return (c.cancelled ? "Im neuen Plan gestrichen" : "Neuer Plan: \(Dates.timeRange(c.start, c.end))", "exclamationmark.circle") }
         let (text, icon) = origin(own)
