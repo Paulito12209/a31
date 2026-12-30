@@ -1,16 +1,19 @@
 import A31Core
 import SwiftUI
 
+/// Handy, das den Plan scannt, gehalten von den Tatzen des Bären.
 struct ScanningBear: View {
-    /// `nil`: ohne Bär, nur ein Zeichen
+    /// `nil`: dasselbe Handy ohne Tatzen
     let color: BearColor?
+    /// Das Handy steht im Bild rechts, weil links ein Arm liegt. Ohne Tatzen auf Wunsch in die Mitte rücken.
+    var centered = false
 
     var body: some View {
         if let color {
             bear(color)
         } else {
-            Image(systemName: "doc.text.viewfinder").font(.system(size: 60, weight: .medium)).foregroundStyle(Theme.text)
-                .frame(maxHeight: .infinity)
+            Image(.scanPhone).resizable().scaledToFit()
+                .visualEffect { [centered] content, g in content.offset(x: centered ? -g.size.width * 43 / 280 : 0) }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

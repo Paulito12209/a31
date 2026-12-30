@@ -103,7 +103,7 @@ struct ScanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 EmptyHint(title: "Aushang fotografieren", text: "Die App sucht die Zeile von „\(model.name ?? "")“ und trägt deine Schichten ein.") {
-                    ScanningBear(color: model.mascot).frame(height: 106)
+                    ScanningBear(color: model.mascot, centered: true).frame(height: 106)
                         .overlay(alignment: .topLeading) {
                             if model.showsMascot { Image(systemName: "camera.viewfinder").padding(4) }
                         }

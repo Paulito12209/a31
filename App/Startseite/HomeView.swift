@@ -5,12 +5,10 @@ struct HomeView: View {
     enum Sheet: Identifiable {
         /// Mit Fotos: gleich lesen. Leer: erst Kamera oder Fotos wählen.
         case scan([Data])
-        case guide
         case shift(DayKey)
         var id: String {
             switch self {
             case .scan: return "scan"
-            case .guide: return "guide"
             case .shift(let day): return "shift-\(day)"
             }
         }
@@ -60,7 +58,6 @@ struct HomeView: View {
         .sheet(item: $sheet) { s in
             switch s {
             case .scan(let pages): ScanView(photos: pages) { monday in goTo(weekOf: monday) }
-            case .guide: GuideView()
             case .shift(let d): ShiftEditor(day: d) { day = $0 }
             }
         }
@@ -149,7 +146,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
             WeekStrip(day: $day).padding(.top, 18) // die Pille steht mittig zwischen Kante und Tagen
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
-            guideSection.padding(.horizontal, Theme.screenPadding).padding(.top, 30)
+            guideSection.padding(.top, 30)
         }
         .padding(.top, 18)
         .padding(.bottom, 24)
@@ -180,8 +177,14 @@ struct HomeView: View {
                         .deco(80, Theme.decoOnSky, x: 18, y: -30)
                         .background(Theme.sky)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    smallTile("Logbuch", "Neuer Eintrag", icon: "square.and.pencil", ink: Theme.text, label: "Logbuch: neuer Eintrag") { bar.add(on: .log) }
-                        .deco(70, Theme.primary, x: 24, y: -24)
+                    smallTile("Logbuch", "Neuer Eintrag", ink: Theme.text, label: "Logbuch: neuer Eintrag") { bar.add(on: .log) }
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "square.and.pencil").font(.system(size: 21, weight: .semibold)).foregroundStyle(Theme.onPrimary)
+                                .frame(width: 28, height: 28)
+                                .padding(.top, 8).padding(.trailing, 11)
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                        .deco(86, Theme.primary, x: 20, y: -32)
                         .background(Theme.surface)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                 }
@@ -193,23 +196,8 @@ struct HomeView: View {
 
     private var guideSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SerifHeading(before: "So ", serif: "geht’s").foregroundStyle(Theme.text)
-            Button { sheet = .guide } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "book").font(.system(size: 20, weight: .medium))
-                        .frame(width: 46, height: 46).background(Theme.soft, in: Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Anleitung").font(.app(19, .bold, relativeTo: .title3))
-                        Text("Alles kurz erklärt").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "arrow.right").font(.system(size: 18, weight: .semibold))
-                }
-                .foregroundStyle(Theme.text)
-                .card(padding: 16)
-            }
-            .buttonStyle(PressableCard())
-            .accessibilityElement(children: .combine)
+            SerifHeading(before: "So ", serif: "geht’s").foregroundStyle(Theme.text).padding(.horizontal, Theme.screenPadding)
+            GuideCards()
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -301,7 +289,7 @@ struct HomeView: View {
         }
     }
 
-    private func smallTile(_ top: String, _ title: String, icon: String, ink: Color, label: String, action: @escaping () -> Void) -> some View {
+    private func smallTile(_ top: String, _ title: String, icon: String? = nil, ink: Color, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(top).font(.app(13, .semibold, relativeTo: .footnote)).opacity(0.85)
@@ -309,7 +297,7 @@ struct HomeView: View {
                 HStack(alignment: .bottom) {
                     Text(title).font(.app(19, .bold, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 4)
-                    Image(systemName: icon).font(.system(size: 18, weight: .semibold))
+                    if let icon { Image(systemName: icon).font(.system(size: 18, weight: .semibold)) }
                 }
             }
             .foregroundStyle(ink)
