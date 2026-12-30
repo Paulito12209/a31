@@ -41,6 +41,8 @@ struct SettingsView: View {
     @State private var pull = PullProgress()
     /// Platz, den die Leiste unten über dem sicheren Bereich braucht
     @State private var barSpace: CGFloat = 0
+    /// Einzug, den iOS den Abschnittstiteln gibt, je nach iPhone verschieden
+    @State private var headerInset: CGFloat = 36
 
     var body: some View {
         @Bindable var model = model
@@ -52,11 +54,13 @@ struct SettingsView: View {
                             .textContentType(.name).autocorrectionDisabled().submitLabel(.done)
                             .onSubmit(saveName)
                     } header: {
-                        VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 26) {
                             SerifHeading(before: "Ein", serif: "stellungen").foregroundStyle(Theme.text)
+                                .offset(x: Theme.screenPadding - headerInset) // bündig mit den Überschriften der anderen Seiten
                             title("Name im Schichtplan")
                         }
                         .textCase(nil)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("form")).minX } action: { headerInset = $0 }
                     }
 
                     reminders
@@ -108,6 +112,7 @@ struct SettingsView: View {
                 .themedRows()
                 .id(Theme.current) // Trennlinien übernehmen eine neue Farbe sonst erst beim nächsten Öffnen
             }
+            .coordinateSpace(.named("form"))
             .scrollIndicators(.never)
             .listSectionSpacing(30)
             .font(.app(16))

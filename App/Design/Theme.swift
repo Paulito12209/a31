@@ -314,7 +314,7 @@ struct SectionHeader: View {
     var color = Theme.text
     var body: some View {
         Text(title)
-            .font(.app(20, .bold, relativeTo: .title3))
+            .font(.app(20, .semibold, relativeTo: .title3))
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
