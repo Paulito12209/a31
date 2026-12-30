@@ -39,8 +39,7 @@ struct HomeView: View {
                     top.zIndex(1) // Pfoten und Decke hängen über die Kante der Fläche darunter
                     page
                 }
-                // Zäher als sonst: der Inhalt folgt dem Finger beim Ziehen nach unten nur ein Stück
-                .visualEffect { content, g in content.offset(y: -0.35 * max(0, g.frame(in: .scrollView).minY)) }
+                .pullDamped()
             }
             .background(Theme.day.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { backToToday }

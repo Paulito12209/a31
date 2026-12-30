@@ -218,10 +218,15 @@ extension View {
         }
     }
 
-    /// Einheitliches Blatt: Hintergrund, Titel immer in der Mitte und „Fertig“/„Abbrechen“ links oben.
+    /// Einheitliches Blatt: Hintergrund, Titel immer in der Mitte und „Abbrechen“ links oben.
     /// Würde der Text den Titel verschieben, steht dort ein X.
     func sheetTitle(_ title: String, cancel: String = "Abbrechen", onCancel: @escaping () -> Void) -> some View {
-        modifier(SheetTitle(title: title, cancel: cancel, onCancel: onCancel))
+        modifier(SheetTitle(title: title, cancel: cancel, placement: .cancellationAction, onCancel: onCancel))
+    }
+
+    /// Blatt nur zum Lesen: „Fertig“ steht wie in iOS üblich rechts oben.
+    func sheetTitle(_ title: String, onDone: @escaping () -> Void) -> some View {
+        modifier(SheetTitle(title: title, cancel: "Fertig", placement: .topBarTrailing, onCancel: onDone))
     }
 }
 
@@ -229,6 +234,7 @@ private struct SheetTitle: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize // Titel wächst mit, also neu messen
     let title: String
     let cancel: String
+    let placement: ToolbarItemPlacement
     let onCancel: () -> Void
     @State private var width: CGFloat = 0
 
@@ -243,7 +249,7 @@ private struct SheetTitle: ViewModifier {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: placement) {
                     Button(action: onCancel) {
                         if fits { Text(cancel) } else { Image(systemName: "xmark") }
                     }

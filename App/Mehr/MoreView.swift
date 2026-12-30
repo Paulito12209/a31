@@ -30,6 +30,7 @@ struct MoreView: View {
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
+                .pullDamped()
             }
             .tabScreen(.more)
             .pullsSettings(pull)

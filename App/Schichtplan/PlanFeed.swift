@@ -43,10 +43,11 @@ struct PlansView: View {
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, PageHeader.top)
                 .padding(.bottom, 28)
+                .pullDamped()
             }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, new in scrolled = new }
             .tabScreen(.plans)
-            .pullsSettings(pull, below: PageHeader.bottom)
+            .pullsSettings(pull)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
         }

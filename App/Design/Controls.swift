@@ -48,7 +48,7 @@ struct Swatch<Value: Hashable>: Identifiable {
     var id: Value { value }
 }
 
-/// Zeile mit Farbkreis und Name rechts, sieht aus wie `MenuRow` und öffnet ein `SwatchSheet`.
+/// Zeile mit Farbkreis und Name rechts, sieht aus wie `MenuRow` und öffnet ein `bottomPanel` mit `SwatchGrid`.
 struct SwatchRow<Value: Hashable>: View {
     let title: String
     let current: Swatch<Value>
@@ -71,33 +71,14 @@ struct SwatchRow<Value: Hashable>: View {
     }
 }
 
-/// Blatt von unten mit allen Farben. Bleibt nach der Wahl offen, damit man vergleichen kann.
-struct SwatchSheet<Value: Hashable>: View {
-    @Environment(\.dismiss) private var dismiss
-    let title: String
+/// Alle Farben für ein `bottomPanel`. Bleibt nach der Wahl offen, damit man vergleichen kann.
+struct SwatchGrid<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [Swatch<Value>]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 4)
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 20) { ForEach(options) { button($0) } }
-                    .padding(.horizontal, Theme.screenPadding)
-                    .padding(.vertical, 16)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .sheetTitle(title, cancel: "Fertig") { dismiss() }
-            // Der Titel der Leiste behält seine Farbe, solange das Blatt offen ist. Dieser wechselt mit.
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(title).font(.app(17, .semibold)).foregroundStyle(Theme.text).dynamicTypeSize(...DynamicTypeSize.xxLarge).accessibilityAddTraits(.isHeader)
-                }
-            }
-        }
-        .tint(Theme.accent)
-        .presentationDetents([.height(options.count > 4 ? 300 : 200), .large])
-        .presentationDragIndicator(.visible)
+        LazyVGrid(columns: columns, spacing: 20) { ForEach(options) { button($0) } }
     }
 
     private func button(_ swatch: Swatch<Value>) -> some View {

@@ -241,7 +241,7 @@ struct PrivacyView: View {
 
     var body: some View {
         NavigationStack {
-            PrivacyList().sheetTitle("Was heißt „Privat“?", cancel: "Fertig") { dismiss() }
+            PrivacyList().sheetTitle("Was heißt „Privat“?", onDone: { dismiss() })
         }
         .presentationDetents([.large])
     }

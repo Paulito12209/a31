@@ -114,14 +114,14 @@ struct SettingsView: View {
             .overlay { CloseBar(progress: pull, space: $barSpace, close: close) }
             .ownHeader()
         }
-        .sheet(isPresented: $choosingTheme) {
-            SwatchSheet(title: "Thema", selection: Binding(
+        .bottomPanel("Thema", isPresented: $choosingTheme) {
+            SwatchGrid(selection: Binding(
                 get: { Theme.current },
                 set: { theme in model.change { try $0.setTheme(theme) } }
             ), options: AppTheme.allCases.map(\.swatch))
         }
-        .sheet(isPresented: $choosingBear) {
-            SwatchSheet(title: "Bärenfarbe", selection: Binding(
+        .bottomPanel("Bärenfarbe", isPresented: $choosingBear) {
+            SwatchGrid(selection: Binding(
                 get: { model.bearColor },
                 set: { color in model.change { try $0.setBearColor(color) } }
             ), options: BearColor.allCases.map(\.swatch))

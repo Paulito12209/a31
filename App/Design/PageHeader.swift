@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Kopfzeile einer Hauptseite, steht immer fest, auch beim Herunterziehen: erst groß links, dann klein in der Mitte.
+/// Kopfzeile einer Hauptseite, bleibt beim Scrollen oben stehen und geht beim Herunterziehen mit: erst groß links, dann klein in der Mitte.
 /// Der Knopf rechts bleibt dabei immer erreichbar. Gehört als Erstes in den Inhalt der Scroll-Ansicht.
 struct PageHeader: View {
     /// Abstand zum oberen Rand, zugleich der Innenabstand der Seite
@@ -53,7 +53,7 @@ struct PageHeader: View {
         .foregroundStyle(Theme.text)
         .background { HeaderBackdrop(above: 160, below: Self.bottom - Self.top - 44, line: line) }
         .animation(.easeOut(duration: 0.18), value: compact)
-        .pinned(at: Self.top)
+        .sticky(at: Self.top)
         .zIndex(2)
     }
 }
@@ -75,11 +75,6 @@ struct HeaderBackdrop: View {
 }
 
 extension View {
-    /// Steht in der Scroll-Ansicht immer bei `top`, egal wohin gescrollt oder gezogen wird.
-    func pinned(at top: CGFloat) -> some View {
-        visualEffect { content, g in content.offset(y: top - g.frame(in: .scrollView).minY) }
-    }
-
     /// Bleibt in der Scroll-Ansicht bei `top` stehen, statt nach oben zu verschwinden.
     func sticky(at top: CGFloat) -> some View {
         visualEffect { content, g in content.offset(y: max(0, top - g.frame(in: .scrollView).minY)) }

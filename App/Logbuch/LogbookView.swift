@@ -44,10 +44,11 @@ struct LogbookView: View {
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, PageHeader.top)
                 .padding(.bottom, 80) // Platz für die Knöpfe über der Leiste
+                .pullDamped()
             }
             .scrollDismissesKeyboard(.immediately)
             .tabScreen(.log, collapses: true)
-            .pullsSettings(pull, below: PageHeader.bottom)
+            .pullsSettings(pull)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
             .overlay(alignment: .bottom) { if hasEntries { tools } }

@@ -18,22 +18,26 @@ extension View {
 
 extension View {
     /// Für jede Hauptseite: ganz oben nach unten ziehen öffnet die Einstellungen, mit spürbarem Klick.
-    /// `below`: Höhe der feststehenden Kopfzeile, der Hinweis erscheint darunter.
-    func pullsSettings(_ progress: PullProgress, below header: CGFloat = 0) -> some View {
-        modifier(PullsSettings(progress: progress, header: header))
+    /// Der Hinweis erscheint über der Überschrift. Der Inhalt braucht dazu `pullDamped`.
+    func pullsSettings(_ progress: PullProgress) -> some View {
+        modifier(PullsSettings(progress: progress))
+    }
+
+    /// Für den ganzen Inhalt der Scroll-Ansicht: folgt dem Finger beim Ziehen nach unten zäher als sonst.
+    func pullDamped() -> some View {
+        visualEffect { content, g in content.offset(y: -0.35 * max(0, g.frame(in: .scrollView).minY)) }
     }
 }
 
 private struct PullsSettings: ViewModifier {
     @Environment(TabBarState.self) private var bar
     let progress: PullProgress
-    let header: CGFloat
 
     func body(content: Content) -> some View {
         content
             .scrollBounceBehavior(.always)
             .pullAction(.top, distance: 200, progress: progress, action: bar.openSettings)
-            .overlay(alignment: .top) { PullHint(progress: progress).padding(.top, header + 6) }
+            .overlay(alignment: .top) { PullHint(progress: progress).padding(.top, 6) }
     }
 }
 

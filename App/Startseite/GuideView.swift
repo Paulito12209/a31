@@ -56,7 +56,7 @@ struct GuideView: View {
                 }
                 .padding(Theme.screenPadding)
             }
-            .sheetTitle("So geht’s", cancel: "Fertig") { dismiss() }
+            .sheetTitle("So geht’s", onDone: { dismiss() })
         }
     }
 }
