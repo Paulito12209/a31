@@ -418,8 +418,10 @@ private struct DayView: View {
     var body: some View {
         let look = DayLook(day, model: model)
         let (own, season, motif, snow) = (look.own, look.season, look.motif, look.snow)
-        // Nur wer heute frei hat, sieht die nächste Schicht. An anderen freien Tagen ruht sich der Bär einfach aus.
-        let shown = own ?? (day == model.today ? model.nextShift(after: Date()) : nil)
+        // Heute frei und morgen Schicht: die von morgen groß zeigen. Liegt sie weiter weg, steht sie nur in der kleinen Zeile.
+        // An allen anderen freien Tagen ruht sich der Bär einfach aus.
+        let next = own == nil && day == model.today ? model.nextShift(after: Date()) : nil
+        let shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
         VStack(alignment: .leading, spacing: 2) {
             Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
                 .font(.serif(32)).lineLimit(1)
@@ -427,7 +429,7 @@ private struct DayView: View {
                 .padding(.trailing, 46)
                 .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
                 .accessibilityAddTraits(.isHeader)
-            caption(own, next: shown, snow: snow)
+            caption(own, next: next, snow: snow)
             if let shown {
                 Spacer(minLength: 0)
                 // Groß und mittig: vor dem Baum, der Bär darf sie unten etwas verdecken. Am freien Tag zurückgenommen, sie gilt ja nicht heute
