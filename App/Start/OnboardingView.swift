@@ -116,10 +116,12 @@ private struct NameView: View {
 
     var body: some View {
         GeometryReader { area in
+            // Der Bär bekommt den Platz, den Text und Feld (157) übrig lassen
+            let art = min(150, max(54, area.size.height - 157))
             ScrollView {
                 VStack(spacing: 20) {
                     OnboardingArt(scene: .name)
-                        .frame(height: min(164, max(54, area.size.height - 215)))
+                        .frame(height: art)
                     Text("Schreib ihn wie im Plan, damit A31 deine Zeile findet.")
                         .font(.app(16)).foregroundStyle(Theme.muted)
                     TextField("Vor- und Nachname", text: $name)
@@ -136,7 +138,9 @@ private struct NameView: View {
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.tileRadius))
                         .overlay(RoundedRectangle(cornerRadius: Theme.tileRadius).strokeBorder(focused ? Theme.sky : Theme.border, lineWidth: 1.5))
                     Label("Nur auf diesem iPhone · Ohne Konto", systemImage: "lock")
-                        .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                        .font(.app(13, relativeTo: .footnote)).foregroundStyle(Theme.muted.opacity(0.75))
+                        // Nebensache: Ist es mit Tastatur eng, macht er dem Bären Platz
+                        .opacity(area.size.height - art >= 190 ? 1 : 0)
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Theme.screenPadding)
