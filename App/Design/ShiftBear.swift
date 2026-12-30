@@ -14,9 +14,11 @@ struct ShiftBear: View {
                 DayOffBear(season: season, color: color)
             } else {
                 Image(.workingBear).resizable().scaledToFit().fur(color)
-                    .overlay(alignment: .topTrailing) {
+                    .overlay(alignment: .bottomLeading) {
+                        // Links neben dem Bären, rechts oben steht die Uhrzeit
                         SeasonalDetail(season: season).frame(width: 20 * scale, height: 19 * scale)
-                            .padding(.trailing, 6 * scale)
+                            .padding(.bottom, 14 * scale)
+                            .offset(x: -20 * scale)
                     }
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: symbol)

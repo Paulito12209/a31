@@ -102,8 +102,10 @@ struct HomeView: View {
 
     /// Begrüßung und der Tag, bis an den oberen Rand.
     private var top: some View {
-        let snow = DayLook(focus, model: model).snow
-        return VStack(spacing: 0) {
+        let look = DayLook(focus, model: model)
+        let snow = look.snow
+        let weeks = Dates.daysBetween(Dates.monday(of: model.today), Dates.monday(of: focus)) / 7
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 // Immer eine Zeile, lange Namen enden mit „…“
                 Text(greeting).font(.app(24, .bold, relativeTo: .title)).lineLimit(1).truncationMode(.tail).accessibilityLabel(greeting).accessibilityAddTraits(.isHeader)
@@ -112,11 +114,18 @@ struct HomeView: View {
             }
             .foregroundStyle(Theme.onDay)
             .padding(.horizontal, Theme.screenPadding)
+            // Welche Woche und woher die Schicht kommt, in einer Zeile unter dem Gruß
+            Text([Dates.weekRelativeLabel(weeks), look.caption].compactMap { $0 }.joined(separator: " · "))
+                .font(.app(14, .medium, relativeTo: .footnote)).lineLimit(1).minimumScaleFactor(0.85)
+                .foregroundStyle(Theme.onDay).opacity(0.75)
+                .contentTransition(.opacity)
+                .padding(.horizontal, Theme.screenPadding)
+                .padding(.top, -4)
             DayPager(day: $day, edit: { sheet = .shift($0) }).padding(.top, 16)
         }
         .padding(.bottom, 22)
         .background {
-            if snow { Snowfall(clear: 136).padding(.top, -70).transition(.opacity) }
+            if snow { Snowfall(clear: 85).padding(.top, -70).transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.25), value: snow)
         .deco(200, Theme.decoOnDay, x: 52, y: -110)
@@ -129,20 +138,11 @@ struct HomeView: View {
     private var page: some View {
         let monday = Dates.monday(of: focus)
         return VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(Dates.weekRelativeLabel(Dates.daysBetween(Dates.monday(of: model.today), monday) / 7))
-                    .font(.app(13, .medium, relativeTo: .footnote)).foregroundStyle(Theme.muted)
-                Text("KW \(Dates.isoWeek(monday))")
-                    .font(.app(13, .semibold, relativeTo: .footnote)).foregroundStyle(Theme.navy)
-                    .padding(.horizontal, 10).padding(.vertical, 3)
-                    .background(Theme.sky, in: Capsule())
-                    .accessibilityLabel("Kalenderwoche \(Dates.isoWeek(monday))")
-            }
-            .lineLimit(1)
-            .contentTransition(.opacity)
-            .accessibilityElement(children: .combine)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, Theme.screenPadding)
+            Text("KW \(Dates.isoWeek(monday))")
+                .font(.app(15, .bold, relativeTo: .footnote)).foregroundStyle(Theme.sky)
+                .contentTransition(.opacity)
+                .accessibilityLabel("Kalenderwoche \(Dates.isoWeek(monday))")
+                .frame(maxWidth: .infinity)
             WeekStrip(day: $day).padding(.top, 10)
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
         }
@@ -295,6 +295,11 @@ private struct DayLook {
     let motif: Shift.Motif?
     let christmas: Bool
     let snow: Bool
+    /// Die Schicht mit Uhrzeit und Kästchen. Heute frei und morgen Schicht: die von morgen.
+    /// An allen anderen freien Tagen ruht sich der Bär einfach aus.
+    let shown: Shift?
+    /// Woher die Schicht kommt oder, heute frei, wann die nächste ist
+    let caption: String?
 
     init(_ day: DayKey, model: AppModel) {
         own = model.shift(on: day)
@@ -302,6 +307,32 @@ private struct DayLook {
         motif = own == nil ? .dayOff : own?.motif
         christmas = motif != nil && season == .christmas
         snow = christmas || (motif == .dayOff && season.isWinter)
+        let next = own == nil && day == model.today ? model.nextShift(after: Date()) : nil
+        shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
+        if let own {
+            caption = Self.caption(own)
+        } else if day == model.today {
+            caption = next.map { "Nächste Schicht: \(Dates.weekdayDayMonth(Dates.dayKey($0.start)))" } ?? "Keine weitere Schicht"
+        } else {
+            caption = nil
+        }
+    }
+
+    private static func caption(_ s: Shift) -> String {
+        if let c = s.conflict { return c.cancelled ? "Im neuen Plan gestrichen" : "Neuer Plan: \(Dates.timeRange(c.start, c.end))" }
+        guard let note = s.note, !note.isEmpty else { return origin(s) }
+        return "\(origin(s)) · \(note)"
+    }
+
+    private static func origin(_ s: Shift) -> String {
+        guard let own = s.own else { return s.isCancelled ? "Gestrichen" : "Laut Schichtplan" }
+        if let sick = s.sick { return "Krank ab \(Dates.time(sick.from))" }
+        if own.isSick { return "Krank" }
+        switch own.kind {
+        case .off: return "Frei"
+        case .changed: return "Von dir geändert"
+        case .added: return "Von dir eingetragen"
+        }
     }
 }
 
@@ -352,7 +383,7 @@ struct WeekStrip: View {
         Button {
             withAnimation(.smooth) { day = clamp(Dates.monday(of: day ?? model.today, movedBy: weeks)) }
         } label: {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted).frame(width: 28, height: 70).contentShape(Rectangle())
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.border).frame(width: 28, height: 70).contentShape(Rectangle())
         }
         .accessibilityLabel(label)
     }
@@ -405,11 +436,11 @@ struct DayPager: View {
 
     /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Der Platz für die Schrift wächst mit ihr,
     /// die 56 Punkte für Bär und Baum bleiben.
-    @ScaledMetric(relativeTo: .body) private var text: CGFloat = 200
+    @ScaledMetric(relativeTo: .body) private var text: CGFloat = 184
 }
 
 /// Jeder Tag hat denselben Aufbau, damit beim Wechseln nichts springt:
-/// Tag, eine kleine Zeile, die Uhrzeit, unten die Kästchen.
+/// Tag, die Uhrzeit, unten die Kästchen.
 private struct DayView: View {
     @Environment(AppModel.self) private var model
     let day: DayKey
@@ -417,11 +448,7 @@ private struct DayView: View {
 
     var body: some View {
         let look = DayLook(day, model: model)
-        let (own, season, motif, snow) = (look.own, look.season, look.motif, look.snow)
-        // Heute frei und morgen Schicht: die von morgen groß zeigen. Liegt sie weiter weg, steht sie nur in der kleinen Zeile.
-        // An allen anderen freien Tagen ruht sich der Bär einfach aus.
-        let next = own == nil && day == model.today ? model.nextShift(after: Date()) : nil
-        let shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
+        let (own, season, motif, snow, shown) = (look.own, look.season, look.motif, look.snow, look.shown)
         VStack(alignment: .leading, spacing: 2) {
             Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
                 .font(.serif(36)).lineLimit(1)
@@ -429,7 +456,6 @@ private struct DayView: View {
                 .padding(.trailing, 46)
                 .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
                 .accessibilityAddTraits(.isHeader)
-            caption(own, next: next, snow: snow)
             if let shown {
                 Spacer(minLength: 0)
                 // Groß und mittig: unter dem Baum, der Bär darf sie unten etwas verdecken. Am freien Tag zurückgenommen, sie gilt ja nicht heute
@@ -465,47 +491,13 @@ private struct DayView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 22 : 14) }
+            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 6 : -2) }
         }
         .padding(.horizontal, Theme.screenPadding)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     // MARK: Zeilen
-
-    /// Die kleine Zeile unter dem Tag: woher die Schicht kommt oder wann die nächste ist.
-    private func caption(_ own: Shift?, next: Shift?, snow: Bool) -> some View {
-        let (text, icon) = captionText(own, next: next)
-        return HStack(spacing: 5) {
-            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .semibold)).accessibilityHidden(true) }
-            Text(text).font(.app(14, .medium, relativeTo: .footnote)).lineLimit(own == nil ? 2 : 1)
-        }
-        .opacity(0.75)
-        .background { if snow { SnowTextBackground() } }
-        .padding(.trailing, 46)
-    }
-
-    private func captionText(_ own: Shift?, next: Shift?) -> (String, String?) {
-        guard let own else {
-            if let next { return ("Nächste Schicht · \(Dates.weekdayDayMonth(Dates.dayKey(next.start)))", nil) }
-            return (day == model.today ? "Keine weitere Schicht eingetragen" : "Keine Schicht eingetragen", nil)
-        }
-        if let c = own.conflict { return (c.cancelled ? "Im neuen Plan gestrichen" : "Neuer Plan: \(Dates.timeRange(c.start, c.end))", "exclamationmark.circle") }
-        let (text, icon) = origin(own)
-        guard let note = own.note, !note.isEmpty else { return (text, icon) }
-        return ("\(text) · \(note)", icon)
-    }
-
-    private func origin(_ s: Shift) -> (String, String?) {
-        guard let own = s.own else { return s.isCancelled ? ("Gestrichen", "xmark") : ("Laut Schichtplan", nil) }
-        if let sick = s.sick { return ("Krank ab \(Dates.time(sick.from))", "cross.case.fill") }
-        if own.isSick { return ("Krank", "cross.case.fill") }
-        switch own.kind {
-        case .off: return ("Frei", "sun.max.fill")
-        case .changed: return ("Von dir geändert", "pencil")
-        case .added: return ("Von dir eingetragen", "pencil")
-        }
-    }
 
     private func time(_ s: Shift, muted: Bool) -> some View {
         Text(Dates.timeRange(s.start, s.end))
