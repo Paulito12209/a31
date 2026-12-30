@@ -9,6 +9,7 @@ struct NoteView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(TabBarState.self) private var tabBar
+    @Environment(ActionPanels.self) private var panels
     let entryId: String
 
     @State private var entry: LogEntry?
@@ -27,8 +28,6 @@ struct NoteView: View {
     @State private var camera = false
     @State private var pickPhotos = false
     @State private var picked: [PhotosPickerItem] = []
-    @State private var askDelete = false
-    @State private var deletingImage: LogImage?
     @State private var saving: Task<Void, Never>?
     @State private var deleted = false
     @State private var busy = false
@@ -92,23 +91,24 @@ struct NoteView: View {
             .ignoresSafeArea()
         }
         .fullScreenCover(item: $viewer) { start in
-            ImagePager(images: images, start: start.index, onNote: addCaption) { deletingImage = $0 }
+            ImagePager(images: images, start: start.index, onNote: addCaption) { askDelete($0) }
         }
-        .alert("Eintrag löschen?", isPresented: $askDelete) {
-            Button("Abbrechen", role: .cancel) {}
-            Button("Löschen", role: .destructive) {
-                deleted = true
-                saving?.cancel()
-                model.deleteEntry(entryId)
-                dismiss()
-            }
-        } message: {
-            Text(images.isEmpty ? "Der Text wird endgültig gelöscht." : "Text und Bilder werden endgültig gelöscht.")
-        }
-        .deleteAlert("Bild löschen?", item: $deletingImage) { image in
+    }
+
+    private func askDelete(_ image: LogImage) {
+        panels.ask(PanelQuestion(title: "Bild löschen?") {
             model.deleteImage(image)
             reloadImages()
-        }
+        })
+    }
+
+    private func showMore() {
+        panels.show(title.isEmpty ? "Eintrag" : title, [.delete(asking: .deleteEntry(hasImages: !images.isEmpty) {
+            deleted = true
+            saving?.cancel()
+            model.deleteEntry(entryId)
+            dismiss()
+        })])
     }
 
     // MARK: Blatt
@@ -148,9 +148,7 @@ struct NoteView: View {
                 ShareLink(item: shareText) { headerIcon("square.and.arrow.up") }
                     .disabled(shareText.isEmpty).opacity(shareText.isEmpty ? 0.4 : 1)
                     .accessibilityLabel("Text teilen")
-                Menu {
-                    Button("Löschen", systemImage: "trash", role: .destructive) { askDelete = true }
-                } label: { headerIcon("ellipsis") }
+                Button(action: showMore) { headerIcon("ellipsis") }
                     .accessibilityLabel("Mehr")
             }
             .padding(.horizontal, 2)
@@ -326,10 +324,9 @@ struct NoteView: View {
         picked = []
         busy = true
         Task {
-            var data: [Data] = []
-            for i in items { if let d = try? await i.loadTransferable(type: Data.self) { data.append(d) } }
-            if data.count < items.count { model.problem = "Nicht alle Bilder konnten geladen werden. Liegen sie in iCloud, brauchst du kurz Internet." }
-            add(data)
+            await model.addImages(items, to: entryId)
+            busy = false
+            withAnimation { reloadImages() }
         }
     }
 
@@ -398,6 +395,12 @@ struct NoteView: View {
         save()
         guard !busy, let e = try? model.store?.logEntry(entryId) else { return }
         if e.title.isEmpty, e.images.isEmpty, e.notes.allSatisfy({ $0.text.isEmpty }) { model.deleteEntry(entryId) }
+    }
+}
+
+extension PanelQuestion {
+    static func deleteEntry(hasImages: Bool, run: @escaping () -> Void) -> PanelQuestion {
+        PanelQuestion(title: "Eintrag löschen?", text: hasImages ? "Text und Bilder werden endgültig gelöscht." : "Der Text wird endgültig gelöscht.", run: run)
     }
 }
 

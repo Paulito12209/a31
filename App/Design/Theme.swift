@@ -183,6 +183,7 @@ struct PrimaryButton: ButtonStyle {
 
 struct SoftButton: ButtonStyle {
     var color = Theme.text
+    var fill = Theme.soft
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -190,7 +191,8 @@ struct SoftButton: ButtonStyle {
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 14)
-            .background(Theme.soft, in: Capsule())
+            .background(fill, in: Capsule())
+            .contentShape(Capsule())
             .pressed(configuration.isPressed)
     }
 }

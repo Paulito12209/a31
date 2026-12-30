@@ -86,7 +86,6 @@ struct SessionEditor: View {
     @State private var error: String?
     @State private var adding: TimeEventType?
     @State private var newTime = "12:00"
-    @State private var askDelete = false
 
     private var session: WorkSession? {
         model.tracking.sessions.first { $0.id == sessionId } ?? model.tracking.sessions.first { $0.start == start }
@@ -117,7 +116,7 @@ struct SessionEditor: View {
                         .card()
                         extra(session)
                         if let error { ErrorText(text: error) }
-                        Button("Ganze Schicht löschen") { askDelete = true }.buttonStyle(SoftButton(color: Theme.danger))
+                        AskButton(title: "Ganze Schicht löschen", question: PanelQuestion(title: "Schicht löschen?", text: "Die erfassten Zeiten dieser Schicht werden gelöscht.", run: delete))
                     }
                     .padding(Theme.screenPadding)
                 }
@@ -127,16 +126,13 @@ struct SessionEditor: View {
             .bottomBar { Button("Speichern", action: save).buttonStyle(PrimaryButton()) }
         }
         .onAppear { start = session?.start }
-        .alert("Schicht löschen?", isPresented: $askDelete) {
-            Button("Abbrechen", role: .cancel) {}
-            Button("Löschen", role: .destructive) {
-                let ids = events.map(\.id)
-                model.change { s in for id in ids { try s.deleteEvent(id) } }
-                dismiss()
-            }
-        } message: {
-            Text("Die erfassten Zeiten dieser Schicht werden gelöscht.")
-        }
+        .hostsActionPanel()
+    }
+
+    private func delete() {
+        let ids = events.map(\.id)
+        model.change { s in for id in ids { try s.deleteEvent(id) } }
+        dismiss()
     }
 
     @ViewBuilder

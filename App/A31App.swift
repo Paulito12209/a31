@@ -100,6 +100,7 @@ struct MainTabs: View {
                 bar.select(.log)
             }
         }
+        .hostsActionPanel()
         .environment(bar)
         .trackingConfirmation(model.asking ?? lastAsked, isPresented: $model.asking.isSet())
         .onChange(of: model.asking) { _, new in if let new { lastAsked = new } }

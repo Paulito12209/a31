@@ -147,6 +147,7 @@ final class TabBarState {
 struct FloatingTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
+    @Environment(ActionPanels.self) private var panels
     static let height: CGFloat = 68
     /// Knopf neben der Leiste, wenn die Reiter weggeklappt sind
     static let compactButton: CGFloat = 60
@@ -200,12 +201,11 @@ struct FloatingTabBar: View {
             } else if let label = bar.tab.addLabel {
                 Button { bar.add(on: bar.tab) } label: { plus }.accessibilityLabel(label)
             } else {
-                Menu {
-                    ForEach(AppTab.allCases.filter { $0.addLabel != nil }, id: \.self) { page in
-                        Button(page.addLabel ?? "", systemImage: page.addIcon) { bar.add(on: page) }
-                    }
+                Button {
+                    panels.show("Hinzufügen", AppTab.allCases.compactMap { page in
+                        page.addLabel.map { PanelAction(title: $0, icon: page.addIcon) { bar.add(on: page) } }
+                    })
                 } label: { plus }
-                    .menuStyle(.button)
                     .accessibilityLabel("Hinzufügen")
             }
         }
@@ -224,15 +224,15 @@ struct FloatingTabBar: View {
     private var trackingMenu: some View {
         let actions = TrackingState.allowed(model.tracking.status)
         let main = actions[0]
-        return Menu {
-            ForEach(actions) { a in Button(a.buttonLabel, systemImage: a.icon) { model.ask(a) } }
-            Button("Zeiten nachtragen", systemImage: "clock") { bar.add(on: .times) }
-        } label: { roundIcon(main.icon) } primaryAction: { model.ask(main) }
-            .menuStyle(.button)
+        return Button { model.ask(main) } label: { roundIcon(main.icon) }
             .accessibilityLabel(main.buttonLabel)
+            .holdPanel("Zeiterfassung") {
+                actions.map { a in PanelAction(title: a.buttonLabel, icon: a.icon) { model.ask(a) } }
+                    + [PanelAction(title: "Zeiten nachtragen", icon: "clock") { bar.add(on: .times) }]
+            }
     }
 
-    /// Angepinnte Reiter zeigen beim Gedrückthalten ein Menü.
+    /// Angepinnte Reiter zeigen beim Gedrückthalten ein Blatt.
     @ViewBuilder
     private func button(_ tab: AppTab) -> some View {
         let active = bar.active == tab
@@ -240,8 +240,8 @@ struct FloatingTabBar: View {
             if tab.isFixed {
                 Button { bar.select(tab) } label: { label(tab, active: active) }
             } else {
-                Menu { PinMenu(tab: tab, bar: bar) } label: { label(tab, active: active) } primaryAction: { bar.select(tab) }
-                    .menuStyle(.button)
+                Button { bar.select(tab) } label: { label(tab, active: active) }
+                    .holdPanel(tab.title) { bar.pinActions(tab) }
             }
         }
         .buttonStyle(PressableCard())
@@ -264,24 +264,14 @@ struct FloatingTabBar: View {
     }
 }
 
-/// Verschieben, anpinnen und entfernen: für die Leiste und die Karten unter „Mehr“.
-struct PinMenu: View {
-    let tab: AppTab
-    let bar: TabBarState
-
-    var body: some View {
-        if bar.layout.contains(tab) {
-            move("Nach links", "arrow.left", -1)
-            move("Nach rechts", "arrow.right", 1)
-            Button("Aus Tab-Leiste entfernen", systemImage: "pin.slash") { bar.toggle(tab) }
-        } else {
-            Button("An die Leiste anpinnen", systemImage: "pin") { bar.toggle(tab) }
-        }
-    }
-
-    @ViewBuilder
-    private func move(_ title: String, _ icon: String, _ step: Int) -> some View {
-        if bar.layout.canMove(tab, by: step) { Button(title, systemImage: icon) { withAnimation(.snappy) { bar.layout.move(tab, by: step) } } }
+extension TabBarState {
+    /// Verschieben, anpinnen und entfernen: für die Leiste und die Karten unter „Mehr“.
+    func pinActions(_ tab: AppTab) -> [PanelAction] {
+        guard layout.contains(tab) else { return [PanelAction(title: "An die Leiste anpinnen", icon: "pin") { self.toggle(tab) }] }
+        let moves = [("Nach links", "arrow.left", -1), ("Nach rechts", "arrow.right", 1)].filter { layout.canMove(tab, by: $0.2) }
+        return moves.map { title, icon, step in
+            PanelAction(title: title, icon: icon) { withAnimation(.snappy) { self.layout.move(tab, by: step) } }
+        } + [PanelAction(title: "Aus Tab-Leiste entfernen", icon: "pin.slash") { self.toggle(tab) }]
     }
 }
 

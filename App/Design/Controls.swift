@@ -368,14 +368,4 @@ extension View {
     func themedRows() -> some View {
         listRowBackground(Theme.surface).listRowSeparatorTint(Theme.border)
     }
-
-    /// Rückfrage vor dem Löschen, solange `item` gesetzt ist.
-    func deleteAlert<T>(_ title: String, item: Binding<T?>, message: @escaping (T) -> String? = { _ in nil }, delete: @escaping (T) -> Void) -> some View {
-        alert(title, isPresented: item.isSet(), presenting: item.wrappedValue) { value in
-            Button("Abbrechen", role: .cancel) {}
-            Button("Löschen", role: .destructive) { withAnimation { delete(value) } }
-        } message: { value in
-            if let text = message(value) { Text(text) }
-        }
-    }
 }

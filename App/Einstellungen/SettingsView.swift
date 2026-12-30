@@ -25,11 +25,11 @@ struct SettingsLayer: View {
 struct SettingsView: View {
     let close: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(ActionPanels.self) private var panels
 
     @State private var name = ""
     @State private var setting = ReminderSetting()
     @State private var loaded = false
-    @State private var askErase = false
     @State private var choosingTheme = false
     @State private var choosingBear = false
     @State private var lockBusy = false
@@ -85,7 +85,7 @@ struct SettingsView: View {
                     } header: { title("Deine Daten") }
 
                     Section {
-                        Button("Alle Daten löschen", role: .destructive) { askErase = true }.foregroundStyle(Theme.danger)
+                        Button("Alle Daten löschen", role: .destructive) { askErase() }.foregroundStyle(Theme.danger)
                     } footer: {
                         Text("A31 \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                             .font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
@@ -122,17 +122,19 @@ struct SettingsView: View {
             guard loaded, old != new else { return }
             model.change { try $0.save(new) }
         }
-        .alert("Alle Daten löschen?", isPresented: $askErase) {
-            Button("Abbrechen", role: .cancel) {}
-            Button("Endgültig löschen", role: .destructive) {
-                loaded = false
-                name = ""
-                model.eraseAll()
-                close()
-            }
-        } message: {
-            Text("Schichten, Zeiten, Logbuch und Fotos auf diesem iPhone werden gelöscht. Das lässt sich nicht rückgängig machen.")
-        }
+    }
+
+    private func askErase() {
+        panels.ask(PanelQuestion(
+            title: "Alle Daten löschen?",
+            text: "Schichten, Zeiten, Logbuch und Fotos auf diesem iPhone werden gelöscht. Das lässt sich nicht rückgängig machen.",
+            confirm: "Endgültig löschen"
+        ) {
+            loaded = false
+            name = ""
+            model.eraseAll()
+            close()
+        })
     }
 
     /// Abschnittstitel: deutlich größer als die Zeilen darunter.

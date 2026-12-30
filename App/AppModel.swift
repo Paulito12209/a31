@@ -1,4 +1,5 @@
 import A31Core
+import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -156,6 +157,14 @@ final class AppModel {
             change { try $0.addImage(to: entryId, file: saved.file, width: saved.width, height: saved.height) }
         }
         if failed > 0 { problem = failed == 1 ? "Ein Bild konnte nicht gelesen werden." : "\(failed) Bilder konnten nicht gelesen werden." }
+    }
+
+    /// Aus der Mediathek gewählte Bilder an einen Eintrag hängen.
+    func addImages(_ items: [PhotosPickerItem], to entryId: String) async {
+        var data: [Data] = []
+        for i in items { if let d = try? await i.loadTransferable(type: Data.self) { data.append(d) } }
+        if data.count < items.count { problem = "Nicht alle Bilder konnten geladen werden. Liegen sie in iCloud, brauchst du kurz Internet." }
+        await addImages(data, to: entryId)
     }
 
     func deleteImage(_ image: LogImage) {

@@ -59,10 +59,9 @@ struct MoreView: View {
             }
             .frame(minHeight: 116)
             .card(padding: 16)
-            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(PressableCard())
-        .contextMenu { PinMenu(tab: tab, bar: bar) }
+        .holdPanel(tab.title) { bar.pinActions(tab) }
         .overlay(alignment: .topTrailing) {
             Button { bar.toggle(tab) } label: {
                 Image(systemName: pinned ? "pin.fill" : "pin").font(.system(size: 17, weight: .semibold))

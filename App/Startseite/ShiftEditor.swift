@@ -48,6 +48,7 @@ struct ShiftEditor: View {
                 }
             }
         }
+        .hostsActionPanel()
         .onAppear(perform: load)
         .onChange(of: day) { load() }
     }
@@ -117,8 +118,8 @@ struct ShiftEditor: View {
                                 slot = t.slot
                             }
                         }
-                        .contextMenu {
-                            Button("Vorlage löschen", systemImage: "trash", role: .destructive) { model.change { try $0.deleteTemplate(t.id) } }
+                        .holdPanel(t.title(among: model.templates)) {
+                            [PanelAction(title: "Vorlage löschen", icon: "trash", destructive: true) { model.change { try $0.deleteTemplate(t.id) } }]
                         }
                     }
                     Chip(title: "Andere Zeit", detail: "selbst einstellen", selected: ownTime) { withAnimation(.snappy) { ownTime = true } }

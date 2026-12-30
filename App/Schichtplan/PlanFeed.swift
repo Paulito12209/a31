@@ -132,7 +132,6 @@ struct PlanFeed: View {
     let names: Bool
     let open: (PlanPhoto) -> Void
     @State private var shownWeeks = 4
-    @State private var deleting: PlanPhoto?
 
     private var weeks: [DateGroup<PlanPhoto>] { DateGroup.by(model.photos, key: \.weekStart) }
 
@@ -152,7 +151,9 @@ struct PlanFeed: View {
                             .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                     }
                     .buttonStyle(PressableCard())
-                    .contextMenu { Button("Löschen", systemImage: "trash", role: .destructive) { deleting = p } }
+                    .holdPanel(Dates.weekLabel(w.id)) {
+                        [.delete(asking: PanelQuestion(title: "Foto löschen?", text: "Deine Schichten bleiben eingetragen.") { model.deletePhoto(p) })]
+                    }
                     .accessibilityLabel("Schichtplan \(Dates.weekLabel(w.id))")
                 }
             }
@@ -160,7 +161,6 @@ struct PlanFeed: View {
                 Button("Ältere anzeigen") { withAnimation { shownWeeks += 4 } }.buttonStyle(SoftButton())
             }
         }
-        .deleteAlert("Foto löschen?", item: $deleting, message: { _ in "Deine Schichten bleiben eingetragen." }, delete: model.deletePhoto)
     }
 }
 

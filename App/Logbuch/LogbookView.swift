@@ -1,4 +1,5 @@
 import A31Core
+import PhotosUI
 import SwiftUI
 
 struct LogbookView: View {
@@ -15,7 +16,13 @@ struct LogbookView: View {
     @State private var pages = PageSwipe(Filter.allCases)
     @State private var position = ScrollPosition(edge: .top)
     @State private var oldestFirst = false
-    @State private var deleting: LogSummary?
+    /// Eintrag, der gerade ein Foto bekommt
+    @State private var photoTarget: String?
+    @State private var camera = false
+    @State private var pickPhotos = false
+    @State private var picked: [PhotosPickerItem] = []
+    /// Einträge, deren Bilder noch geladen werden
+    @State private var loading: Set<String> = []
     /// Suchfeld offen statt nur der Lupe
     @State private var searching = false
     @State private var sorting = false
@@ -93,9 +100,49 @@ struct LogbookView: View {
             // Tastatur weg und nichts gesucht: wieder nur die Lupe
             if !new, searching, query.isEmpty { closeSearch() }
         }
-        .deleteAlert("Eintrag löschen?", item: $deleting, message: {
-            $0.images.isEmpty ? "Der Text wird endgültig gelöscht." : "Text und Bilder werden endgültig gelöscht."
-        }, delete: { model.deleteEntry($0.id) })
+        .photosPicker(isPresented: $pickPhotos, selection: $picked, maxSelectionCount: 10, matching: .images)
+        .onChange(of: picked) { _, items in
+            guard !items.isEmpty else { return }
+            picked = []
+            addPhotos { await model.addImages(items, to: $0) }
+        }
+        .fullScreenCover(isPresented: $camera) {
+            CameraView { data in
+                camera = false
+                if let data { addPhotos { await model.addImages([data], to: $0) } }
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    // MARK: Foto direkt aus der Liste
+
+    private func takePhoto(_ entry: LogSummary) {
+        guard CameraView.isAvailable else { return choosePhotos(entry) }
+        photoTarget = entry.id
+        camera = true
+    }
+
+    private func choosePhotos(_ entry: LogSummary) {
+        photoTarget = entry.id
+        pickPhotos = true
+    }
+
+    private func addPhotos(_ add: @escaping (String) async -> Void) {
+        guard let id = photoTarget else { return }
+        loading.insert(id)
+        Task {
+            await add(id)
+            withAnimation { _ = loading.remove(id) }
+        }
+    }
+
+    private func actions(_ entry: LogSummary) -> [PanelAction] {
+        [
+            PanelAction(title: "Foto aufnehmen", icon: "camera") { takePhoto(entry) },
+            PanelAction(title: "Aus Fotos hinzufügen", icon: "photo.on.rectangle") { choosePhotos(entry) },
+            .delete(asking: .deleteEntry(hasImages: !entry.images.isEmpty) { model.deleteEntry(entry.id) }),
+        ]
     }
 
     private var hasEntries: Bool { model.entries.contains { !$0.isEmpty } }
@@ -231,9 +278,8 @@ struct LogbookView: View {
             ForEach(groups(visible)) { g in
                 WaveHeading(title: Dates.dayHeading(g.id)).padding(.top, 10)
                 ForEach(g.items) { entry in
-                    NavigationLink(value: entry.id) { LogCard(entry: entry) }
-                        .buttonStyle(PressableCard())
-                        .contextMenu { Button("Löschen", systemImage: "trash", role: .destructive) { deleting = entry } }
+                    LogCard(entry: entry, loading: loading.contains(entry.id), camera: { takePhoto(entry) }, library: { choosePhotos(entry) })
+                        .holdPanel(entry.title.isEmpty ? "Eintrag" : entry.title) { actions(entry) }
                 }
             }
         }
@@ -268,32 +314,100 @@ struct LogbookView: View {
     }
 }
 
+/// Links das Bild oder die Kachel zum Hinzufügen, rechts der Text. Der Text öffnet den Eintrag, das Bild auch.
 private struct LogCard: View {
     let entry: LogSummary
+    let loading: Bool
+    let camera: () -> Void
+    let library: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
+        Group {
             if let first = entry.images.first {
-                LocalImage(file: first.file, edge: 400)
-                    .frame(width: 96, height: 112)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(alignment: .bottomTrailing) {
-                        if entry.images.count > 1 {
-                            Label("\(entry.images.count)", systemImage: "photo.on.rectangle").font(.app(12, .semibold, relativeTo: .caption))
-                                .foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 4).background(.black.opacity(0.55), in: Capsule()).padding(5)
-                        }
-                    }
+                link { image(first); text }.padding(14)
+            } else {
+                HStack(spacing: 0) {
+                    PhotoTile(loading: loading, camera: camera, library: library).padding(.leading, 14).padding(.vertical, 14)
+                    link { text }.padding(.trailing, 14)
+                }
             }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(entry.title.isEmpty ? (entry.preview.isEmpty ? "Ohne Text" : "Notiz") : entry.title).font(.app(18, .bold)).foregroundStyle(Theme.text).lineLimit(2)
-                if !entry.preview.isEmpty { Text(entry.preview).font(.app(15)).foregroundStyle(Theme.muted).lineLimit(3) }
-                Text("\(Dates.time(entry.createdAt)) Uhr").font(.app(13, relativeTo: .caption)).foregroundStyle(Theme.muted)
-            }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
         }
-        .card(padding: 14)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+
+    private func link<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        NavigationLink(value: entry.id) {
+            HStack(spacing: 14, content: content)
+                .padding(.leading, entry.images.isEmpty ? 14 : 0)
+                .frame(maxWidth: .infinity, minHeight: PhotoTile.size.height, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableCard())
         .accessibilityElement(children: .combine)
         .accessibilityValue(entry.images.isEmpty ? "" : entry.images.count == 1 ? "1 Bild" : "\(entry.images.count) Bilder")
+    }
+
+    private func image(_ first: LogImage) -> some View {
+        LocalImage(file: first.file, edge: 400)
+            .frame(width: PhotoTile.size.width, height: PhotoTile.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: PhotoTile.radius, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                if entry.images.count > 1 {
+                    Label("\(entry.images.count)", systemImage: "photo.on.rectangle").font(.app(12, .semibold, relativeTo: .caption))
+                        .foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 4).background(.black.opacity(0.55), in: Capsule()).padding(5)
+                }
+            }
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(entry.title.isEmpty ? (entry.preview.isEmpty ? "Ohne Text" : "Notiz") : entry.title).font(.app(18, .bold)).foregroundStyle(Theme.text).lineLimit(2)
+            if !entry.preview.isEmpty { Text(entry.preview).font(.app(15)).foregroundStyle(Theme.muted).lineLimit(3) }
+            // Mit Uhr und in der Akzentfarbe, damit sie nicht wie eine weitere Zeile Text aussieht
+            HStack(spacing: 4) {
+                Image(systemName: "clock").font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+                Text("\(Dates.time(entry.createdAt)) Uhr").font(.app(13, .semibold, relativeTo: .caption))
+            }
+            .foregroundStyle(Theme.highlight).padding(.top, 3)
+        }
+        .multilineTextAlignment(.leading)
+    }
+}
+
+/// Noch kein Bild: oben die Kamera, darunter „aus Fotos“. So groß wie ein Bild in der Liste.
+private struct PhotoTile: View {
+    static let size = CGSize(width: 96, height: 112)
+    static let radius: CGFloat = 14
+    let loading: Bool
+    let camera: () -> Void
+    let library: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: camera) {
+                Image(systemName: "camera").font(.system(size: 18, weight: .medium)).foregroundStyle(Theme.onPrimary)
+                    .frame(width: 44, height: 44).background(Theme.primary, in: Circle())
+                    .padding(.top, 14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Foto aufnehmen")
+            Button(action: library) {
+                Text("aus Fotos").font(.app(13, .medium, relativeTo: .caption)).underline().foregroundStyle(Theme.muted)
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Bild aus Fotos hinzufügen")
+        }
+        .buttonStyle(PressableCard())
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .opacity(loading ? 0 : 1)
+        .disabled(loading)
+        .overlay { if loading { ProgressView() } }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background(Theme.soft.opacity(0.5), in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).allowsHitTesting(false)
+        }
     }
 }
