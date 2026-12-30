@@ -6,9 +6,7 @@ struct ShiftBear: View {
     let motif: Shift.Motif
     let season: BearSeason
     let color: BearColor
-    private static let scale: CGFloat = 1.5
-    static let width: CGFloat = 94 * scale
-    private var scale: CGFloat { Self.scale }
+    private let scale: CGFloat = 1.75
 
     var body: some View {
         Group {
