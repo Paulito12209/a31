@@ -681,13 +681,11 @@ private struct DayPills: View {
             } else {
                 pill("checkmark", "Vorbei", spoken: "")
             }
-            // Immer nur eine zweite Pille: Ist der Wecker an, steht er anstelle der Mitteilung
+            // Höchstens eine zweite Pille: Ist der Wecker an, steht er anstelle der Mitteilung. Beides aus: keine
             if wakes {
                 pill("alarm", time(s, before: reminder.wakeLeadMinutes), spoken: "Wecker")
             } else if reminder.enabled {
                 pill("bell", time(s, before: reminder.leadMinutes), spoken: "Erinnerung")
-            } else {
-                pill("bell.slash", "Aus", spoken: "Erinnerung")
             }
         }
 
