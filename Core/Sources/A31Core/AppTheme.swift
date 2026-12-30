@@ -7,6 +7,9 @@ public enum AppTheme: String, CaseIterable, Sendable {
     case gray, blue, red, yellow
     case orange, green, violet, beige
 
+    /// Gilt, solange nichts anderes gewählt ist
+    public static let standard = AppTheme.gray
+
     /// Farbton in Grad und wie kräftig er im Vergleich zum Original ist
     private struct Tone { let hue, strength: Double }
 
@@ -82,7 +85,7 @@ public enum AppTheme: String, CaseIterable, Sendable {
 
 extension Store {
     public func theme() throws -> AppTheme {
-        try meta("theme").flatMap(AppTheme.init(rawValue:)) ?? .blue
+        try meta("theme").flatMap(AppTheme.init(rawValue:)) ?? .standard
     }
 
     public func setTheme(_ theme: AppTheme) throws {

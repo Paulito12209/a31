@@ -2,12 +2,14 @@ import SwiftUI
 
 /// Die Zeichnung skaliert als Ganzes. Alle Zeilen sind abstrakte Platzhalter.
 struct OnboardingArt: View {
-    enum Scene { case scan, name, transfer }
+    enum Scene { case scan, name, reminders, transfer }
     let scene: Scene
+    @Environment(AppModel.self) private var model
 
     private var size: CGSize {
         switch scene {
         case .scan: CGSize(width: 320, height: 282)
+        case .reminders: CGSize(width: 290, height: 150)
         case .name, .transfer: CGSize(width: 228, height: 116)
         }
     }
@@ -18,6 +20,7 @@ struct OnboardingArt: View {
                 switch scene {
                 case .scan: scan
                 case .name: name
+                case .reminders: ReminderArt()
                 case .transfer: transfer
                 }
             }
@@ -53,11 +56,11 @@ struct OnboardingArt: View {
             .rotationEffect(.degrees(7))
             .offset(x: 37, y: -36)
 
-            ScanningBear(color: .sky)
+            ScanningBear(color: model.mascot)
                 .frame(width: 174)
                 .offset(x: -66, y: 54)
             HStack(spacing: 8) {
-                Image(systemName: "bell.fill")
+                Image(systemName: AlarmCenter.isSupported ? "alarm.fill" : "bell.fill")
                 Text("06:00").font(.custom("Outfit-SemiBold", fixedSize: 19))
             }
             .foregroundStyle(Theme.navy)
@@ -72,7 +75,7 @@ struct OnboardingArt: View {
     private var name: some View {
         ZStack {
             row(selected: true).offset(y: 35)
-            Image(.workingBear).resizable().frame(width: 144, height: 94)
+            Image(.workingBear).resizable().fur(model.bearColor).frame(width: 144, height: 94)
                 .offset(x: 13, y: -8)
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 28)).foregroundStyle(Theme.navy, Theme.pause)
@@ -105,5 +108,40 @@ struct OnboardingArt: View {
 
     private func sparkle(_ width: CGFloat) -> some View {
         Image(systemName: "sparkle").font(.system(size: width)).foregroundStyle(Theme.pause)
+    }
+}
+
+/// Mitteilung und Wecker, auch auf der Karte „Erinnerung“ der Startseite.
+struct ReminderArt: View {
+    var body: some View {
+        ZStack {
+            HStack(spacing: 10) {
+                Image(systemName: "bell.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.navy)
+                    .frame(width: 38, height: 38).background(Theme.sky, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Schicht").font(.custom("Outfit-Bold", fixedSize: 14))
+                    Text("Heute von 06:00 bis 14:00 Uhr").font(.custom("Outfit-Regular", fixedSize: 13)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(11).frame(width: 268)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: Theme.navy.opacity(0.15), radius: 8, y: 4)
+            .rotationEffect(.degrees(-3))
+            .offset(y: AlarmCenter.isSupported ? -30 : 0)
+            if AlarmCenter.isSupported {
+                HStack(spacing: 10) {
+                    Image(systemName: "alarm.fill").font(.system(size: 22, weight: .semibold))
+                    Text("04:30").font(.custom("Outfit-Bold", fixedSize: 28)).monospacedDigit()
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20).frame(height: 58)
+                .background(Theme.nav, in: Capsule())
+                .shadow(color: Theme.navy.opacity(0.2), radius: 8, y: 4)
+                .rotationEffect(.degrees(3))
+                .offset(x: 46, y: 34)
+            }
+        }
     }
 }

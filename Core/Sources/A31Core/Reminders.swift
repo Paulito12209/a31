@@ -6,11 +6,16 @@ public struct ReminderSetting: Equatable {
     /// kommt auch bei Fokus/Ruhe durch
     public var asAlarm = false
     public var appLock = false
-    public init(enabled: Bool = true, leadMinutes: Int = 120, asAlarm: Bool = false, appLock: Bool = false) {
+    /// Wecker vor jeder Schicht, mit eigener Zeit
+    public var wakes = false
+    public var wakeLeadMinutes = 90
+    public init(enabled: Bool = true, leadMinutes: Int = 120, asAlarm: Bool = false, appLock: Bool = false, wakes: Bool = false, wakeLeadMinutes: Int = 90) {
         self.enabled = enabled
         self.leadMinutes = leadMinutes
         self.asAlarm = asAlarm
         self.appLock = appLock
+        self.wakes = wakes
+        self.wakeLeadMinutes = wakeLeadMinutes
     }
 }
 
@@ -85,5 +90,42 @@ public enum Reminders {
             }
         }
         return Plan(cancel: cancel, schedule: wanted.values.filter { !keep.contains($0.id) }.sorted { $0.fireAt < $1.fireAt })
+    }
+}
+
+/// Abgleich der Wecker ohne iOS-Teile. Die Kennung besteht aus Beginn und Weckzeit:
+/// ändert sich eines davon, ist es ein anderer Wecker und der alte fällt weg.
+public enum Wakeups {
+    public struct Planned: Equatable {
+        public var id: UUID
+        public var fireAt: Date
+        public var title: String
+    }
+
+    public struct Plan: Equatable {
+        public var cancel: [UUID]
+        public var schedule: [Planned]
+    }
+
+    public static func id(start: Date, fireAt: Date) -> UUID {
+        func bytes(_ d: Date) -> [UInt8] { withUnsafeBytes(of: Int64(d.timeIntervalSince1970.rounded()).bigEndian, Array.init) }
+        let b = bytes(start) + bytes(fireAt)
+        return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
+    }
+
+    /// `existing`: gestellte Wecker, die noch nicht klingeln
+    public static func plan(shifts: [Shift], existing: [UUID], setting: ReminderSetting, now: Date) -> Plan {
+        let horizon = now.addingTimeInterval(Double(Reminders.horizonDays) * 86_400)
+        let lead = Double(Reminders.clampLead(setting.wakeLeadMinutes)) * 60
+        var wanted: [UUID: Planned] = [:]
+        if setting.wakes {
+            for s in shifts where !s.isCancelled && s.start <= horizon {
+                let fireAt = s.start.addingTimeInterval(-lead)
+                guard fireAt > now else { continue }
+                let id = id(start: s.start, fireAt: fireAt)
+                wanted[id] = Planned(id: id, fireAt: fireAt, title: "Schicht um \(Dates.time(s.start)) Uhr")
+            }
+        }
+        return Plan(cancel: existing.filter { wanted[$0] == nil }, schedule: wanted.values.filter { !existing.contains($0.id) }.sorted { $0.fireAt < $1.fireAt })
     }
 }

@@ -1,12 +1,18 @@
 import Foundation
 
+/// Fell des Bären, passend zu den acht Farbthemen und in derselben Reihenfolge, Weiß steht für Grau.
+/// `sky`, `mint` und `lilac` heißen so, weil sie unter diesem Namen schon gespeichert sind.
 public enum BearColor: String, CaseIterable {
-    case sky, white, mint, lilac
+    case white, sky, red, yellow
+    case orange, mint, lilac, beige
+
+    /// Gilt, solange nichts anderes gewählt ist
+    public static let standard = BearColor.white
 }
 
 extension Store {
     public func bearColor() throws -> BearColor {
-        try meta("bear_color").flatMap(BearColor.init(rawValue:)) ?? .sky
+        try meta("bear_color").flatMap(BearColor.init(rawValue:)) ?? .standard
     }
 
     public func setBearColor(_ color: BearColor) throws {

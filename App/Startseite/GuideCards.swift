@@ -1,10 +1,10 @@
 import A31Core
 import SwiftUI
 
-/// Kurze Anleitung zum seitlichen Durchwischen: erst Navigation und Einstellungen, dann jede Seite.
+/// Kurze Anleitung zum seitlichen Durchwischen: erst Navigation, Erinnerung und Einstellungen, dann jede Seite.
 struct GuideCards: View {
     enum Topic: CaseIterable, Hashable {
-        case navigation, settings, home, plans, times, log
+        case navigation, reminders, settings, home, plans, times, log
     }
 
     private struct Step: Identifiable {
@@ -33,7 +33,7 @@ struct GuideCards: View {
                         Image(systemName: step.icon).font(.system(size: 17, weight: .medium))
                             .frame(width: 40, height: 40).background(Theme.soft, in: Circle())
                             .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 5) {
                             Text(step.name).font(.app(16, .bold))
                             Text(step.text).font(.app(15)).foregroundStyle(Theme.muted)
                         }
@@ -54,6 +54,7 @@ struct GuideCards: View {
     private static func title(_ topic: Topic) -> [String] {
         switch topic {
         case .navigation: ["Navi", "gation"]
+        case .reminders: AlarmCenter.isSupported ? ["Erinnerung & ", "Wecker"] : ["Erin", "nerung"]
         case .settings: ["Ein", "stellungen"]
         case .home: ["Start", "seite"]
         case .plans: ["Schicht", "pläne"]
@@ -66,38 +67,46 @@ struct GuideCards: View {
         switch topic {
         case .navigation: [
             Step(icon: "hand.tap", name: "Leiste unten", text: "Wechselt die Seite. Noch einmal antippen: zurück nach oben."),
-            Step(icon: "plus", name: "Plus", text: "Legt Schicht oder Plan an. Im Logbuch steht dort der Stift, bei „Zeiterfassung“ der Startknopf."),
-            Step(icon: "square.grid.2x2", name: "Mehr", text: "Hier liegt alles, was nicht in der Leiste steht."),
-            Step(icon: "pin", name: "Anpinnen", text: "Unter „Mehr“ die Stecknadel antippen: Die Seite kommt in die Leiste. Lange drücken: Reihenfolge ändern."),
+            Step(icon: "plus", name: "Knopf daneben", text: "Plus: Schicht oder Plan anlegen. Im Logbuch schreibst du damit einen Eintrag, bei „Zeiterfassung“ startest du die Zeit."),
+            Step(icon: "square.grid.2x2", name: "Mehr", text: "Hier liegen alle Seiten, auch die, die nicht in der Leiste stehen."),
+            Step(icon: "pin", name: "Anpinnen", text: "Unter „Mehr“ die Stecknadel antippen: Die Seite kommt in die Leiste. Dort gedrückt halten: verschieben oder entfernen."),
+        ]
+        case .reminders: [
+            Step(icon: "bell", name: "Mitteilung", text: "Erinnert dich vor jeder Schicht, auf Wunsch auch bei „Nicht stören“."),
+            AlarmCenter.isSupported
+                ? Step(icon: "alarm", name: "Wecker", text: "Klingelt vor jeder Schicht, auch wenn das iPhone stumm ist. In den Einstellungen einschalten.")
+                : Step(icon: "alarm", name: "Wecker", text: "Gibt es ab iOS 26. Bis dahin bleibt es bei der Mitteilung."),
+            Step(icon: "slider.horizontal.3", name: "Wie lange vorher?", text: AlarmCenter.isSupported ? "Stellst du in den Einstellungen ein, für Mitteilung und Wecker getrennt. Die Uhrzeiten stehen oben auf der Startseite." : "Stellst du in den Einstellungen ein. Die Uhrzeit steht oben auf der Startseite."),
+            Step(icon: "calendar.badge.clock", name: "14 Tage voraus", text: "Öffne A31 ab und zu, damit neue Schichten dazukommen."),
         ]
         case .settings: [
             Step(icon: "gearshape", name: "Öffnen", text: "Zahnrad oben rechts antippen. Oder ganz oben kräftig nach unten ziehen, bis es klickt."),
-            Step(icon: "bell", name: "Erinnerung", text: "Wie lange vor der Schicht, auf Wunsch auch bei „Nicht stören“."),
-            Step(icon: "paintpalette", name: "Aussehen", text: "Hell oder dunkel, Farbthema, Maskottchen und Namen in der Leiste."),
+            Step(icon: "paintpalette", name: "Aussehen", text: "Hell oder dunkel, acht Farben für App und Bär. Maskottchen und Namen in der Leiste kannst du ausblenden."),
+            Step(icon: "lock", name: "App sperren", text: "Öffnet A31 nur mit Face ID, Touch ID oder Code."),
             Step(icon: "iphone.and.arrow.forward", name: "Neues iPhone", text: "„Auf neues iPhone umziehen“: Datei an dich senden, dort öffnen und mit A31 teilen."),
         ]
         case .home: [
             Step(icon: "hand.draw", name: "Blättern", text: "Bei der Uhrzeit wischen: ein Tag. Bei den Wochentagen wischen: eine Woche."),
             Step(icon: "circle.grid.2x1", name: "Punkte unter den Tagen", text: "Voller Punkt: Schicht. Heller Kreis: Eintrag im Logbuch."),
-            Step(icon: "pencil", name: "Stimmt nicht?", text: "Mit dem Stift Zeit ändern, frei oder krank eintragen. Dein Eintrag gilt vor dem Plan."),
+            Step(icon: "pencil", name: "Stimmt nicht?", text: "Mit dem Stift Zeit ändern, frei oder krank eintragen. An freien Tagen mit dem Plus. Dein Eintrag gilt vor dem Plan."),
             Step(icon: "arrow.uturn.backward", name: "Zurück zu heute", text: "Unten auf „Zurück zu heute“ tippen, wenn du weitergeblättert hast."),
         ]
         case .plans: [
             Step(icon: "camera.viewfinder", name: "Plan scannen", text: "Fotografieren, Foto oder Datei wählen. Die App findet deine Zeile, du prüfst und übernimmst."),
-            Step(icon: "person.text.rectangle", name: "Falscher Name?", text: "In den Einstellungen so schreiben wie im Plan. Oder nach dem Scannen deine Zeile antippen."),
-            Step(icon: "eye.slash", name: "Namen verdeckt", text: "Auf aufgehobenen Plänen siehst du nur deinen Namen. Das Auge blendet die anderen ein."),
+            Step(icon: "person.text.rectangle", name: "Falsche Zeile?", text: "Beim Prüfen „Andere Zeile“ antippen. Deinen Namen änderst du in den Einstellungen, so wie er im Plan steht."),
+            Step(icon: "eye.slash", name: "Namen verdeckt", text: "Auf aufgehobenen Plänen siehst du nur deinen Namen. Das Auge oben blendet die anderen ein, mit Face ID oder Code."),
             Step(icon: "square.and.arrow.up", name: "Bild aus WhatsApp", text: "Bild teilen, A31 wählen, dann scannen oder ins Logbuch legen."),
         ]
         case .times: [
-            Step(icon: "play.fill", name: "Starten", text: "Auf der Startseite, oder bei „Zeiterfassung“ unten rechts. Die App fragt immer erst nach."),
-            Step(icon: "pause.fill", name: "Pause und Feierabend", text: "Pausieren, fortsetzen und beenden mit den runden Knöpfen."),
+            Step(icon: "play.fill", name: "Starten", text: "Auf der Startseite oder bei „Zeiterfassung“. Die App fragt immer erst nach."),
+            Step(icon: "pause.fill", name: "Pause und Feierabend", text: "An denselben Stellen pausieren, weiterarbeiten und beenden."),
             Step(icon: "clock.arrow.circlepath", name: "Vergessen?", text: "Bei „Zeiterfassung“ auf „Zeiten nachtragen“. Zum Ändern einen Eintrag antippen."),
             Step(icon: "lock.iphone", name: "Immer im Blick", text: "Die laufende Zeit steht auch auf dem Sperrbildschirm."),
         ]
         case .log: [
-            Step(icon: "square.and.pencil", name: "Neuer Eintrag", text: "Unten rechts: Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone."),
+            Step(icon: "square.and.pencil", name: "Neuer Eintrag", text: "Unten rechts oder auf der Startseite: Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone."),
             Step(icon: "magnifyingglass", name: "Wiederfinden", text: "Unten suchen oder sortieren, oben nach Bild und Text filtern."),
-            Step(icon: "trash", name: "Löschen", text: "Eintrag in der Liste lange drücken."),
+            Step(icon: "trash", name: "Löschen", text: "Eintrag in der Liste gedrückt halten."),
             Step(icon: "square.and.arrow.up", name: "Teilen", text: "Eintrag öffnen und den Text oben rechts teilen."),
         ]
         }
@@ -113,6 +122,7 @@ private struct GuideArt: View {
         Group {
             switch topic {
             case .navigation: navigation
+            case .reminders: ReminderArt()
             case .settings: settings
             case .home: home
             case .plans: ScanningBear(color: model.mascot, centered: true).padding(.vertical, 14)
@@ -171,14 +181,14 @@ private struct GuideArt: View {
             }
             VStack(spacing: 10) {
                 HStack {
-                    Image(systemName: "bell.fill").font(.system(size: 15))
+                    Image(systemName: "pawprint.fill").font(.system(size: 15)) // Maskottchen an und aus
                     Spacer()
                     Capsule().fill(Theme.nav).frame(width: 42, height: 25)
                         .overlay(alignment: .trailing) { Circle().fill(.white).padding(3) }
                 }
                 Theme.border.frame(height: 1)
                 HStack(spacing: 7) {
-                    ForEach([AppTheme.blue, .red, .yellow, .green], id: \.self) { theme in
+                    ForEach([AppTheme.gray, .blue, .red, .yellow], id: \.self) { theme in
                         Circle().fill(Theme.sample(theme).pastel).frame(width: 24, height: 24)
                             .overlay { Circle().strokeBorder(Theme.sample(theme).ink.opacity(0.35), lineWidth: 1) }
                     }

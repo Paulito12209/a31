@@ -415,14 +415,15 @@ public final class Store {
 
     public func reminderSetting() throws -> ReminderSetting {
         guard let r = try db.rows("SELECT * FROM reminder_setting WHERE id = 1").first else { return ReminderSetting() }
-        return ReminderSetting(enabled: r.int("enabled") != 0, leadMinutes: r.int("lead_minutes") ?? 120, asAlarm: r.int("as_alarm") == 1, appLock: r.int("app_lock") == 1)
+        return ReminderSetting(enabled: r.int("enabled") != 0, leadMinutes: r.int("lead_minutes") ?? 120, asAlarm: r.int("as_alarm") == 1, appLock: r.int("app_lock") == 1, wakes: r.int("wakes") == 1, wakeLeadMinutes: r.int("wake_lead_minutes") ?? 90)
     }
 
     public func save(_ s: ReminderSetting) throws {
         try db.run("""
-            INSERT INTO reminder_setting (id, enabled, lead_minutes, as_alarm, app_lock) VALUES (1, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, lead_minutes = excluded.lead_minutes, as_alarm = excluded.as_alarm, app_lock = excluded.app_lock
-            """, [.bool(s.enabled), .int(Reminders.clampLead(s.leadMinutes)), .bool(s.asAlarm), .bool(s.appLock)])
+            INSERT INTO reminder_setting (id, enabled, lead_minutes, as_alarm, app_lock, wakes, wake_lead_minutes) VALUES (1, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, lead_minutes = excluded.lead_minutes, as_alarm = excluded.as_alarm, app_lock = excluded.app_lock,
+              wakes = excluded.wakes, wake_lead_minutes = excluded.wake_lead_minutes
+            """, [.bool(s.enabled), .int(Reminders.clampLead(s.leadMinutes)), .bool(s.asAlarm), .bool(s.appLock), .bool(s.wakes), .int(Reminders.clampLead(s.wakeLeadMinutes))])
     }
 
     // MARK: Export und Löschen

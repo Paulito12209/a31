@@ -82,6 +82,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>A31 stellt auf Wunsch vor deinen Schichten einen Wecker.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>A31 nutzt die Kamera zum Lesen des Schichtplans und für dein privates Logbuch. Bilder bleiben auf diesem iPhone.</string>
 	<key>NSFaceIDUsageDescription</key>

@@ -135,9 +135,13 @@ extension View {
     @ViewBuilder func fur(_ color: BearColor) -> some View {
         switch color {
         case .sky: self
-        case .white: saturation(0.18).contrast(1.45).brightness(0.08)
-        case .mint: hueRotation(.degrees(-40))
+        case .white: saturation(0.05).contrast(1.45).brightness(0.08)
+        case .red: hueRotation(.degrees(155))
+        case .orange: hueRotation(.degrees(-175)).saturation(1.2)
+        case .yellow: hueRotation(.degrees(-153)).saturation(1.35).brightness(0.07)
+        case .mint: hueRotation(.degrees(-65))
         case .lilac: hueRotation(.degrees(65))
+        case .beige: hueRotation(.degrees(-165)).saturation(0.4).brightness(0.04)
         }
     }
 }
@@ -145,10 +149,14 @@ extension View {
 extension BearColor {
     var label: String {
         switch self {
-        case .sky: "Hellblau"
         case .white: "Weiß"
-        case .mint: "Mint"
-        case .lilac: "Flieder"
+        case .sky: "Blau"
+        case .red: "Rot"
+        case .yellow: "Gelb"
+        case .orange: "Orange"
+        case .mint: "Grün"
+        case .lilac: "Violett"
+        case .beige: "Beige"
         }
     }
 }

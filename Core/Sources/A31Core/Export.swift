@@ -44,7 +44,16 @@ public struct ExportData: Encodable {
         public var enabled: Bool
         public var leadMinutes: Int
         public var asAlarm: Bool
-        init(_ r: ReminderSetting) { enabled = r.enabled; leadMinutes = r.leadMinutes; asAlarm = r.asAlarm }
+        /// Fehlen in älteren Umzugsdateien
+        public var wakes: Bool?
+        public var wakeLeadMinutes: Int?
+        init(_ r: ReminderSetting) {
+            enabled = r.enabled
+            leadMinutes = r.leadMinutes
+            asAlarm = r.asAlarm
+            wakes = r.wakes
+            wakeLeadMinutes = r.wakeLeadMinutes
+        }
     }
 
     public var hinweis = "Private Notiz · keine offizielle Arbeitszeiterfassung. Bilder bleiben auf dem Gerät und sind nicht enthalten."

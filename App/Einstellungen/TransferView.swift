@@ -184,7 +184,9 @@ struct ImportView: View {
                 step = .done(r)
                 model.refresh()
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                if await ReminderCenter.shared.askIfNeeded() { model.refresh() }
+                let reminds = await ReminderCenter.shared.askIfNeeded()
+                let wakes = model.wakes ? await AlarmCenter.shared.askIfNeeded() : false
+                if reminds || wakes { model.refresh() }
             case .failure(let e):
                 step = .failed((e as? BackupError)?.message ?? BackupError.damaged.message)
             }

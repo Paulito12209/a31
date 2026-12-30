@@ -262,6 +262,31 @@ final class ReminderTests: XCTestCase {
     }
 }
 
+final class WakeupTests: XCTestCase {
+    let now = iso("2026-11-19T08:00:00Z")
+    func shift(_ a: String, _ s: PlanShift.Status = .planned) -> Shift { Shift(plan: PlanShift(id: a, start: iso(a), end: iso(a).addingTimeInterval(8 * 3600), status: s, version: 1)) }
+    func plan(_ s: [Shift], _ existing: [UUID] = [], wakes: Bool = true, lead: Int = 90) -> Wakeups.Plan {
+        Wakeups.plan(shifts: s, existing: existing, setting: .init(wakes: wakes, wakeLeadMinutes: lead), now: now)
+    }
+
+    func testPlan() {
+        let a = shift("2026-11-20T05:00:00Z"), far = shift("2026-12-10T05:00:00Z"), soon = shift("2026-11-19T09:00:00Z")
+        let p = plan([a, far, soon, shift("2026-11-21T05:00:00Z", .cancelled)])
+        XCTAssertEqual(p.schedule.map(\.fireAt), [iso("2026-11-20T03:30:00Z")])
+        XCTAssertEqual(p.schedule[0].title, "Schicht um 06:00 Uhr")
+        let id = p.schedule[0].id
+        // schon gestellt: nichts zu tun
+        XCTAssertEqual(plan([a], [id]), .init(cancel: [], schedule: []))
+        // andere Zeit, Schicht weg oder Wecker aus: der alte fällt weg
+        let earlier = plan([a], [id], lead: 60)
+        XCTAssertEqual(earlier.cancel, [id])
+        XCTAssertEqual(earlier.schedule.map(\.fireAt), [iso("2026-11-20T04:00:00Z")])
+        XCTAssertEqual(plan([], [id]), .init(cancel: [id], schedule: []))
+        XCTAssertEqual(plan([a], [id], wakes: false), .init(cancel: [id], schedule: []))
+        XCTAssertEqual(plan([a], wakes: false).schedule, [])
+    }
+}
+
 final class NoteTests: XCTestCase {
     func testRoundTrip() {
         for t in ["", "a", "[ ] eins", "[x] eins\n[ ] zwei\n---", "x\n\n[ ] \n---\nende", "[ ] a\n\nb"] { XCTAssertEqual(NoteText.serialize(NoteText.parse(t)), t) }

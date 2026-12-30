@@ -18,11 +18,13 @@ final class AppModel {
         didSet { if photos != oldValue { PlanOriginals.prune(keeping: photos) } }
     }
     private(set) var templates: [ShiftTemplate] = []
-    private(set) var bearColor = BearColor.sky
+    private(set) var bearColor = BearColor.standard
     private(set) var showsMascot = true
     /// Farbe des Bären, `nil`: ausgeblendet
     var mascot: BearColor? { showsMascot ? bearColor : nil }
     private(set) var reminder = ReminderSetting()
+    /// Vor jeder Schicht klingelt ein Wecker
+    var wakes: Bool { reminder.wakes && AlarmCenter.isSupported }
     /// Zuletzt am Auge gewählt: Namen der Kollegen zeigen
     private(set) var showsPlanNames = false
     /// Namen unter den Zeichen der Leiste
@@ -75,6 +77,7 @@ final class AppModel {
             showsPlanNames = try store.showsPlanNames()
             showsTabNames = try store.showsTabNames()
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
+            AlarmCenter.shared.reconcile(shifts: shifts, setting: reminder)
             let upcoming = NextShift.upcoming(shifts, now: Date())
             SharedShifts.save(upcoming)
             CountdownCenter.shared.sync(upcoming, tracking: tracking.status != .free)
@@ -171,6 +174,7 @@ final class AppModel {
         guard let files = change({ try $0.eraseAll() }) else { return }
         ImageStore.delete(files)
         ReminderCenter.shared.cancelAll()
+        AlarmCenter.shared.cancelAll()
         LockWindow.shared.unlock()
     }
 

@@ -1,6 +1,5 @@
 import A31Core
 import SwiftUI
-import UserNotifications
 
 /// Die Einstellungen kommen von oben über die ganze Seite, anders als ein Blatt von unten.
 struct SettingsLayer: View {
@@ -26,14 +25,10 @@ struct SettingsLayer: View {
 struct SettingsView: View {
     let close: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var phase
 
     @State private var name = ""
     @State private var setting = ReminderSetting()
     @State private var loaded = false
-    @State private var customLead = false
-    @State private var denied = false
     @State private var askErase = false
     @State private var choosingTheme = false
     @State private var choosingBear = false
@@ -63,29 +58,17 @@ struct SettingsView: View {
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("form")).minX } action: { headerInset = $0 }
                     }
 
-                    reminders
+                    Section { ReminderRows(setting: $setting) } header: { title("Erinnerung") }
 
                     Section {
                         MenuRow(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
                         SwatchRow(title: "Thema", current: Theme.current.swatch) { choosingTheme = true }
-                        Toggle("Maskottchen anzeigen", isOn: Binding(
-                            get: { model.showsMascot },
-                            set: { on in withAnimation { _ = model.change { try $0.setShowsMascot(on) } } }
-                        ))
-                        .listRowSeparator(model.showsMascot ? .hidden : .automatic, edges: .bottom)
-                        if model.showsMascot {
-                            SwatchRow(title: "Bärenfarbe", current: model.bearColor.swatch) { choosingBear = true }
-                                .listRowSeparator(.hidden, edges: .top) // gehört zum Schalter darüber
-                        }
-                        Toggle("Namen in der Leiste", isOn: Binding(
-                            get: { model.showsTabNames },
-                            set: { on in withAnimation(.snappy) { _ = model.change { try $0.setShowsTabNames(on) } } }
-                        ))
+                        LookRows(choosingBear: $choosingBear)
                     } header: { title("Aussehen") }
 
                     Section {
                         Toggle(isOn: Binding(get: { setting.appLock }, set: setLock)) {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text("App sperren")
                                 Text("Mit Face ID, Touch ID oder Code").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
                             }
@@ -132,15 +115,9 @@ struct SettingsView: View {
                 set: { theme in model.change { try $0.setTheme(theme) } }
             ), options: AppTheme.allCases.map(\.swatch))
         }
-        .bottomPanel("Bärenfarbe", isPresented: $choosingBear) {
-            SwatchGrid(selection: Binding(
-                get: { model.bearColor },
-                set: { color in model.change { try $0.setBearColor(color) } }
-            ), options: BearColor.allCases.map(\.swatch))
-        }
+        .bearPanel(isPresented: $choosingBear)
         .onAppear(perform: load)
         .onDisappear(perform: saveName)
-        .task(id: phase) { denied = await ReminderCenter.shared.status() == .denied }
         .onChange(of: setting) { old, new in
             guard loaded, old != new else { return }
             model.change { try $0.save(new) }
@@ -163,46 +140,10 @@ struct SettingsView: View {
         SectionHeader(title: text, color: Theme.highlight).textCase(nil).padding(.bottom, 4)
     }
 
-    private var reminders: some View {
-        Section {
-            Toggle("An Schichten erinnern", isOn: $setting.enabled)
-                .listRowSeparator(setting.enabled ? .hidden : .automatic, edges: .bottom)
-            if setting.enabled {
-                MenuRow(title: "Wie lange vorher?", selection: Binding(get: { customLead ? 0 : setting.leadMinutes }, set: { new in
-                    withAnimation { customLead = new == 0 }
-                    if new > 0 { setting.leadMinutes = new }
-                }), options: [(60, "1 Stunde"), (120, "2 Stunden"), (0, "Andere Zeit")])
-                    .listRowSeparator(.hidden, edges: .top) // gehört zum Schalter darüber
-                if customLead {
-                    StepField(value: $setting.leadMinutes, range: Reminders.leadRange, step: 5, spoken: leadText) { Text(leadText) }
-                }
-                NavigationLink { UrgentReminderView(on: $setting.asAlarm) } label: {
-                    HStack {
-                        Text("Bei „Nicht stören“")
-                        Spacer(minLength: 12)
-                        Text(setting.asAlarm ? "Ein" : "Aus").foregroundStyle(Theme.muted)
-                    }
-                }
-            }
-            if denied {
-                Button { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) } } label: {
-                    Label("Mitteilungen sind aus. In iOS einschalten", systemImage: "bell.slash")
-                }
-            }
-        } header: { title("Erinnerung") }
-    }
-
-    private var leadText: String {
-        let h = setting.leadMinutes / 60
-        let m = setting.leadMinutes % 60
-        return h == 0 ? "\(m) Minuten vorher" : m == 0 ? "\(h) h vorher" : "\(h) h \(m) min vorher"
-    }
-
     private func load() {
         guard !loaded else { return }
         name = model.name ?? ""
         setting = model.reminder
-        customLead = ![60, 120].contains(setting.leadMinutes)
         loaded = true
     }
 
@@ -268,33 +209,5 @@ private struct CloseBar: View {
         }
         .ignoresSafeArea(.keyboard)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-    }
-}
-
-/// Unterseite: Erinnerung trotz „Nicht stören“, mit allem, was man dazu wissen sollte.
-private struct UrgentReminderView: View {
-    @Binding var on: Bool
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Trotzdem erinnern", isOn: $on)
-            } footer: {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Die Erinnerung kommt als dringende Mitteilung, auch wenn „Nicht stören“ an ist.")
-                    Text("Ist das iPhone stumm, bleibt sie stumm. Einen Wecker ersetzt sie nicht.")
-                    Text("Erinnerungen reichen 14 Tage voraus. Öffne A31 ab und zu, damit neue Schichten dazukommen.")
-                }
-                .font(.app(15)).foregroundStyle(Theme.muted).padding(.top, 6)
-            }
-            .themedRows()
-        }
-        .scrollIndicators(.never)
-        .font(.app(16))
-        .foregroundStyle(Theme.text)
-        .scrollContentBackground(.hidden)
-        .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Bei „Nicht stören“")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

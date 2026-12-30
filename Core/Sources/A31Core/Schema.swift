@@ -159,6 +159,14 @@ enum Schema {
           row_y1 = MIN(1, row_y1 + MIN(0.2 * (row_y1 - row_y0), 0.0083 * width / height))
         WHERE row_y0 IS NOT NULL AND row_y1 IS NOT NULL AND height > 0;
         """,
+        // 10 – Wecker. Neue Nutzer starten in Grau mit weißem Bären; wer die App schon benutzt und nie gewählt hat, behält beides in Blau
+        """
+        ALTER TABLE reminder_setting ADD COLUMN wakes INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE reminder_setting ADD COLUMN wake_lead_minutes INTEGER NOT NULL DEFAULT 90;
+        INSERT OR IGNORE INTO meta (key, value)
+          SELECT d.key, d.value FROM (SELECT 'theme' AS key, 'blue' AS value UNION ALL SELECT 'bear_color', 'sky') d
+          WHERE EXISTS (SELECT 1 FROM meta WHERE key = 'plan_name') OR EXISTS (SELECT 1 FROM shift);
+        """,
     ]
 
     static func migrate(_ db: Database) throws {

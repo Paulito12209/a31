@@ -143,7 +143,7 @@ final class StoreTests: XCTestCase {
     func filled() throws -> Store {
         let s = try store("a")
         try s.setName("Max Mustermann")
-        try s.save(ReminderSetting(leadMinutes: 60, asAlarm: true, appLock: true))
+        try s.save(ReminderSetting(leadMinutes: 60, asAlarm: true, appLock: true, wakes: true, wakeLeadMinutes: 45))
         try s.importWeek(mon, shifts: [found(mon, "06:00", "14:00"), found("2026-11-18", "13:45", "21:10")])
         try s.markSick(try week(s)[1], from: nil)
         try s.saveOwnShift(OwnShift(id: "add", kind: .added, start: Dates.date("2026-11-20", "10:00"), end: Dates.date("2026-11-20", "18:00")))
@@ -159,9 +159,9 @@ final class StoreTests: XCTestCase {
 
     func testMoveToNewPhone() throws {
         let a = try filled(), file = dir.appendingPathComponent("x.a31")
-        XCTAssertEqual(try a.bearColor(), .sky)
-        try a.setBearColor(.white)
-        XCTAssertEqual(try a.theme(), .blue)
+        XCTAssertEqual(try a.bearColor(), .white)
+        try a.setBearColor(.red)
+        XCTAssertEqual(try a.theme(), .gray)
         try a.setTheme(.green)
         XCTAssertTrue(try a.showsMascot())
         try a.setShowsMascot(false)
@@ -182,12 +182,12 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try b.logEntries(), try a.logEntries())
         XCTAssertEqual(try b.planPhotos().map(\.row), [0.3...0.4])
         XCTAssertEqual(try b.planName(), "Max Mustermann")
-        XCTAssertEqual(try b.bearColor(), .white)
+        XCTAssertEqual(try b.bearColor(), .red)
         XCTAssertEqual(try b.theme(), .green)
         XCTAssertFalse(try b.showsMascot())
         XCTAssertTrue(try b.showsPlanNames())
         XCTAssertFalse(try b.showsTabNames())
-        XCTAssertEqual(try b.reminderSetting(), ReminderSetting(leadMinutes: 60, asAlarm: true, appLock: false)) // Sperre stellt jedes iPhone selbst ein
+        XCTAssertEqual(try b.reminderSetting(), ReminderSetting(leadMinutes: 60, asAlarm: true, appLock: false, wakes: true, wakeLeadMinutes: 45)) // Sperre stellt jedes iPhone selbst ein
         XCTAssertEqual(try Data(contentsOf: images("b").appendingPathComponent("1-a.jpg")), Data([1, 2, 3, 0, 255]))
         // noch einmal: nichts doppelt
         XCTAssertTrue(try Backup.restore(file, into: b, images: images("b")).isEmpty)
@@ -298,5 +298,26 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(photos[0].row?.lowerBound ?? 0, 0.39, accuracy: 1e-6)
         XCTAssertEqual(photos[0].row?.upperBound ?? 0, 0.46, accuracy: 1e-6)
         XCTAssertNil(photos[1].row)
+    }
+
+    /// Grau gilt nur für neue Nutzer. Wer die App schon hat und nie gewählt hat, behält Blau und seine Erinnerung.
+    func testUpdateKeepsBlueTheme() throws {
+        func old(_ sql: String) throws -> Store {
+            let path = dir.appendingPathComponent("\(UUID().uuidString).db").path
+            do {
+                let db = try Database(path: path)
+                for step in Schema.migrations.prefix(9) { try db.execute(step) }
+                try db.execute("PRAGMA user_version = 9; INSERT INTO reminder_setting VALUES (1, 1, 60, 0, 0);" + sql)
+            }
+            return try Store(path: path)
+        }
+        let used = try old("INSERT INTO meta VALUES ('plan_name', 'Max');")
+        XCTAssertEqual(try used.theme(), .blue)
+        XCTAssertEqual(try used.bearColor(), .sky)
+        XCTAssertEqual(try used.reminderSetting(), ReminderSetting(leadMinutes: 60))
+        XCTAssertEqual(try old("INSERT INTO meta VALUES ('plan_name', 'Max'), ('theme', 'red');").theme(), .red)
+        let fresh = try old("")
+        XCTAssertEqual(try fresh.theme(), .gray)
+        XCTAssertEqual(try fresh.bearColor(), .white)
     }
 }

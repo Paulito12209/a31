@@ -634,13 +634,14 @@ private struct DayPills: View {
     let shift: Shift
 
     var body: some View {
-        Row(shift: shift, reminder: model.reminder)
+        Row(shift: shift, reminder: model.reminder, wakes: model.wakes)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private struct Row: View {
         let shift: Shift
         let reminder: ReminderSetting
+        let wakes: Bool
 
         var body: some View {
             TimelineView(.everyMinute) { t in HStack(spacing: 6) { pills(shift, now: t.date) } }
@@ -655,8 +656,13 @@ private struct DayPills: View {
             } else {
                 pill("checkmark", "Vorbei", spoken: "")
             }
-            pill("alarm", reminder.enabled ? Dates.time(s.start.addingTimeInterval(-Double(reminder.leadMinutes) * 60)) : "Aus", spoken: "Erinnerung")
+            // Glocke: Mitteilung, Wecker: klingelt
+            if reminder.enabled { pill("bell", time(s, before: reminder.leadMinutes), spoken: "Erinnerung") }
+            if wakes { pill("alarm", time(s, before: reminder.wakeLeadMinutes), spoken: "Wecker") }
+            if !reminder.enabled, !wakes { pill("bell.slash", "Aus", spoken: "Erinnerung") }
         }
+
+        private func time(_ s: Shift, before minutes: Int) -> String { Dates.time(s.start.addingTimeInterval(-Double(minutes) * 60)) }
 
         private func pill(_ icon: String, _ value: String, spoken: String) -> some View {
             Pill(icon: icon, text: value)

@@ -86,16 +86,20 @@ enum Theme {
     static func fur(_ bear: BearColor) -> Color {
         switch bear {
         case .sky: Color(uiColor: hex(0x86CBF2))
-        case .white: Color(uiColor: hex(0xF3F7FA))
-        case .mint: Color(uiColor: hex(0x86E3CF))
+        case .white: Color(uiColor: hex(0xF7F7F8))
+        case .red: Color(uiColor: hex(0xFBA6A4))
+        case .yellow: Color(uiColor: hex(0xF2DC86))
+        case .orange: Color(uiColor: hex(0xF3B98C))
+        case .mint: Color(uiColor: hex(0x98DDA4))
         case .lilac: Color(uiColor: hex(0xC9B4F2))
+        case .beige: Color(uiColor: hex(0xD9C8B4))
         }
     }
 
     /// Merkt sich fertige Farben, damit gleiche Farben beim Zeichnen auch gleich bleiben.
     @Observable
     fileprivate final class ThemeChoice: @unchecked Sendable {
-        var theme = AppTheme.blue
+        var theme = AppTheme.standard
         @ObservationIgnored private var made: [Key: Color] = [:]
         @ObservationIgnored private let lock = NSLock()
 
@@ -291,9 +295,12 @@ struct SerifHeading: View {
     let before: String
     let serif: String
     var after = ""
+    /// Kleiner, für die Leiste oben
+    var inBar = false
 
     var body: some View {
-        (Text(before).font(.app(28, .bold, relativeTo: .title)) + Text(serif).font(.serif(32)) + Text(after).font(.app(28, .bold, relativeTo: .title)))
+        let sans = Font.app(inBar ? 22 : 28, .bold, relativeTo: .title)
+        (Text(before).font(sans) + Text(serif).font(.serif(inBar ? 25 : 32)) + Text(after).font(sans))
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityLabel(before + serif + after)
             .accessibilityAddTraits(.isHeader)

@@ -179,15 +179,19 @@ public enum Backup {
                     if let color = content.bearColor.flatMap(BearColor.init(rawValue:)) {
                         try store.setBearColor(color)
                     }
-                    if let theme = content.theme.flatMap(AppTheme.init(rawValue:)) { try store.setTheme(theme) }
-                    if content.showsMascot == false { try store.setShowsMascot(false) }
+                    // Ohne Angabe stammt die Datei aus der Zeit, als es nur Blau gab
+                    try store.setTheme(content.theme.flatMap(AppTheme.init(rawValue:)) ?? .blue)
+                    // Beim Einrichten kann hier schon etwas anderes gewählt sein
+                    if let on = content.showsMascot { try store.setShowsMascot(on) }
                     if content.showsPlanNames == true { try store.setShowsPlanNames(true) }
-                    if content.showsTabNames == false { try store.setShowsTabNames(false) }
+                    if let on = content.showsTabNames { try store.setShowsTabNames(on) }
                     if let r = content.reminder {
                         var mine = try store.reminderSetting()
                         mine.enabled = r.enabled
                         mine.leadMinutes = r.leadMinutes
                         mine.asAlarm = r.asAlarm
+                        mine.wakes = r.wakes ?? false
+                        mine.wakeLeadMinutes = r.wakeLeadMinutes ?? mine.wakeLeadMinutes
                         try store.save(mine)
                     }
                 }
