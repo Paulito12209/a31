@@ -12,6 +12,11 @@ extension Store {
     public func setBearColor(_ color: BearColor) throws {
         try setMeta("bear_color", color.rawValue)
     }
+
+    /// Bär in der App zeigen. An, solange nichts anderes gewählt ist.
+    public func showsMascot() throws -> Bool { try meta("mascot") != "0" }
+
+    public func setShowsMascot(_ on: Bool) throws { try setMeta("mascot", on ? nil : "0") }
 }
 
 public enum BearSeason {

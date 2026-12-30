@@ -9,6 +9,7 @@ struct PlansView: View {
     @State private var before = 0
     @State private var viewing: PlanPhoto?
     @State private var scrolled = false
+    @State private var pull = PullProgress()
     /// Namen eingeblendet. Die Wahl merkt sich das Modell, nach dem Verlassen der App braucht es wieder Face ID oder Code.
     @State private var revealed = false
     @State private var asking = false
@@ -45,6 +46,7 @@ struct PlansView: View {
             }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, new in scrolled = new }
             .tabScreen(.plans)
+            .pullsSettings(pull, below: PageHeader.bottom)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
         }

@@ -8,6 +8,7 @@ struct ShiftCountdownActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ShiftAttributes.self) { context in
             let shift = context.attributes.shift
+            let _ = SharedTheme.apply()
             HStack {
                 ShiftText(shift: shift, started: context.isStale)
                 Spacer()
@@ -20,6 +21,7 @@ struct ShiftCountdownActivity: Widget {
         } dynamicIsland: { context in
             let shift = context.attributes.shift
             let started = context.isStale
+            SharedTheme.apply()
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     ShiftText(shift: shift, started: started).padding(.leading, 6)

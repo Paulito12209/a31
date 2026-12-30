@@ -42,7 +42,6 @@ struct HomeView: View {
                 // Zäher als sonst: der Inhalt folgt dem Finger beim Ziehen nach unten nur ein Stück
                 .visualEffect { content, g in content.offset(y: -0.35 * max(0, g.frame(in: .scrollView).minY)) }
             }
-            .scrollBounceBehavior(.always)
             .background(Theme.day.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { backToToday }
             .tabScreen(.home, atTop: goToday)
@@ -50,13 +49,12 @@ struct HomeView: View {
                 let y = g.contentOffset.y + g.contentInsets.top
                 return y <= 2 ? .clear : y < topHeight ? .day : .page
             } action: { _, new in withAnimation(.easeOut(duration: 0.18)) { strip = new } }
-            .pullAction(.top, distance: 200, progress: pull, action: bar.openSettings)
+            .pullsSettings(pull)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 Color.clear.frame(height: 0)
                     .background((strip == .page ? Theme.background : Theme.day).opacity(strip == .clear ? 0 : 0.92), ignoresSafeAreaEdges: .top)
             }
-            .overlay(alignment: .top) { PullHint(progress: pull) }
         }
         .onChange(of: model.today) { old, new in if day == old { day = new } } // über Mitternacht offen
         .sheet(item: $sheet) { s in
@@ -205,7 +203,7 @@ struct HomeView: View {
     private var scanTile: some View {
         Button { sheet = .scan([]) } label: {
             VStack(alignment: .leading, spacing: 2) {
-                ScanningBear(color: model.bearColor)
+                ScanningBear(color: model.mascot)
                     .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 126)
                     .padding(.leading, 24)
                 Spacer(minLength: 8)
@@ -274,21 +272,6 @@ struct HomeView: View {
             .padding(.bottom, 10)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
-    }
-}
-
-/// Erscheint über der Begrüßung, während man nach unten zieht.
-private struct PullHint: View {
-    let progress: PullProgress
-
-    var body: some View {
-        Text("Weiter ziehen für Einstellungen")
-            .font(.app(14, .semibold, relativeTo: .footnote)).foregroundStyle(Theme.onDay)
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            .padding(.top, 6)
-            .opacity(min(1, max(0, (progress.value - 0.3) * 4)))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
@@ -496,22 +479,22 @@ private struct DayView: View {
         .overlay(alignment: .topTrailing) { if shown == nil { DayOffCloud() } }
         // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
         .overlay(alignment: .bottom) {
-            if shown == nil {
-                DayOffBear(season: season, color: model.bearColor, expanded: true)
+            if let bear = model.mascot, shown == nil {
+                DayOffBear(season: season, color: bear, expanded: true)
                     .containerRelativeFrame(.horizontal) { width, _ in (width - 2 * Theme.screenPadding) * (look.festive ? DayOffBear.festiveShare : 1) }
                     .frame(maxWidth: .infinity, alignment: look.festive ? .leading : .center)
-            } else if let motif {
+            } else if let bear = model.mascot, let motif {
                 // Allein in der Mitte, neben dem Festschmuck links
-                ShiftBear(motif: motif, season: season, color: model.bearColor)
+                ShiftBear(motif: motif, season: season, color: bear)
                     .offset(x: look.festive || motif == .dayOff ? 0 : -8) // das Bild hat links etwas leeren Rand
                     .frame(maxWidth: .infinity, alignment: look.festive ? .leading : .center)
             }
         }
-        // Der Festschmuck steht rechts daneben auf derselben Kante
+        // Der Festschmuck steht rechts daneben auf derselben Kante, ohne Bär in der Mitte
         .overlay {
             if look.festive {
                 GeometryReader { g in
-                    let left = shown == nil ? g.size.width * DayOffBear.festiveShare : ShiftBear.width(motif)
+                    let left = !model.showsMascot ? (own == nil ? 0 : 46) : shown == nil ? g.size.width * DayOffBear.festiveShare : ShiftBear.width(motif)
                     let right = g.size.width - (own == nil ? 0 : 46) // links neben dem Stift
                     let width = min(shown == nil ? 144 : 120, right - left - 4)
                     FestiveScene(season: season, year: year).frame(width: width)

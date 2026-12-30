@@ -35,6 +35,8 @@ struct SettingsView: View {
     @State private var customLead = false
     @State private var denied = false
     @State private var askErase = false
+    @State private var choosingTheme = false
+    @State private var choosingBear = false
     @State private var lockBusy = false
     @State private var pull = PullProgress()
     /// Platz, den die Leiste unten über dem sicheren Bereich braucht
@@ -60,11 +62,15 @@ struct SettingsView: View {
                     reminders
 
                     Section {
-                        MenuRow(title: "Bärenfarbe", selection: Binding(
-                            get: { model.bearColor },
-                            set: { color in model.change { try $0.setBearColor(color) } }
-                        ), options: BearColor.allCases.map { ($0, $0.label) })
                         MenuRow(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
+                        SwatchRow(title: "Thema", current: Theme.current.swatch) { choosingTheme = true }
+                        Toggle("Maskottchen anzeigen", isOn: Binding(
+                            get: { model.showsMascot },
+                            set: { on in withAnimation { _ = model.change { try $0.setShowsMascot(on) } } }
+                        ))
+                        if model.showsMascot {
+                            SwatchRow(title: "Bärenfarbe", current: model.bearColor.swatch) { choosingBear = true }
+                        }
                     } header: { title("Aussehen") }
 
                     Section {
@@ -94,6 +100,7 @@ struct SettingsView: View {
                     }
                 }
                 .themedRows()
+                .id(Theme.current) // Trennlinien übernehmen eine neue Farbe sonst erst beim nächsten Öffnen
             }
             .listSectionSpacing(30)
             .font(.app(16))
@@ -106,6 +113,18 @@ struct SettingsView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: barSpace).allowsHitTesting(false) }
             .overlay { CloseBar(progress: pull, space: $barSpace, close: close) }
             .ownHeader()
+        }
+        .sheet(isPresented: $choosingTheme) {
+            SwatchSheet(title: "Thema", selection: Binding(
+                get: { Theme.current },
+                set: { theme in model.change { try $0.setTheme(theme) } }
+            ), options: AppTheme.allCases.map(\.swatch))
+        }
+        .sheet(isPresented: $choosingBear) {
+            SwatchSheet(title: "Bärenfarbe", selection: Binding(
+                get: { model.bearColor },
+                set: { color in model.change { try $0.setBearColor(color) } }
+            ), options: BearColor.allCases.map(\.swatch))
         }
         .onAppear(perform: load)
         .onDisappear(perform: saveName)
@@ -201,7 +220,7 @@ private struct CloseBar: View {
     let progress: PullProgress
     @Binding var space: CGFloat
     let close: () -> Void
-    private let height: CGFloat = 76
+    private let height: CGFloat = 92
 
     var body: some View {
         GeometryReader { g in

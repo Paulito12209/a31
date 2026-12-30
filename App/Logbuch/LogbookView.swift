@@ -20,6 +20,7 @@ struct LogbookView: View {
     @FocusState private var typing: Bool
     /// Filter kleben oben, darüber steht die kleine Überschrift
     @State private var stuck = false
+    @State private var pull = PullProgress()
 
     private var visible: [LogSummary] {
         let words = query.split(separator: " ")
@@ -46,6 +47,7 @@ struct LogbookView: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .tabScreen(.log, collapses: true)
+            .pullsSettings(pull, below: PageHeader.bottom)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
             .overlay(alignment: .bottom) { if hasEntries { tools } }

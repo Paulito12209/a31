@@ -2,9 +2,21 @@ import A31Core
 import SwiftUI
 
 struct ScanningBear: View {
-    let color: BearColor
+    /// `nil`: ohne Bär, nur ein Zeichen
+    let color: BearColor?
 
     var body: some View {
+        if let color {
+            bear(color)
+        } else {
+            Image(systemName: "doc.text.viewfinder").font(.system(size: 60, weight: .medium)).foregroundStyle(Theme.text)
+                .frame(maxHeight: .infinity)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func bear(_ color: BearColor) -> some View {
         Image(.scanningBear)
             .resizable()
             .scaledToFit()

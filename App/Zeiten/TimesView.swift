@@ -48,6 +48,7 @@ struct TimesView: View {
     @State private var privacy = false
     @State private var editing: SessionRef?
     @State private var scrolled = false
+    @State private var pull = PullProgress()
     /// Höhe bis zum unteren Bildschirmrand, damit der Privat-Hinweis erst beim Scrollen auftaucht
     @State private var screenful: CGFloat = 0
 
@@ -74,6 +75,7 @@ struct TimesView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, new in scrolled = new }
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height + $0.contentInsets.bottom } action: { _, new in screenful = new }
             .tabScreen(.times)
+            .pullsSettings(pull, below: PageHeader.bottom)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
         }

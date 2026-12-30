@@ -3,57 +3,58 @@ import SwiftUI
 import UIKit
 
 /// Farben und Schriften an einer Stelle. Jede Farbe hat einen hellen und einen dunklen Wert.
+/// Die Werte sind die des blauen Themas, die anderen Themen rechnet `AppTheme` daraus um.
 enum Theme {
     // Flächen
-    static let background = color(0xF4FAFD, 0x060A22)
-    static let surface = color(0xFFFFFF, 0x11173C)
-    static let soft = color(0xE3F4FC, 0x1A2154)
-    static let border = color(0xC6E3F0, 0x2B3468)
-    static let tint = color(0xBEE6F7, 0x163C56)
-    static let paper = color(0xFFFFFF, 0x0E1437)
-    static let paperLine = color(0xBFE4F4, 0x24305F)
-    static let paperBorder = color(0xCFE8F3, 0x252D63)
+    static var background: Color { color(0xF4FAFD, 0x060A22) }
+    static var surface: Color { color(0xFFFFFF, 0x11173C) }
+    static var soft: Color { color(0xE3F4FC, 0x1A2154) }
+    static var border: Color { color(0xC6E3F0, 0x2B3468) }
+    static var tint: Color { color(0xBEE6F7, 0x163C56) }
+    static var paper: Color { color(0xFFFFFF, 0x0E1437) }
+    static var paperLine: Color { color(0xBFE4F4, 0x24305F) }
+    static var paperBorder: Color { color(0xCFE8F3, 0x252D63) }
     /// Runder Plus-Knopf in der Kopfzeile: hell hellblau, im Dunkeln fast weiß. Zeichen darauf in `navy`.
-    static let add = color(0xBEE6F7, 0xEEF6FB)
+    static var add: Color { color(0xBEE6F7, 0xEEF6FB) }
     // Große Karte
-    static let hero = color(0x121B5C, 0x18205A)
-    static let heroTile = color(0x232C6E, 0x242C6C)
+    static var hero: Color { color(0x121B5C, 0x18205A) }
+    static var heroTile: Color { color(0x232C6E, 0x242C6C) }
     static let onHero = Color.white
     /// Runder Knopf im oberen Bereich der Startseite: im Dunkeln wie der Hintergrund der Seite
-    static let heroStat = color(0xFFFFFF, 0x060A22)
+    static var heroStat: Color { color(0xFFFFFF, 0x060A22) }
     // Oberer Bereich der Startseite: hell hellblau, im Dunkeln dunkelblau
-    static let day = color(0xBEE6F7, 0x18205A)
-    static let onDay = color(0x121B5C, 0xFFFFFF)
+    static var day: Color { color(0xBEE6F7, 0x18205A) }
+    static var onDay: Color { color(0x121B5C, 0xFFFFFF) }
     /// Kästchen darin, immer gegenläufig zum Grund
-    static let dayBox = color(0x121B5C, 0xBEE6F7)
-    static let onDayBox = color(0xFFFFFF, 0x121B5C)
+    static var dayBox: Color { color(0x121B5C, 0xBEE6F7) }
+    static var onDayBox: Color { color(0xFFFFFF, 0x121B5C) }
     /// Symbol neben dem Bären und die Sonne: Gelb ist auf Hellblau kaum zu sehen
-    static let dayMotif = color(0x121B5C, 0xFFE9A8)
-    static let sunny = color(0xE08A00, 0xFFE9A8)
-    static let confetti = [color(0xEF5262, 0xFF7982), color(0xE08A00, 0xFFD47C), color(0x8B6BE0, 0xA98BF2), Color.white]
+    static var dayMotif: Color { color(0x121B5C, 0xFFE9A8) }
+    static var sunny: Color { color(0xE08A00, 0xFFE9A8) }
+    static var confetti: [Color] { [color(0xEF5262, 0xFF7982), color(0xE08A00, 0xFFD47C), color(0x8B6BE0, 0xA98BF2), Color.white] }
     // Angeschnittene Kreise auf den Karten
-    static let decoOnHero = alpha(0xFFFFFF, 0.35, 0xFFFFFF, 0.10)
-    static let decoOnDay = alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10)
-    static let decoOnTint = alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10)
-    static let decoOnSky = alpha(0xFFFFFF, 0.45, 0xFFFFFF, 0.30)
+    static var decoOnHero: Color { alpha(0xFFFFFF, 0.35, 0xFFFFFF, 0.10) }
+    static var decoOnDay: Color { alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10) }
+    static var decoOnTint: Color { alpha(0xFFFFFF, 0.40, 0xFFFFFF, 0.10) }
+    static var decoOnSky: Color { alpha(0xFFFFFF, 0.45, 0xFFFFFF, 0.30) }
     // Schwebende Navigation
-    static let nav = color(0x121B5C, 0x1A2154)
-    static let navy = Color(uiColor: hex(0x121B5C))
-    static let sky = Color(uiColor: hex(0x55C3EE))
+    static var nav: Color { color(0x121B5C, 0x1A2154) }
+    static var navy: Color { color(0x121B5C, 0x121B5C) }
+    static var sky: Color { color(0x55C3EE, 0x55C3EE) }
     /// Pause in der Dynamic Island, dort ist der Grund immer dunkel
-    static let pause = Color(uiColor: hex(0xFFE9A8))
+    static var pause: Color { color(0xFFE9A8, 0xFFE9A8) }
     // Schrift
-    static let text = color(0x121B5C, 0xEEF6FB)
-    static let muted = color(0x545C8A, 0xAEB6DC)
+    static var text: Color { color(0x121B5C, 0xEEF6FB) }
+    static var muted: Color { color(0x545C8A, 0xAEB6DC) }
     // Bedienung
-    static let accent = color(0x121B5C, 0x8AD6F5)
+    static var accent: Color { color(0x121B5C, 0x8AD6F5) }
     /// Helleres Blau für Abschnittstitel unter einem großen Titel und für das volle Zahnrad
-    static let highlight = color(0x2A86C4, 0x8AD6F5)
-    static let primary = color(0x121B5C, 0xEEF6FB)
-    static let onPrimary = color(0xFFFFFF, 0x121B5C)
-    static let danger = color(0xB3261E, 0xFFB4AB)
-    static let warn = color(0xFFE9A8, 0x4A3B0A)
-    static let onWarn = color(0x4A3600, 0xFFE9A8)
+    static var highlight: Color { color(0x2A86C4, 0x8AD6F5) }
+    static var primary: Color { color(0x121B5C, 0xEEF6FB) }
+    static var onPrimary: Color { color(0xFFFFFF, 0x121B5C) }
+    static var danger: Color { color(0xB3261E, 0xFFB4AB) }
+    static var warn: Color { color(0xFFE9A8, 0x4A3B0A) }
+    static var onWarn: Color { color(0x4A3600, 0xFFE9A8) }
 
     // Abstände und Rundungen
     static let screenPadding: CGFloat = 20
@@ -66,8 +67,54 @@ enum Theme {
         UIColor(red: CGFloat(v >> 16 & 0xFF) / 255, green: CGFloat(v >> 8 & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
 
-    private static func color(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? hex(dark) : hex(light) })
+    private static let choice = ThemeChoice()
+
+    /// Gewähltes Thema. Wer in `body` eine Farbe benutzt, wird beim Wechsel von selbst neu gezeichnet.
+    static var current: AppTheme {
+        get { choice.theme }
+        set { if choice.theme != newValue { choice.theme = newValue } }
+    }
+
+    private static func color(_ light: UInt32, _ dark: UInt32) -> Color { choice.color(light, dark) }
+
+    /// Kostprobe eines Themas für die Auswahl: helle und kräftige Farbe
+    static func sample(_ theme: AppTheme) -> (pastel: Color, ink: Color) {
+        (Color(uiColor: hex(theme.color(0xBEE6F7))), Color(uiColor: hex(theme.color(0x121B5C))))
+    }
+
+    /// Farbe des Fells für die Auswahl
+    static func fur(_ bear: BearColor) -> Color {
+        switch bear {
+        case .sky: Color(uiColor: hex(0x86CBF2))
+        case .white: Color(uiColor: hex(0xF3F7FA))
+        case .mint: Color(uiColor: hex(0x86E3CF))
+        case .lilac: Color(uiColor: hex(0xC9B4F2))
+        }
+    }
+
+    /// Merkt sich fertige Farben, damit gleiche Farben beim Zeichnen auch gleich bleiben.
+    @Observable
+    fileprivate final class ThemeChoice: @unchecked Sendable {
+        var theme = AppTheme.blue
+        @ObservationIgnored private var made: [Key: Color] = [:]
+        @ObservationIgnored private let lock = NSLock()
+
+        private struct Key: Hashable {
+            let theme: AppTheme
+            let light, dark: UInt32
+        }
+
+        func color(_ light: UInt32, _ dark: UInt32) -> Color {
+            let theme = theme
+            return lock.withLock {
+                let key = Key(theme: theme, light: light, dark: dark)
+                if let color = made[key] { return color }
+                let day = hex(theme.color(light)), night = hex(theme.color(dark))
+                let color = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? night : day })
+                made[key] = color
+                return color
+            }
+        }
     }
 
     private static func alpha(_ light: UInt32, _ a: CGFloat, _ dark: UInt32, _ b: CGFloat) -> Color {

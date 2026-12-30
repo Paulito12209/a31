@@ -16,6 +16,41 @@ extension View {
     }
 }
 
+extension View {
+    /// Für jede Hauptseite: ganz oben nach unten ziehen öffnet die Einstellungen, mit spürbarem Klick.
+    /// `below`: Höhe der feststehenden Kopfzeile, der Hinweis erscheint darunter.
+    func pullsSettings(_ progress: PullProgress, below header: CGFloat = 0) -> some View {
+        modifier(PullsSettings(progress: progress, header: header))
+    }
+}
+
+private struct PullsSettings: ViewModifier {
+    @Environment(TabBarState.self) private var bar
+    let progress: PullProgress
+    let header: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .scrollBounceBehavior(.always)
+            .pullAction(.top, distance: 200, progress: progress, action: bar.openSettings)
+            .overlay(alignment: .top) { PullHint(progress: progress).padding(.top, header + 6) }
+    }
+}
+
+/// Erscheint oben, während man nach unten zieht.
+private struct PullHint: View {
+    let progress: PullProgress
+
+    var body: some View {
+        Text("Weiter ziehen für Einstellungen")
+            .font(.app(14, .semibold, relativeTo: .footnote)).foregroundStyle(Theme.text)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .opacity(min(1, max(0, (progress.value - 0.3) * 4)))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct PullAction: ViewModifier {
     let edge: VerticalEdge
     let distance: Double

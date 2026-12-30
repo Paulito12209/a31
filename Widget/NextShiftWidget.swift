@@ -41,12 +41,14 @@ struct NextShiftProvider: TimelineProvider {
     func placeholder(in context: Context) -> NextShiftEntry { example }
 
     func getSnapshot(in context: Context, completion: @escaping (NextShiftEntry) -> Void) {
+        SharedTheme.apply()
         let entry = entries(from: Date())[0]
         if context.isPreview, entry.content == .openApp || entry.content == .shift(.none) { return completion(example) }
         completion(entry)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextShiftEntry>) -> Void) {
+        SharedTheme.apply()
         let now = Date()
         // Spätestens in einer Woche neu rechnen; Änderungen in der App laden das Widget sofort neu
         completion(Timeline(entries: entries(from: now), policy: .after(now.addingTimeInterval(7 * 24 * Dates.hour))))

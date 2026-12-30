@@ -19,6 +19,9 @@ final class AppModel {
     }
     private(set) var templates: [ShiftTemplate] = []
     private(set) var bearColor = BearColor.sky
+    private(set) var showsMascot = true
+    /// Farbe des Bären, `nil`: ausgeblendet
+    var mascot: BearColor? { showsMascot ? bearColor : nil }
     private(set) var reminder = ReminderSetting()
     /// Zuletzt am Auge gewählt: Namen der Kollegen zeigen
     private(set) var showsPlanNames = false
@@ -64,6 +67,8 @@ final class AppModel {
             photos = try store.planPhotos()
             templates = try store.templates()
             bearColor = try store.bearColor()
+            showsMascot = try store.showsMascot()
+            show(try store.theme())
             reminder = try store.reminderSetting()
             showsPlanNames = try store.showsPlanNames()
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
@@ -88,6 +93,13 @@ final class AppModel {
             problem = "Das konnte nicht gespeichert werden. Bitte prüfe, ob auf dem iPhone noch Speicher frei ist."
             return nil
         }
+    }
+
+    private func show(_ theme: AppTheme) {
+        SharedTheme.save(theme)
+        guard Theme.current != theme else { return }
+        Theme.current = theme
+        Theme.applyNavigationFonts()
     }
 
     // MARK: Schichten
@@ -213,7 +225,7 @@ final class AppModel {
     // MARK: Erscheinungsbild
 
     enum Appearance: String, CaseIterable, Identifiable {
-        case system, light, dark
+        case light, system, dark
         var id: String { rawValue }
         var label: String { self == .system ? "Automatisch" : self == .light ? "Hell" : "Dunkel" }
         var style: UIUserInterfaceStyle { self == .system ? .unspecified : self == .light ? .light : .dark }

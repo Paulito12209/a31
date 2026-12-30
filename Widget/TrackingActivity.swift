@@ -7,6 +7,7 @@ import WidgetKit
 struct TrackingActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TrackingAttributes.self) { context in
+            let _ = SharedTheme.apply()
             VStack(spacing: 10) {
                 HStack {
                     TrackingText(display: context.state)
@@ -21,6 +22,7 @@ struct TrackingActivity: Widget {
             .activitySystemActionForegroundColor(Theme.onHero)
         } dynamicIsland: { context in
             let display = context.state
+            SharedTheme.apply()
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { TrackingText(display: display).padding(.leading, 6) }
                 DynamicIslandExpandedRegion(.trailing) { TrackingRing(display: display).padding(.trailing, 6) }

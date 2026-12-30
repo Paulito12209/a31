@@ -1,3 +1,4 @@
+import A31Core
 import SwiftUI
 
 // Bedienelemente in den Farben der App. Die Vorlagen von iOS sind im Dunkeln grau.
@@ -35,6 +36,128 @@ struct SegmentPicker<Value: Hashable>: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+}
+
+/// Farbe zur Auswahl, als Kreis gezeigt. Zwei Töne teilen ihn schräg.
+struct Swatch<Value: Hashable>: Identifiable {
+    let value: Value
+    let label: String
+    let light: Color
+    let dark: Color
+    var id: Value { value }
+}
+
+/// Zeile mit Farbkreis und Name rechts, sieht aus wie `MenuRow` und öffnet ein `SwatchSheet`.
+struct SwatchRow<Value: Hashable>: View {
+    let title: String
+    let current: Swatch<Value>
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(title).foregroundStyle(Theme.text)
+                Spacer(minLength: 12)
+                SwatchDot(swatch: current, size: 20)
+                Text(current.label).foregroundStyle(Theme.muted)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+            }
+            .font(.app(16))
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(current.label)
+    }
+}
+
+/// Blatt von unten mit allen Farben. Bleibt nach der Wahl offen, damit man vergleichen kann.
+struct SwatchSheet<Value: Hashable>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @Binding var selection: Value
+    let options: [Swatch<Value>]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 4)
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: 20) { ForEach(options) { button($0) } }
+                    .padding(.horizontal, Theme.screenPadding)
+                    .padding(.vertical, 16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .sheetTitle(title, cancel: "Fertig") { dismiss() }
+            // Der Titel der Leiste behält seine Farbe, solange das Blatt offen ist. Dieser wechselt mit.
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title).font(.app(17, .semibold)).foregroundStyle(Theme.text).dynamicTypeSize(...DynamicTypeSize.xxLarge).accessibilityAddTraits(.isHeader)
+                }
+            }
+        }
+        .tint(Theme.accent)
+        .presentationDetents([.height(options.count > 4 ? 300 : 200), .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func button(_ swatch: Swatch<Value>) -> some View {
+        let selected = swatch.value == selection
+        return Button {
+            guard !selected else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            selection = swatch.value
+        } label: {
+            VStack(spacing: 6) {
+                SwatchDot(swatch: swatch, size: 50)
+                    .padding(5)
+                    .overlay { if selected { Circle().strokeBorder(Theme.primary, lineWidth: 2.5) } }
+                Text(swatch.label).font(.app(14, selected ? .semibold : .regular, relativeTo: .footnote)).lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(selected ? Theme.text : Theme.muted)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableCard())
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityLabel(swatch.label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private struct SwatchDot<Value: Hashable>: View {
+    let swatch: Swatch<Value>
+    let size: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(LinearGradient(stops: [.init(color: swatch.light, location: 0.5), .init(color: swatch.dark, location: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay { Circle().strokeBorder(Theme.border, lineWidth: 1) }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+extension BearColor {
+    var swatch: Swatch<BearColor> { Swatch(value: self, label: label, light: Theme.fur(self), dark: Theme.fur(self)) }
+}
+
+extension AppTheme {
+    var swatch: Swatch<AppTheme> {
+        let sample = Theme.sample(self)
+        return Swatch(value: self, label: label, light: sample.pastel, dark: sample.ink)
+    }
+
+    var label: String {
+        switch self {
+        case .blue: "Blau"
+        case .violet: "Violett"
+        case .red: "Rot"
+        case .orange: "Orange"
+        case .yellow: "Gelb"
+        case .green: "Grün"
+        case .beige: "Beige"
+        case .gray: "Grau"
+        }
     }
 }
 

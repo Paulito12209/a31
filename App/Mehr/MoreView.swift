@@ -5,6 +5,7 @@ import SwiftUI
 struct MoreView: View {
     @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
+    @State private var pull = PullProgress()
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
 
@@ -15,7 +16,7 @@ struct MoreView: View {
                     HStack {
                         SerifHeading(before: "Noch ", serif: "mehr")
                         Spacer()
-                        SettingsButton()
+                        SettingsButton(progress: pull)
                     }
                     .foregroundStyle(Theme.text)
                     if !bar.layout.unpinned.isEmpty { grid(bar.layout.unpinned) }
@@ -31,6 +32,7 @@ struct MoreView: View {
                 .padding(.bottom, 28)
             }
             .tabScreen(.more)
+            .pullsSettings(pull)
             .ownHeader()
             .background(Theme.background.ignoresSafeArea())
         }
