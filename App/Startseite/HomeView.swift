@@ -141,7 +141,7 @@ struct HomeView: View {
     private var page: some View {
         let monday = Dates.monday(of: focus)
         return VStack(spacing: 0) {
-            DarkPill(icon: "calendar", text: "KW \(Dates.isoWeek(monday))")
+            DarkPill(text: "KW \(Dates.isoWeek(monday))")
                 .contentTransition(.opacity)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .accessibilityElement(children: .ignore)
@@ -626,15 +626,15 @@ private struct DayView: View {
     }
 }
 
-/// Kleine dunkle Pille mit Zeichen, für Zeiten und Kalenderwoche.
+/// Kleine dunkle Pille für Zeiten und Kalenderwoche, auf Wunsch mit Zeichen.
 private struct DarkPill: View {
-    let icon: String
+    var icon: String?
     let text: String
     @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .semibold)) }
             Text(text).font(.app(14, .semibold, relativeTo: .footnote)).monospacedDigit().lineLimit(1)
         }
         .foregroundStyle(Theme.onDayBox)
