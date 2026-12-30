@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="144" viewBox="0 0 192 144">
   <defs>
+    <linearGradient id="box" x1="0" y1="0" x2="1" y2="0.3">
+      <stop stop-color="#4B63D8"/><stop offset="1" stop-color="#22328F"/>
+    </linearGradient>
     <linearGradient id="red" x1="0" y1="0" x2="1" y2="0">
       <stop stop-color="#FF7982"/><stop offset="1" stop-color="#DF4567"/>
     </linearGradient>
@@ -9,31 +12,50 @@
     <linearGradient id="glass" x1="0" y1="0" x2="0.4" y2="1">
       <stop stop-color="#3FB59F"/><stop offset="1" stop-color="#166975"/>
     </linearGradient>
+      <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset=".45" stop-color="#0B1A4A" stop-opacity="0"/><stop offset="1" stop-color="#0B1A4A" stop-opacity=".42"/>
+    </linearGradient>
   </defs>
-  <g transform="translate(0 -6)">
-  <g transform="translate(30 66) rotate(-12) scale(1.08)">
+  <!-- Bodenschatten, das Licht kommt von links oben -->
+  <ellipse cx="100" cy="134" rx="88" ry="7" fill="#060A22" opacity=".16"/>
+  <ellipse cx="98" cy="134" rx="76" ry="4.5" fill="#060A22" opacity=".26"/>
+  <g transform="translate(27 73) rotate(-9)">
     <path d="M0 24V62" stroke="#D98A32" stroke-width="4" stroke-linecap="round"/>
     <path d="M-10 18L-17 34L-8 30ZM10 18L17 34L8 30Z" fill="#FFF5DC"/>
     <path d="M-10 -12H10V32H-10Z" fill="#8B6BE0"/>
     <path d="M-10 2L10 -8V2L-10 12ZM-10 20L10 10V20L-10 30Z" fill="#FFF5DC"/>
     <path d="M-13 -11Q-3 -20 0 -36Q3 -20 13 -11Z" fill="url(#gold)"/>
+    <path d="M4 -13Q8 -13 10 -11V32H4Z" fill="#0B1A4A" opacity=".24"/>
   </g>
-  <g transform="translate(162 66) rotate(12) scale(1.08)">
+  <g transform="translate(165 73) rotate(9)">
     <path d="M0 24V62" stroke="#D98A32" stroke-width="4" stroke-linecap="round"/>
     <path d="M-10 18L-17 34L-8 30ZM10 18L17 34L8 30Z" fill="#FFF5DC"/>
     <path d="M-10 -12H10V32H-10Z" fill="url(#red)"/>
     <path d="M-10 2L10 -8V2L-10 12ZM-10 20L10 10V20L-10 30Z" fill="#FFF5DC"/>
     <path d="M-13 -11Q-3 -20 0 -36Q3 -20 13 -11Z" fill="url(#gold)"/>
+    <path d="M4 -13Q8 -13 10 -11V32H4Z" fill="#0B1A4A" opacity=".24"/>
   </g>
-  <!-- Uhr, fünf vor zwölf -->
-  <g transform="translate(0 -14)">
-    <path d="M72 134l-9 14M120 134l9 14" stroke="#D98A32" stroke-width="8" stroke-linecap="round"/>
-    <circle cx="96" cy="88" r="54" fill="url(#gold)"/>
-    <circle cx="96" cy="88" r="43" fill="#FFF9ED"/>
-    <path d="M96 51v7M96 118v7M59 88h7M126 88h7" stroke="#121B5C" stroke-width="5" stroke-linecap="round"/>
-    <path d="M96 88L94 67" stroke="#121B5C" stroke-width="6.5" stroke-linecap="round"/>
-    <path d="M96 88L79 59" stroke="#EF5262" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="96" cy="88" r="5.5" fill="#121B5C"/>
+  <!-- Feuerwerksbatterie: Rohre, Kasten, Zündschnur -->
+  <!-- Die ersten Schüsse -->
+  <g fill="none" stroke-width="3" stroke-linecap="round">
+    <path d="M96 46V28" stroke="#FFB04A"/><path d="M80 50Q78 40 72 33M112 50Q114 40 120 33" stroke="#EF5262"/>
+    <path d="M96 20V14M88 22L84 17M104 22L108 17M66 28L61 25M126 28L131 25" stroke="#FFB04A"/>
   </g>
-  </g>
+  <g fill="#8B6BE0"><circle cx="96" cy="8" r="2.600"/><circle cx="79" cy="13" r="2.300"/><circle cx="113" cy="13" r="2.300"/><circle cx="55" cy="22" r="2.300"/><circle cx="137" cy="22" r="2.300"/></g>
+  <path d="M57 62V84H71V62Z" fill="#EF5262"/><path d="M66 62V84H71V62Z" fill="#0B1A4A" opacity=".26"/>
+  <ellipse cx="64" cy="62" rx="7" ry="3.200" fill="#FFF5DC"/><ellipse cx="64" cy="62" rx="4.600" ry="1.900" fill="#121B5C"/>
+  <path d="M73 57V84H87V57Z" fill="#FFB04A"/><path d="M82 57V84H87V57Z" fill="#0B1A4A" opacity=".26"/>
+  <ellipse cx="80" cy="57" rx="7" ry="3.200" fill="#FFF5DC"/><ellipse cx="80" cy="57" rx="4.600" ry="1.900" fill="#121B5C"/>
+  <path d="M89 53V84H103V53Z" fill="#8B6BE0"/><path d="M98 53V84H103V53Z" fill="#0B1A4A" opacity=".26"/>
+  <ellipse cx="96" cy="53" rx="7" ry="3.200" fill="#FFF5DC"/><ellipse cx="96" cy="53" rx="4.600" ry="1.900" fill="#121B5C"/>
+  <path d="M105 57V84H119V57Z" fill="#3FB59F"/><path d="M114 57V84H119V57Z" fill="#0B1A4A" opacity=".26"/>
+  <ellipse cx="112" cy="57" rx="7" ry="3.200" fill="#FFF5DC"/><ellipse cx="112" cy="57" rx="4.600" ry="1.900" fill="#121B5C"/>
+  <path d="M121 62V84H135V62Z" fill="#EF5262"/><path d="M130 62V84H135V62Z" fill="#0B1A4A" opacity=".26"/>
+  <ellipse cx="128" cy="62" rx="7" ry="3.200" fill="#FFF5DC"/><ellipse cx="128" cy="62" rx="4.600" ry="1.900" fill="#121B5C"/>
+  <path d="M51 80h90v50q0 5-5 5H56q-5 0-5-5Z" fill="url(#box)"/>
+  <path d="M51 122h90v8q0 5-5 5H56q-5 0-5-5Z" fill="url(#gold)"/>
+  <path d="M48 78h96v8H48Z" fill="#6F86F0"/><path d="M51 86h90v4H51Z" fill="#0B1A4A" opacity=".3"/>
+  <path d="M96.0 92.0 L99.4 100.7 L108.0 97.0 L104.3 105.6 L113.0 109.0 L104.3 112.4 L108.0 121.0 L99.4 117.3 L96.0 126.0 L92.6 117.3 L84.0 121.0 L87.7 112.4 L79.0 109.0 L87.7 105.6 L84.0 97.0 L92.6 100.7Z" fill="url(#gold)"/><circle cx="96" cy="109" r="6" fill="#EF5262"/>
+  <path d="M51 80h90v50q0 5-5 5H56q-5 0-5-5Z" fill="url(#shade)"/>
+  <path d="M56 94v24" stroke="#FFFFFF" stroke-width="2.600" stroke-linecap="round" opacity=".35"/>
 </svg>

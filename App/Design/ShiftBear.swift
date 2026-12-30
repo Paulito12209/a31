@@ -51,17 +51,15 @@ struct DayOffBear: View {
     let color: BearColor
     var expanded = false
 
-    private static let festiveWidth: CGFloat = 230
-    /// So weit ragt der große Bär an Festtagen über die Kante, an der er liegt
-    static let festiveHeight: CGFloat = festiveWidth * (180 - 15) / 320
+    /// Breite des großen Bären an Festtagen, der Rest gehört dem Festschmuck
+    static let festiveShare: CGFloat = 0.59
 
     var body: some View {
         Group {
             if !expanded {
                 sleepingBear
             } else if season.isWinter {
-                // An Festtagen kleiner, darüber steht der Festschmuck
-                sleepingBear.frame(maxWidth: season.isFestive ? Self.festiveWidth : 300)
+                sleepingBear.frame(maxWidth: 300)
                     .overhanging(15 / 180)
             } else {
                 Image(.deckChair).resizable().scaledToFit()

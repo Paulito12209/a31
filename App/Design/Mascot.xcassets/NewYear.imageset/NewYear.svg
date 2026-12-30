@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="144" viewBox="0 0 192 144">
   <defs>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset=".45" stop-color="#0B1A4A" stop-opacity="0"/><stop offset="1" stop-color="#0B1A4A" stop-opacity=".42"/>
+    </linearGradient>
     <linearGradient id="red" x1="0" y1="0" x2="1" y2="0">
       <stop stop-color="#FF7982"/><stop offset="1" stop-color="#DF4567"/>
     </linearGradient>
@@ -10,12 +13,17 @@
       <stop stop-color="#3FB59F"/><stop offset="1" stop-color="#166975"/>
     </linearGradient>
   </defs>
+  <!-- Bodenschatten, das Licht kommt von links oben -->
+  <ellipse cx="98" cy="134" rx="84" ry="7" fill="#060A22" opacity=".16"/>
+  <ellipse cx="97" cy="134" rx="74" ry="4.5" fill="#060A22" opacity=".26"/>
   <!-- Die Jahreszahl steht zwischen Flasche und Gläsern, sie kommt aus dem Datum -->
   <g><path d="M62 13Q62 22 71 22Q62 22 62 31Q62 22 53 22Q62 22 62 13" fill="#FFB04A"/><path d="M126 5Q126 16 137 16Q126 16 126 27Q126 16 115 16Q126 16 126 5" fill="#EF5262"/><path d="M96 22Q96 28 102 28Q96 28 96 34Q96 28 90 28Q96 28 96 22" fill="#8B6BE0"/></g>
   <!-- Sektflasche -->
   <g transform="translate(-17 -12) rotate(-8 36 100)">
     <path d="M30 58h12v18q0 7 6 13q4 5 4 12v31q0 5-5 5H25q-5 0-5-5v-31q0-7 4-12q6-6 6-13Z" fill="url(#glass)"/>
     <path d="M29 56h14v19H29Z" fill="url(#gold)"/>
+    <path d="M37 62v14q0 8 6 13q3 4 3 11v34q6 0 6-5v-28q0-8-4-12q-6-6-6-13V58Z" fill="#0B1A4A" opacity=".28"/>
+    <path d="M25 98q0-6 4-9" fill="none" stroke="#C9FFF0" stroke-width="3" stroke-linecap="round" opacity=".6"/>
     <path d="M29 51q-8-4-9-13M36 49V35M43 51q8-5 9-13" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
   </g>
   <g transform="translate(160 62) rotate(-9) scale(1.15)">
@@ -32,4 +40,6 @@
   </g>
   <path d="M2 111l22-6v25l-22 6 7-12ZM190 111l-22-6v25l22 6-7-12Z" fill="#D98A32"/>
   <path d="M13 102Q96 94 179 102V131Q96 123 13 131Z" fill="url(#gold)"/>
+  <path d="M13 124Q96 116 179 124V131Q96 123 13 131Z" fill="#8A4A10" opacity=".28"/>
+  <path d="M20 104.500Q96 97 150 101.500" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".6"/>
 </svg>

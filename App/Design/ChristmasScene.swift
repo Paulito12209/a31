@@ -6,6 +6,9 @@ struct FestiveScene: View {
     let season: BearSeason
     let year: Int
 
+    /// Abstand der Bildmitte zur Standfläche, als Anteil der Breite: Boden bei y = 134 von 144
+    static let standing: CGFloat = (134 - 72) / 192
+
     var body: some View {
         Image(season == .newYearsEve ? .newYearsEve : season == .newYear ? .newYear : .christmasTree)
             .resizable().aspectRatio(4 / 3, contentMode: .fit)

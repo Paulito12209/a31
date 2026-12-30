@@ -476,7 +476,6 @@ private struct DayView: View {
                 if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.bottom, -12) }
                 // Mittig zwischen Tag und Bär: der leere Rand der Ziffern zählt nicht mit
                 time(shown, muted: own == nil)
-                    .anchorPreference(key: TimeBounds.self, value: .bounds) { $0 }
                     .padding(.top, look.upcoming == nil ? -18 : 0)
                     .padding(.bottom, -11)
                 Spacer(minLength: 0)
@@ -494,11 +493,13 @@ private struct DayView: View {
         .foregroundStyle(Theme.onDay)
         .padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(alignment: .topTrailing) { if shown == nil && !(look.festive && look.upcoming != nil) { DayOffCloud() } }
+        .overlay(alignment: .topTrailing) { if shown == nil { DayOffCloud() } }
         // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
         .overlay(alignment: .bottom) {
             if shown == nil {
                 DayOffBear(season: season, color: model.bearColor, expanded: true)
+                    .containerRelativeFrame(.horizontal) { width, _ in (width - 2 * Theme.screenPadding) * (look.festive ? DayOffBear.festiveShare : 1) }
+                    .frame(maxWidth: .infinity, alignment: look.festive ? .leading : .center)
             } else if let motif {
                 // Allein in der Mitte, neben dem Festschmuck links
                 ShiftBear(motif: motif, season: season, color: model.bearColor)
@@ -506,11 +507,15 @@ private struct DayView: View {
                     .frame(maxWidth: .infinity, alignment: look.festive ? .leading : .center)
             }
         }
-        .overlayPreferenceValue(TimeBounds.self) { time in
+        // Der Festschmuck steht rechts daneben auf derselben Kante
+        .overlay {
             if look.festive {
                 GeometryReader { g in
-                    let place = festivePlace(in: g.size, time: time.map { g[$0] }, look: look)
-                    FestiveScene(season: season, year: year).frame(width: place.width).position(place.center)
+                    let left = shown == nil ? g.size.width * DayOffBear.festiveShare : ShiftBear.width(motif)
+                    let right = g.size.width - (own == nil ? 0 : 46) // links neben dem Stift
+                    let width = min(shown == nil ? 144 : 120, right - left - 4)
+                    FestiveScene(season: season, year: year).frame(width: width)
+                        .position(x: (left + right) / 2, y: g.size.height - width * FestiveScene.standing)
                 }
             }
         }
@@ -521,18 +526,6 @@ private struct DayView: View {
         .padding(.bottom, DayPager.overhang)
         .padding(.horizontal, Theme.screenPadding)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
-    /// Mit Uhrzeit: mittig zwischen ihr und der Kante, rechts vom Bären und links vom Stift.
-    /// Ohne Uhrzeit: mittig über dem Bären, neben der kleinen Zeile weiter rechts.
-    private func festivePlace(in size: CGSize, time: CGRect?, look: DayLook) -> (center: CGPoint, width: CGFloat) {
-        guard let time else {
-            let width: CGFloat = 128
-            return (CGPoint(x: look.upcoming == nil ? size.width / 2 : size.width - width / 2, y: (size.height - DayOffBear.festiveHeight) / 2), width)
-        }
-        let left = ShiftBear.width(look.motif), right = size.width - (look.own == nil ? 0 : 46)
-        let digits = time.maxY - 15 // unter den Ziffern ist die Zeile leer
-        return (CGPoint(x: (left + right) / 2, y: (digits + size.height) / 2), min(116, right - left - 8))
     }
 
     // MARK: Zeilen
@@ -583,12 +576,6 @@ private struct DayView: View {
             .buttonStyle(PressableCard())
         }
     }
-}
-
-/// Wo die große Uhrzeit steht, damit sich der Festschmuck danach richten kann.
-private struct TimeBounds: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 /// Zeit bis Beginn oder Ende und die Erinnerung, als Pillen in einer Zeile.
