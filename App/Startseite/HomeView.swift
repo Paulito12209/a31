@@ -143,10 +143,10 @@ struct HomeView: View {
                 .contentTransition(.opacity)
                 .accessibilityLabel("Kalenderwoche \(Dates.isoWeek(monday))")
                 .frame(maxWidth: .infinity)
-            WeekStrip(day: $day).padding(.top, 17) // „KW“ steht mittig zwischen Kante und Tagen
+            WeekStrip(day: $day).padding(.top, 21) // „KW“ steht mittig zwischen Kante und Tagen
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
         }
-        .padding(.top, 17)
+        .padding(.top, 21)
         .padding(.bottom, 24)
         .background {
             UnevenRoundedRectangle(topLeadingRadius: Theme.heroRadius, topTrailingRadius: Theme.heroRadius, style: .continuous)
@@ -446,26 +446,34 @@ private struct DayView: View {
     @Environment(AppModel.self) private var model
     let day: DayKey
     let edit: (DayKey) -> Void
+    /// Zeilenhöhe des Tages, auch wenn ein langer Name kleiner wird
+    @ScaledMetric(relativeTo: .title) private var title: CGFloat = 47
 
     var body: some View {
         let look = DayLook(day, model: model)
         let year = Dates.parts(Dates.startOfDay(day)).year
         let (own, season, motif, snow, shown) = (look.own, look.season, look.motif, look.snow, look.shown)
         VStack(alignment: .leading, spacing: 0) {
-            Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
-                .font(.serif(36)).lineLimit(1).minimumScaleFactor(0.7)
-                .background { if snow { SnowTextBackground() } }
-                .padding(.trailing, own == nil ? 46 : 140).padding(.bottom, -9)
-                .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
+                    .font(.serif(36)).lineLimit(1).minimumScaleFactor(0.5) // „Donnerstag“ weicht den Pillen
+                    .background { if snow { SnowTextBackground() } }
+                    .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                // Freier Tag: eintragen geht über die Kachel unter der Karte
+                DayPills(shift: shown.flatMap { $0.conflict == nil && !$0.isCancelled ? $0 : nil }, edit: own == nil ? nil : { edit(day) })
+                    .fixedSize()
+            }
+            .frame(minHeight: title)
+            .padding(.bottom, -9)
             if let shown {
                 Spacer(minLength: 0)
                 // Gehört zur Uhrzeit, deshalb gleich darüber
                 if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.bottom, -12) }
                 // Mittig zwischen Tag und Bär: der leere Rand der Ziffern zählt nicht mit
                 time(shown, muted: own == nil)
-                    // Am Schichttag reichen die Pillen tiefer als der Tag
-                    .padding(.top, look.upcoming != nil ? 0 : shown.conflict == nil ? 2 : -18)
+                    .padding(.top, look.upcoming == nil ? -18 : 0)
                     .padding(.bottom, -11)
                 Spacer(minLength: 0)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
@@ -482,34 +490,20 @@ private struct DayView: View {
         .foregroundStyle(Theme.onDay)
         .padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 8) {
-                if let shown, shown.conflict == nil, !shown.isCancelled {
-                    // Neben dem Stift ist nur übereinander Platz
-                    let layout = own == nil ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 5))
-                    TimelineView(.everyMinute) { t in layout { pills(shown, now: t.date) } }
-                }
-                // Freier Tag: eintragen geht über die Kachel unter der Karte
-                if own != nil { Button { edit(day) } label: {
-                    Image(systemName: "pencil").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
-                        .frame(width: 46, height: 46).background(Theme.heroStat, in: Circle())
-                        .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
-                }
-                .accessibilityLabel("Schicht ändern")
-                }
-            }
-            .frame(height: 46).padding(.top, 12)
-        }
         .overlay(alignment: .topTrailing) { if shown == nil { DayOffCloud() } }
         // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
         .overlay(alignment: .bottom) {
             if shown == nil {
                 DayOffBear(season: season, color: model.bearColor, expanded: true, year: year)
             } else if let motif {
+                // Allein in der Mitte, mit Festschmuck links und rechts
                 HStack(alignment: .bottom, spacing: 0) {
                     ShiftBear(motif: motif, season: season, color: model.bearColor)
-                    Spacer(minLength: 0)
-                    if look.festive { FestiveScene(season: season, year: year).frame(width: 140) }
+                        .offset(x: look.festive || motif == .dayOff ? 0 : -8) // das Bild hat links etwas leeren Rand
+                    if look.festive {
+                        Spacer(minLength: 0)
+                        FestiveScene(season: season, year: year).frame(width: 140)
+                    }
                 }
             }
         }
@@ -538,32 +532,6 @@ private struct DayView: View {
             .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
     }
 
-    /// Zeit bis Beginn oder Ende und die Erinnerung, als Pillen mit Symbol.
-    @ViewBuilder
-    private func pills(_ s: Shift, now: Date) -> some View {
-        if now < s.start {
-            pill("hourglass", Dates.countdown(s.start.timeIntervalSince(now)), spoken: "bis Beginn")
-        } else if now < s.end {
-            pill("hourglass", Dates.countdown(s.end.timeIntervalSince(now)), spoken: "bis Ende")
-        } else {
-            pill("checkmark", "Vorbei", spoken: "")
-        }
-        pill("alarm", model.reminder.enabled ? Dates.time(s.start.addingTimeInterval(-Double(model.reminder.leadMinutes) * 60)) : "Aus", spoken: "Erinnerung")
-    }
-
-    private func pill(_ icon: String, _ value: String, spoken: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-            Text(value).font(.app(14, .semibold, relativeTo: .footnote)).monospacedDigit().lineLimit(1)
-        }
-        .foregroundStyle(Theme.onDayBox)
-        .padding(.horizontal, 11).padding(.vertical, 6)
-        .background(Theme.dayBox, in: Capsule())
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(value) \(spoken)")
-    }
-
     /// Rückfrage zum neuen Plan, anstelle des Bären
     @ViewBuilder
     private func conflict(_ s: Shift, own: Shift.Own) -> some View {
@@ -577,6 +545,65 @@ private struct DayView: View {
             }
             .font(.app(15, .semibold))
             .buttonStyle(PressableCard())
+        }
+    }
+}
+
+/// Zeit bis Beginn oder Ende, die Erinnerung und ganz rechts der Stift: eine Zeile, alles gleich hoch.
+private struct DayPills: View {
+    @Environment(AppModel.self) private var model
+    let shift: Shift?
+    let edit: (() -> Void)?
+
+    var body: some View {
+        Row(shift: shift, reminder: model.reminder, edit: edit)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private struct Row: View {
+        let shift: Shift?
+        let reminder: ReminderSetting
+        let edit: (() -> Void)?
+        @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
+
+        var body: some View {
+            HStack(spacing: 6) {
+                if let shift {
+                    TimelineView(.everyMinute) { t in HStack(spacing: 6) { pills(shift, now: t.date) } }
+                }
+                if let edit {
+                    Button(action: edit) {
+                        Image(systemName: "pencil").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
+                            .frame(width: height, height: height).background(Theme.heroStat, in: Circle())
+                            .contentShape(Rectangle().inset(by: -8)) // klein zu sehen, groß genug zum Tippen
+                    }
+                    .accessibilityLabel("Schicht ändern")
+                }
+            }
+        }
+
+        @ViewBuilder
+        private func pills(_ s: Shift, now: Date) -> some View {
+            if now < s.start {
+                pill("hourglass", Dates.countdown(s.start.timeIntervalSince(now)), spoken: "bis Beginn")
+            } else if now < s.end {
+                pill("hourglass", Dates.countdown(s.end.timeIntervalSince(now)), spoken: "bis Ende")
+            } else {
+                pill("checkmark", "Vorbei", spoken: "")
+            }
+            pill("alarm", reminder.enabled ? Dates.time(s.start.addingTimeInterval(-Double(reminder.leadMinutes) * 60)) : "Aus", spoken: "Erinnerung")
+        }
+
+        private func pill(_ icon: String, _ value: String, spoken: String) -> some View {
+            HStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+                Text(value).font(.app(14, .semibold, relativeTo: .footnote)).monospacedDigit().lineLimit(1)
+            }
+            .foregroundStyle(Theme.onDayBox)
+            .padding(.horizontal, 10).frame(height: height)
+            .background(Theme.dayBox, in: Capsule())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(value) \(spoken)")
         }
     }
 }
