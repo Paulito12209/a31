@@ -3,7 +3,9 @@ import Foundation
 /// Farbthema der App. Blau ist das Original, alle anderen werden daraus berechnet:
 /// gleiche Helligkeit, anderer Farbton. So bleibt die Schrift überall lesbar.
 public enum AppTheme: String, CaseIterable, Sendable {
-    case blue, violet, red, orange, yellow, green, beige, gray
+    // Reihenfolge wie in der Auswahl, vier je Zeile
+    case gray, blue, red, yellow
+    case orange, green, violet, beige
 
     /// Farbton in Grad und wie kräftig er im Vergleich zum Original ist
     private struct Tone { let hue, strength: Double }
