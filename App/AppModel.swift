@@ -87,6 +87,7 @@ final class AppModel {
             showsTabNames = try store.showsTabNames()
             showsWeather = try store.showsWeather()
             weather = showsWeather ? try store.weather().flatMap { $0.isUsable(Date()) ? $0 : nil } : nil
+            if !showsWeather { SharedWeather.save(nil) }
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
             AlarmCenter.shared.reconcile(shifts: shifts, setting: reminder)
             let upcoming = NextShift.upcoming(shifts, now: Date())
@@ -131,7 +132,8 @@ final class AppModel {
     func updateWeather() async {
         let now = Date()
         if weather?.isUsable(now) == false { weather = nil }
-        guard showsWeather, weather?.isFresh(now) != true else { return }
+        // Fehlt dem Widget die Vorhersage, etwa nach einem Update, gleich laden
+        guard showsWeather, weather?.isFresh(now) != true || SharedWeather.load().isEmpty else { return }
         if let weatherTried, (0..<300).contains(now.timeIntervalSince(weatherTried)) { return }
         // Gefragt wird nur in den Einstellungen, nie überraschend auf der Startseite
         guard WeatherCenter.shared.isAllowed else { return }
@@ -139,8 +141,9 @@ final class AppModel {
         do {
             let new = try await WeatherCenter.shared.load()
             // Inzwischen ausgeschaltet oder alles gelöscht
-            guard showsWeather else { return }
-            change { try $0.setWeather(new) }
+            guard showsWeather, let now = new.first else { return }
+            change { try $0.setWeather(now) }
+            SharedWeather.save(new)
             weatherFailed = false
         } catch {
             weatherFailed = showsWeather

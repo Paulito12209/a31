@@ -2,6 +2,7 @@ import A31Core
 import SwiftUI
 
 /// Wetter hinter der Schrift: Wolken, Nebel, Regen, Gewitter, Schnee oder Sterne. Sonne und Mond zeichnet `SkyDisc`.
+/// Gehört zu App und Widget.
 struct WeatherScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -11,16 +12,23 @@ struct WeatherScene: View {
     var clear: CGFloat = 85
     /// Aus, solange die Seite nicht zu sehen ist
     var running = true
+    /// Festes Bild fürs Widget, dort erlaubt iOS keine laufende Bewegung
+    var still = false
     @State private var visible = false
+    private var frozen: Bool { reduceMotion || still }
 
     var body: some View {
         ZStack {
-            TimelineView(.animation(minimumInterval: look == .rain || look == .storm ? 1 / 30 : 1 / 20, paused: reduceMotion || !running || !visible || scenePhase != .active)) { timeline in
-                Canvas { context, size in
-                    draw(at: reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate, in: context, size)
+            if still {
+                Canvas { context, size in draw(at: 40, in: context, size) }
+            } else {
+                TimelineView(.animation(minimumInterval: look == .rain || look == .storm ? 1 / 30 : 1 / 20, paused: reduceMotion || !running || !visible || scenePhase != .active)) { timeline in
+                    Canvas { context, size in
+                        draw(at: reduceMotion ? 40 : timeline.date.timeIntervalSinceReferenceDate, in: context, size)
+                    }
                 }
             }
-            if look == .snow { Snowfall(clear: clear, running: running, heavy: true) }
+            if look == .snow { Snowfall(clear: clear, running: running, heavy: true, still: still) }
         }
         .onScrollVisibilityChange(threshold: 0.1) { visible = $0 }
         .allowsHitTesting(false)
@@ -95,10 +103,10 @@ struct WeatherScene: View {
 
     /// Alle elf Sekunden ein weiches Aufleuchten, bewusst selten und nie grell.
     private func lightning(_ time: TimeInterval, _ context: GraphicsContext, _ size: CGSize) {
-        let phase = time.truncatingRemainder(dividingBy: 11), strength = reduceMotion ? 1 : max(0, 1 - phase / 0.9)
+        let phase = time.truncatingRemainder(dividingBy: 11), strength = frozen ? 1 : max(0, 1 - phase / 0.9)
         guard strength > 0 else { return }
         var context = context
-        if !reduceMotion {
+        if !frozen {
             context.opacity = 0.45 * strength
             let deep = clear * 1.6 // endet über der Schrift, sonst zeichnet sich ihr ruhiger Grund ab
             context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: deep)),
@@ -136,6 +144,8 @@ struct SkyDisc: View {
     /// Gilt nur ohne echtes Wetter
     let night: Bool
     var running = true
+    /// Festes Bild fürs Widget
+    var still = false
     static let size: CGFloat = 200
 
     /// Sonne oder Mond sind zu sehen, das Zahnrad steht also auf hellem Grund
@@ -154,16 +164,24 @@ struct SkyDisc: View {
         .accessibilityHidden(true)
     }
 
+    @ViewBuilder
     private var sun: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: weather == nil || reduceMotion || !running || scenePhase != .active)) { timeline in
-            let breath = reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 0.9)
-            ZStack {
-                if weather != nil {
-                    Circle().fill(Theme.sun.opacity(0.22)).scaleEffect(1.55 + 0.06 * breath)
-                    Circle().fill(Theme.sun.opacity(0.32)).scaleEffect(1.27 + 0.035 * breath)
-                }
-                Circle().fill(Theme.sun)
+        if still {
+            sun(breath: 0)
+        } else {
+            TimelineView(.animation(minimumInterval: 1 / 20, paused: weather == nil || reduceMotion || !running || scenePhase != .active)) { timeline in
+                sun(breath: reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 0.9))
             }
+        }
+    }
+
+    private func sun(breath: Double) -> some View {
+        ZStack {
+            if weather != nil {
+                Circle().fill(Theme.sun.opacity(0.22)).scaleEffect(1.55 + 0.06 * breath)
+                Circle().fill(Theme.sun.opacity(0.32)).scaleEffect(1.27 + 0.035 * breath)
+            }
+            Circle().fill(Theme.sun)
         }
     }
 
@@ -180,16 +198,6 @@ struct SkyDisc: View {
 
     private func crater(_ size: CGFloat, _ x: CGFloat, _ y: CGFloat) -> some View {
         Circle().fill(Theme.crater).frame(width: size, height: size).offset(x: x, y: y)
-    }
-}
-
-/// „ Weather“ mit Link, Pflicht bei Apples Wetterdienst.
-struct WeatherCredit: View {
-    var body: some View {
-        Link(destination: WeatherCenter.legal) {
-            Text("Wetterdaten: \u{F8FF} Weather").font(.app(13, relativeTo: .footnote)).foregroundStyle(Theme.muted).underline()
-        }
-        .accessibilityLabel("Wetterdaten von Apple Weather, Quellen anzeigen")
     }
 }
 

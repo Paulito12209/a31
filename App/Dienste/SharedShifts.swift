@@ -25,6 +25,27 @@ enum SharedShifts {
     }
 }
 
+/// Wetter der nächsten Stunden fürs Widget, liegt im selben Ordner. Ohne Ort, und nur solange das Wetter eingeschaltet ist.
+enum SharedWeather {
+    private static var file: URL? { SharedShifts.shared("wetter.json") }
+
+    static func load() -> [HomeWeather] {
+        guard let file, let data = try? Data(contentsOf: file) else { return [] }
+        return (try? JSONDecoder().decode([HomeWeather].self, from: data)) ?? []
+    }
+
+    static func save(_ list: [HomeWeather]?) {
+        guard let file else { return }
+        if let list {
+            guard let data = try? JSONEncoder().encode(list),
+                  (try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil else { return }
+        } else {
+            guard (try? FileManager.default.removeItem(at: file)) != nil else { return }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
 /// Farbthema für Widget und Dynamic Island, liegt im selben Ordner.
 enum SharedTheme {
     private static var file: URL? { SharedShifts.shared("thema.txt") }

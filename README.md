@@ -20,7 +20,7 @@ Die Kamera gibt es nur auf einem echten iPhone. Im Simulator nimmst du „Aus Fo
 | Ordner | Inhalt |
 | --- | --- |
 | `App/` | Oberfläche (SwiftUI) und alles, was iOS braucht: Kamera, Texterkennung, Mitteilungen, Face ID |
-| `Widget/` | Widget „Nächste Schicht“ (klein und breit) und Countdown und laufende Zeiterfassung für Dynamic Island und Sperrbildschirm. Bekommt von der App nur Beginn und Ende der Schichten über einen gemeinsamen Ordner auf dem iPhone |
+| `Widget/` | Widget „Nächste Schicht“ (klein und breit) und Countdown und laufende Zeiterfassung für Dynamic Island und Sperrbildschirm. Bekommt von der App nur Beginn und Ende der Schichten, das Thema und, wenn eingeschaltet, das Wetter der nächsten 24 Stunden über einen gemeinsamen Ordner auf dem iPhone |
 | `Core/` | Logik ohne Oberfläche: Schichten, Zeiten, Plan-Leser, Datenbank, Umzugsdatei. Mit Tests |
 
 Es werden nur Frameworks von Apple benutzt, keine fremden Pakete.

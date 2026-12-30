@@ -15,9 +15,7 @@ struct NextShiftWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NextShift", provider: NextShiftProvider()) { entry in
             NextShiftView(entry: entry)
-                .containerBackground(for: .widget) {
-                    Color.clear.deco(100, Theme.decoOnHero, x: 36, y: -42).background(Theme.hero).clipped()
-                }
+                .containerBackground(for: .widget) { NextShiftBackground(weather: entry.weather) }
         }
         .configurationDisplayName("Nächste Schicht")
         .description("Zeigt deine nächste Schicht, breit auch die drei danach.")
@@ -35,6 +33,8 @@ struct NextShiftEntry: TimelineEntry {
     let date: Date
     let content: Content
     var following: [ShiftTime] = []
+    /// `nil`: nicht eingeschaltet, oder A31 war seit einem Tag nicht offen
+    var weather: HomeWeather?
 }
 
 struct NextShiftProvider: TimelineProvider {
@@ -56,7 +56,12 @@ struct NextShiftProvider: TimelineProvider {
 
     private func entries(from now: Date) -> [NextShiftEntry] {
         guard let shifts = SharedShifts.load() else { return [NextShiftEntry(date: now, content: .openApp)] }
-        return NextShift.steps(shifts, from: now).map { NextShiftEntry(date: $0.date, content: .shift($0.state), following: $0.following) }
+        let steps = NextShift.steps(shifts, from: now), sky = WeatherForecast.steps(SharedWeather.load(), from: now)
+        // Neues Bild, sobald sich die Schicht oder das Wetter ändert
+        return Set(steps.map(\.date) + sky.map(\.date)).sorted().compactMap { date in
+            guard let step = steps.last(where: { $0.date <= date }) else { return nil }
+            return NextShiftEntry(date: date, content: .shift(step.state), following: step.following, weather: sky.last { $0.date <= date }?.weather)
+        }
     }
 
     /// Beispiel für die Widget-Auswahl
@@ -68,6 +73,50 @@ struct NextShiftProvider: TimelineProvider {
         }
         return NextShiftEntry(date: Date(), content: .shift(.today(shift(0, "06:00", "14:30"))),
                               following: [shift(2, "13:30", "20:15"), shift(3, "06:00", "12:00"), shift(5, "09:00", "17:30")])
+    }
+}
+
+/// Grund des Widgets, mit eingeschaltetem Wetter samt Himmel. iOS erlaubt hier nur ein stehendes Bild,
+/// beim Wechsel blendet es weich über.
+struct NextShiftBackground: View {
+    let weather: HomeWeather?
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Theme.hero
+            if let weather {
+                ZStack(alignment: .topTrailing) {
+                    Color.clear
+                    if weather.look.showsSky {
+                        // Gedämpft, denn die weiße Überschrift läuft darüber
+                        SkyDisc(weather: weather, night: weather.night, still: true)
+                            .scaleEffect(0.56).frame(width: 112, height: 112).opacity(0.3).offset(x: 34, y: -40)
+                    }
+                    // Größer gezeichnet und verkleinert: feiner als in der App, die Schrift bleibt gut lesbar
+                    GeometryReader { area in
+                        let fine = 0.6
+                        WeatherScene(look: weather.look, night: weather.night, clear: 70, still: true)
+                            .frame(width: area.size.width / fine, height: area.size.height / fine)
+                            .scaleEffect(fine, anchor: .topLeading)
+                    }
+                    .opacity(0.8)
+                }
+                .environment(\.colorScheme, .dark) // der Grund ist immer dunkel
+                .id(weather.label)
+                .transition(.opacity)
+            } else {
+                Color.clear.deco(100, Theme.decoOnHero, x: 36, y: -42)
+            }
+        }
+        .clipped()
+        .overlay(alignment: .bottomTrailing) {
+            // Pflicht bei Apples Wetterdienst. Ein Tipp öffnet A31, dort steht der Link zu den Quellen.
+            if weather != nil {
+                Text("\u{F8FF} Weather").font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.onHero.opacity(0.7))
+                    .padding(.trailing, 16).padding(.bottom, 5)
+                    .accessibilityLabel("Wetterdaten von Apple Weather")
+            }
+        }
     }
 }
 

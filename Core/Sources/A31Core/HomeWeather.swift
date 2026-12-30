@@ -42,6 +42,38 @@ public struct HomeWeather: Codable, Equatable, Sendable {
     public func isUsable(_ now: Date) -> Bool { (0..<3 * Dates.hour).contains(now.timeIntervalSince(at)) }
 }
 
+/// Vorhersage fürs Widget: Es kann nicht selbst laden, also bekommt es die nächsten Stunden im Voraus.
+public enum WeatherForecast {
+    /// So viele Stunden reicht sie, danach zeigt das Widget wieder kein Wetter
+    public static let hours = 24
+
+    public struct Step: Equatable, Sendable {
+        public var date: Date
+        public var weather: HomeWeather?
+    }
+
+    /// Das Wetter jetzt und dahinter die kommenden Stunden.
+    public static func list(now: HomeWeather, hourly: [HomeWeather]) -> [HomeWeather] {
+        [now] + hourly.filter { $0.at > now.at }.sorted { $0.at < $1.at }.prefix(hours)
+    }
+
+    /// Jede Angabe gilt, bis die nächste beginnt, die letzte eine Stunde.
+    public static func weather(_ list: [HomeWeather], at date: Date) -> HomeWeather? {
+        guard let last = list.last, date < last.at.addingTimeInterval(Dates.hour) else { return nil }
+        return list.last { $0.at <= date }
+    }
+
+    /// Alle Wechsel des Bildes ab jetzt.
+    public static func steps(_ list: [HomeWeather], from now: Date) -> [Step] {
+        var out = [Step(date: now, weather: weather(list, at: now))]
+        for date in list.map(\.at) + (list.last.map { [$0.at.addingTimeInterval(Dates.hour)] } ?? []) where date > now {
+            let next = weather(list, at: date), shown = out.last?.weather
+            if next?.look != shown?.look || next?.night != shown?.night { out.append(Step(date: date, weather: next)) }
+        }
+        return out
+    }
+}
+
 extension Store {
     /// Wetter auf der Startseite. Aus, solange es niemand einschaltet: Nur dafür geht die App ins Internet.
     public func showsWeather() throws -> Bool { try meta("weather") == "1" }

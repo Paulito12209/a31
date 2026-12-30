@@ -53,7 +53,9 @@
 		A31000000000000000000023 /* Exceptions for "App" folder in "A31Widget" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Design/Snowfall.swift,
 				Design/Theme.swift,
+				Design/WeatherScene.swift,
 				Dienste/SharedShifts.swift,
 				Dienste/ShiftAttributes.swift,
 				"Ressourcen/Fonts/InstrumentSerif-Italic.ttf",

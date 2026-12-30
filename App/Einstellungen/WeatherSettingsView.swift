@@ -26,7 +26,7 @@ struct WeatherSettingsView: View {
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Nur dafür geht A31 ins Internet: höchstens einmal pro Stunde, mit deinem ungefähren Standort, direkt zu Apple. Der Standort wird nicht gespeichert.")
+                        Text("Nur dafür geht A31 ins Internet: höchstens einmal pro Stunde, mit deinem ungefähren Standort, direkt zu Apple. Der Standort wird nicht gespeichert. Das Widget „Nächste Schicht“ zeigt das Wetter als stehendes Bild mit.")
                         WeatherCredit()
                     }
                     .font(.app(15)).foregroundStyle(Theme.muted).padding(.top, 6)

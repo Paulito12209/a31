@@ -34,13 +34,17 @@ final class WeatherCenter: NSObject, CLLocationManagerDelegate {
         return isAllowed
     }
 
-    func load() async throws -> HomeWeather {
+    /// Das Wetter jetzt und dahinter die nächsten Stunden fürs Widget, alles in einer Abfrage.
+    func load() async throws -> [HomeWeather] {
         let place = try await location()
         // Auf rund zehn Kilometer gerundet, genauer muss es niemand wissen
         func rough(_ v: Double) -> Double { (v * 10).rounded() / 10 }
         let spot = CLLocation(latitude: rough(place.coordinate.latitude), longitude: rough(place.coordinate.longitude))
-        let now = try await WeatherService.shared.weather(for: spot, including: .current)
-        return HomeWeather(look: WeatherLook(condition: now.condition.rawValue, cover: now.cloudCover), night: !now.isDaylight, at: Date())
+        let (now, hourly) = try await WeatherService.shared.weather(for: spot, including: .current, .hourly)
+        return WeatherForecast.list(
+            now: HomeWeather(look: WeatherLook(condition: now.condition.rawValue, cover: now.cloudCover), night: !now.isDaylight, at: Date()),
+            hourly: hourly.map { HomeWeather(look: WeatherLook(condition: $0.condition.rawValue, cover: $0.cloudCover), night: !$0.isDaylight, at: $0.date) }
+        )
     }
 
     private func location() async throws -> CLLocation {

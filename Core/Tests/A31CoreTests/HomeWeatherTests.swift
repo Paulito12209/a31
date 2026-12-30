@@ -24,6 +24,23 @@ final class HomeWeatherTests: XCTestCase {
         XCTAssertFalse(w.isUsable(now.addingTimeInterval(-60))) // Uhr zurückgestellt
     }
 
+    func testForecastSteps() {
+        let start = Date(timeIntervalSinceReferenceDate: 7200)
+        func at(_ hours: Double, _ look: WeatherLook, night: Bool = false) -> HomeWeather { HomeWeather(look: look, night: night, at: start.addingTimeInterval(hours * 3600)) }
+        // Die laufende Stunde kommt vom aktuellen Wetter, nicht aus der Vorhersage
+        let list = WeatherForecast.list(now: at(0.4, .rain), hourly: [at(0, .clear), at(1, .rain), at(2, .cloudy), at(3, .cloudy, night: true)])
+        XCTAssertEqual(list.map(\.look), [.rain, .rain, .cloudy, .cloudy])
+        let steps = WeatherForecast.steps(list, from: at(0.5, .rain).at)
+        XCTAssertEqual(steps.map { $0.date.timeIntervalSince(start) / 3600 }, [0.5, 2, 3, 4])
+        XCTAssertEqual(steps.map { $0.weather?.look }, [.rain, .cloudy, .cloudy, nil])
+        XCTAssertEqual(steps.map { $0.weather?.night }, [false, false, true, nil])
+        // Abgelaufen, leer oder Uhr zurückgestellt: kein Wetter
+        XCTAssertEqual(WeatherForecast.steps(list, from: at(9, .rain).at).map(\.weather), [nil])
+        XCTAssertEqual(WeatherForecast.steps([], from: start).map(\.weather), [nil])
+        XCTAssertNil(WeatherForecast.weather(list, at: start))
+        XCTAssertEqual(WeatherForecast.list(now: at(0, .rain), hourly: (1...40).map { at(Double($0), .fog) }).count, 25)
+    }
+
     func testStoredOnlyWhileOn() throws {
         let s = try Store(path: ":memory:")
         XCTAssertFalse(try s.showsWeather())
