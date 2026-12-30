@@ -36,7 +36,7 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    top
+                    top.zIndex(1) // Pfoten und Decke hängen über die Kante der Fläche darunter
                     page
                 }
                 // Zäher als sonst: der Inhalt folgt dem Finger beim Ziehen nach unten nur ein Stück
@@ -123,7 +123,7 @@ struct HomeView: View {
                 .padding(.top, -4)
             DayPager(day: $day, edit: { sheet = .shift($0) }).padding(.top, 16)
         }
-        .padding(.bottom, 22)
+        .padding(.bottom, -DayPager.overhang)
         .background {
             if snow { Snowfall(clear: 85).padding(.top, -70).transition(.opacity) }
         }
@@ -146,7 +146,7 @@ struct HomeView: View {
             WeekStrip(day: $day).padding(.top, 10)
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
         }
-        .padding(.top, 18)
+        .padding(.top, 24)
         .padding(.bottom, 24)
         .background {
             UnevenRoundedRectangle(topLeadingRadius: Theme.heroRadius, topTrailingRadius: Theme.heroRadius, style: .continuous)
@@ -298,8 +298,10 @@ private struct DayLook {
     /// Die Schicht mit Uhrzeit und Kästchen. Heute frei und morgen Schicht: die von morgen.
     /// An allen anderen freien Tagen ruht sich der Bär einfach aus.
     let shown: Shift?
-    /// Woher die Schicht kommt oder, heute frei, wann die nächste ist
+    /// Woher die Schicht kommt
     let caption: String?
+    /// Heute frei: wann die nächste Schicht ist
+    let upcoming: String?
 
     init(_ day: DayKey, model: AppModel) {
         own = model.shift(on: day)
@@ -309,13 +311,9 @@ private struct DayLook {
         snow = christmas || (motif == .dayOff && season.isWinter)
         let next = own == nil && day == model.today ? model.nextShift(after: Date()) : nil
         shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
-        if let own {
-            caption = Self.caption(own)
-        } else if day == model.today {
-            caption = next.map { "Nächste Schicht: \(Dates.weekdayDayMonth(Dates.dayKey($0.start)))" } ?? "Keine weitere Schicht"
-        } else {
-            caption = nil
-        }
+        caption = own.map(Self.caption)
+        upcoming = own != nil || day != model.today ? nil
+            : next.map { "Nächste Schicht: \(Dates.weekdayDayMonth(Dates.dayKey($0.start)))" } ?? "Keine weitere Schicht"
     }
 
     private static func caption(_ s: Shift) -> String {
@@ -430,13 +428,15 @@ struct DayPager: View {
 
     var body: some View {
         Pager(items: days, current: $day) { DayView(day: $0, edit: edit) }
-        .frame(height: text + 56)
+        .frame(height: text + 70 + Self.overhang)
         .sensoryFeedback(.selection, trigger: day)
     }
 
     /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Der Platz für die Schrift wächst mit ihr,
-    /// die 56 Punkte für Bär und Baum bleiben.
+    /// die 70 Punkte für Bär und Baum bleiben.
     @ScaledMetric(relativeTo: .body) private var text: CGFloat = 184
+    /// So weit reicht der Tag über die Kante der Fläche darunter, für Pfoten und Decke
+    static let overhang: CGFloat = 26
 }
 
 /// Jeder Tag hat denselben Aufbau, damit beim Wechseln nichts springt:
@@ -458,21 +458,21 @@ private struct DayView: View {
                 .accessibilityAddTraits(.isHeader)
             if let shown {
                 Spacer(minLength: 0)
-                // Groß und mittig: unter dem Baum, der Bär darf sie unten etwas verdecken. Am freien Tag zurückgenommen, sie gilt ja nicht heute
+                // Gehört zur Uhrzeit, deshalb gleich darüber
+                if let upcoming = look.upcoming { small(upcoming, snow: snow).padding(.bottom, -12) }
                 time(shown, muted: own == nil)
-                Color.clear.frame(height: 32)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
                     conflict(shown, own: mine)
                 } else {
-                    TimelineView(.everyMinute) { t in
-                        stats(shown, now: t.date, motif: motif, season: season)
-                    }
+                    TimelineView(.everyMinute) { t in stats(shown, now: t.date) }
+                        .padding(.trailing, motif == nil ? 0 : ShiftBear.width + 8)
                 }
             } else {
-                Color.clear
-                    .background { DayOffBear(season: season, color: model.bearColor, expanded: true).padding(.top, 6) }
+                if let upcoming = look.upcoming { small(upcoming, snow: snow) }
+                Spacer(minLength: 0)
             }
         }
+        .padding(.bottom, 22)
         .foregroundStyle(Theme.onDay)
         .padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -493,11 +493,25 @@ private struct DayView: View {
         .background(alignment: .topTrailing) {
             if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 6 : -2) }
         }
+        // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
+        .overlay(alignment: shown == nil ? .bottom : .bottomTrailing) {
+            if shown == nil {
+                DayOffBear(season: season, color: model.bearColor, expanded: true)
+            } else if let motif {
+                ShiftBear(motif: motif, season: season, color: model.bearColor)
+            }
+        }
+        .padding(.bottom, DayPager.overhang)
         .padding(.horizontal, Theme.screenPadding)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     // MARK: Zeilen
+
+    private func small(_ text: String, snow: Bool) -> some View {
+        Text(text).font(.app(14, .medium, relativeTo: .footnote)).lineLimit(1).opacity(0.75)
+            .background { if snow { SnowTextBackground() } }
+    }
 
     private func time(_ s: Shift, muted: Bool) -> some View {
         Text(Dates.timeRange(s.start, s.end))
@@ -505,14 +519,14 @@ private struct DayView: View {
             .lineLimit(1).minimumScaleFactor(0.3) // füllt die Breite, auch auf dem iPhone SE
             .strikethrough(s.isCancelled)
             .foregroundStyle(muted || s.isCancelled ? Theme.onDay.mix(with: Theme.day, by: 0.3) : Theme.onDay)
-            // Schein in der Farbe des Grundes, damit sie sich vom Baum abhebt
+            // Schein in der Farbe des Grundes, damit sie sich von Baum und Schnee abhebt
             .shadow(color: Theme.day, radius: 2)
             .shadow(color: Theme.day, radius: 7)
             .frame(maxWidth: .infinity)
             .accessibilityLabel(s.isCancelled ? "Entfällt: \(Dates.timeRange(s.start, s.end)) Uhr" : "\(Dates.timeRange(s.start, s.end)) Uhr")
     }
 
-    private func stats(_ s: Shift, now: Date, motif: Shift.Motif?, season: BearSeason) -> some View {
+    private func stats(_ s: Shift, now: Date) -> some View {
         HStack(spacing: 8) {
             if !s.isCancelled {
                 if now < s.start {
@@ -524,19 +538,13 @@ private struct DayView: View {
                 }
                 stat(model.reminder.enabled ? Dates.time(s.start.addingTimeInterval(-Double(model.reminder.leadMinutes) * 60)) : "Aus", "Erinnerung")
             }
-            stat(Dates.hoursDecimal(s.end.timeIntervalSince(s.start)), s.sick == nil ? "geplant" : "gearbeitet")
-                .overlay(alignment: s.isCancelled ? .topTrailing : .top) {
-                    if let motif {
-                        ShiftBear(motif: motif, season: season, color: model.bearColor)
-                    }
-                }
         }
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value).font(.app(16, .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.app(12, relativeTo: .caption)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8)
+            Text(label).font(.app(12, relativeTo: .caption)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.6)
         }
         .foregroundStyle(Theme.onDayBox)
         .padding(.vertical, 8).padding(.horizontal, 12)

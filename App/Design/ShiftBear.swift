@@ -1,12 +1,14 @@
 import A31Core
 import SwiftUI
 
-/// An der Oberkante des Stundenkästchens liegen das Kissen oder die Pfoten auf.
+/// Unten an eine Kante setzen: Kissen oder Pfoten liegen dort auf, der Rest hängt darüber.
 struct ShiftBear: View {
     let motif: Shift.Motif
     let season: BearSeason
     let color: BearColor
-    private let scale: CGFloat = 1.35
+    private static let scale: CGFloat = 1.5
+    static let width: CGFloat = 94 * scale
+    private var scale: CGFloat { Self.scale }
 
     var body: some View {
         Group {
@@ -14,11 +16,9 @@ struct ShiftBear: View {
                 DayOffBear(season: season, color: color)
             } else {
                 Image(.workingBear).resizable().scaledToFit().fur(color)
-                    .overlay(alignment: .bottomLeading) {
-                        // Links neben dem Bären, rechts oben steht die Uhrzeit
+                    .overlay(alignment: .topTrailing) {
                         SeasonalDetail(season: season).frame(width: 20 * scale, height: 19 * scale)
-                            .padding(.bottom, 14 * scale)
-                            .offset(x: -20 * scale)
+                            .padding(.trailing, 6 * scale)
                     }
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: symbol)
@@ -31,7 +31,7 @@ struct ShiftBear: View {
         }
         // Die Liegefläche im Schlafmotiv liegt bei y = 156 von 180.
         .frame(width: (motif == .dayOff ? 94 : 86) * scale, height: (motif == .dayOff ? 53 : 56) * scale)
-        .offset(y: (motif == .dayOff ? -46 : -45) * scale)
+        .overhanging(motif == .dayOff ? 24 / 180 : 11 / 56)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -54,9 +54,7 @@ struct DayOffBear: View {
     var body: some View {
         Group {
             if !expanded {
-                // In der kleinen Ansicht ist das Stundenkästchen selbst die Liegefläche.
                 sleepingBear
-                    .overlay { Image(.drapedPaw).resizable().fur(color) }
             } else if season == .christmas {
                 Color.clear.aspectRatio(2.5, contentMode: .fit)
                     .overlay {
@@ -64,17 +62,21 @@ struct DayOffBear: View {
                             let width = geo.size.width
                             Image(.christmasTree).resizable().scaledToFit()
                                 .frame(width: width * 0.48)
-                                .offset(x: width * 0.56, y: -width * 0.08)
+                                .offset(x: width * 0.56, y: width * 0.03)
                             sleepingBear
                                 .frame(width: width * 0.66)
                                 .offset(y: width * 0.06)
                         }
                     }
+                    .overhanging(0.045)
             } else if season == .winter {
-                sleepingBear
+                sleepingBear.frame(maxWidth: 300)
+                    .overhanging(15 / 180)
             } else {
                 Image(.deckChair).resizable().scaledToFit()
                     .overlay { Image(.dayOffBear).resizable().fur(color) }
+                    .frame(maxWidth: 300)
+                    .overhanging(12 / 180)
             }
         }
         .allowsHitTesting(false)
@@ -90,6 +92,7 @@ struct DayOffBear: View {
             }
         }
         .overlay { Image(.winterBear).resizable().fur(color) }
+        .overlay { Image(.drapedPaw).resizable().fur(color) } // Pfote hängt über die Kante
         .overlay {
             if season.isWinter {
                 Image(.winterHat).resizable()
@@ -133,6 +136,11 @@ private struct SeasonalDetail: View {
 }
 
 extension View {
+    /// Schiebt das Bild um diesen Anteil seiner Höhe unter die Kante, an der es liegt.
+    fileprivate func overhanging(_ share: CGFloat) -> some View {
+        visualEffect { content, g in content.offset(y: g.size.height * share) }
+    }
+
     @ViewBuilder func fur(_ color: BearColor) -> some View {
         switch color {
         case .sky: self
