@@ -357,6 +357,8 @@ extension EmptyHint where Artwork == Image {
 /// Auswahl-Kapsel für Filter und Vorlagen.
 struct Chip: View {
     let title: String
+    /// Anzahl hinter dem Titel, in der Akzentfarbe
+    var count: Int?
     var detail: String?
     let selected: Bool
     let action: () -> Void
@@ -367,7 +369,11 @@ struct Chip: View {
             action()
         } label: {
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.app(15, .semibold))
+                HStack(spacing: 5) {
+                    Text(title)
+                    if let count { Text("\(count)").monospacedDigit().foregroundStyle(selected ? Theme.onPrimary.opacity(0.65) : Theme.highlight) }
+                }
+                .font(.app(15, .semibold))
                 if let detail { Text(detail).font(.app(13, relativeTo: .footnote)).opacity(0.8) }
             }
             .foregroundStyle(selected ? Theme.onPrimary : Theme.text)

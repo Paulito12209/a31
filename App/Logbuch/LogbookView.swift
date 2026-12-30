@@ -295,7 +295,7 @@ struct LogbookView: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(Filter.allCases) { f in
-                    Chip(title: "\(f.rawValue) \(model.entries.filter { !$0.isEmpty && f.matches($0) }.count)", selected: pages.selection == f) { pages.select(f) }.id(f)
+                    Chip(title: f.rawValue, count: model.entries.filter { !$0.isEmpty && f.matches($0) }.count, selected: pages.selection == f) { pages.select(f) }.id(f)
                 }
             }
             .animation(.snappy, value: pages.selection)
