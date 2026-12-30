@@ -399,12 +399,12 @@ struct DayPager: View {
 
     var body: some View {
         Pager(items: days, current: $day) { DayView(day: $0, edit: edit) }
-        .frame(height: text + 64)
+        .frame(height: text + 56)
         .sensoryFeedback(.selection, trigger: day)
     }
 
     /// Feste Höhe für alle Tage, damit beim Wischen nichts springt. Der Platz für die Schrift wächst mit ihr,
-    /// die 64 Punkte für Bär und Baum bleiben.
+    /// die 56 Punkte für Bär und Baum bleiben.
     @ScaledMetric(relativeTo: .body) private var text: CGFloat = 200
 }
 
@@ -424,7 +424,7 @@ private struct DayView: View {
         let shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
         VStack(alignment: .leading, spacing: 2) {
             Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
-                .font(.serif(32)).lineLimit(1)
+                .font(.serif(36)).lineLimit(1)
                 .background { if snow { SnowTextBackground() } }
                 .padding(.trailing, 46)
                 .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
@@ -432,7 +432,7 @@ private struct DayView: View {
             caption(own, next: next, snow: snow)
             if let shown {
                 Spacer(minLength: 0)
-                // Groß und mittig: vor dem Baum, der Bär darf sie unten etwas verdecken. Am freien Tag zurückgenommen, sie gilt ja nicht heute
+                // Groß und mittig: unter dem Baum, der Bär darf sie unten etwas verdecken. Am freien Tag zurückgenommen, sie gilt ja nicht heute
                 time(shown, muted: own == nil)
                 Color.clear.frame(height: 32)
                 if shown.conflict != nil, let mine = shown.own, own != nil {
@@ -465,7 +465,7 @@ private struct DayView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 34 : 22) }
+            if look.christmas && shown != nil { ChristmasTree(compact: motif == .dayOff).padding(.trailing, 58).padding(.top, motif == .dayOff ? 22 : 14) }
         }
         .padding(.horizontal, Theme.screenPadding)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
