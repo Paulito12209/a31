@@ -41,6 +41,14 @@ final class TrackingDisplayTests: XCTestCase {
         XCTAssertNil(TrackingDisplay.finished(TrackingState(), now: at("14:36")))
     }
 
+    func testClock() {
+        XCTAssertEqual(TrackingState().clock(at("11:00")), "0:00")
+        XCTAssertEqual(state([(.shiftStart, "06:00")]).clock(at("07:05").addingTimeInterval(9)), "1:05:09")
+        XCTAssertEqual(state([(.shiftStart, "06:00"), (.breakStart, "10:00")]).clock(at("10:12")), "0:12:00")
+        XCTAssertEqual(state([(.shiftStart, "06:00"), (.breakStart, "10:00"), (.breakEnd, "10:30")]).clock(at("11:00")), "4:30:00")
+        XCTAssertEqual(state([(.shiftStart, "06:00"), (.shiftEnd, "14:00")]).clock(at("15:00")), "0:00")
+    }
+
     func testButtonAddresses() {
         for a in [TrackingAction.startShift, .startBreak, .endBreak, .endShift] { XCTAssertEqual(TrackingAction(url: a.url), a) }
         XCTAssertNil(TrackingAction(url: URL(string: "a31://zeiten/loeschen")!))

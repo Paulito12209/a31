@@ -38,7 +38,7 @@ struct LogbookView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    PageHeader(before: "Log", serif: "buch", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() })
+                    PageHeader(before: "Log", serif: "buch", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() }, pull: pull)
                     if hasEntries { stickyFilters.padding(.top, Theme.gap).zIndex(1) }
                     list.padding(.top, 12)
                 }

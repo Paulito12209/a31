@@ -59,7 +59,7 @@ struct TimesView: View {
             ScrollView {
                 VStack(spacing: Theme.gap) {
                     VStack(spacing: Theme.gap) {
-                        PageHeader(before: "Zeit", serif: "erfassung", compact: scrolled, line: scrolled, back: bar.layout.contains(.times) ? nil : { bar.back() })
+                        PageHeader(before: "Zeit", serif: "erfassung", compact: scrolled, line: scrolled, back: bar.layout.contains(.times) ? nil : { bar.back() }, pull: pull)
                         status
                         week
                         history
@@ -115,10 +115,10 @@ struct TimesView: View {
                     Spacer()
                     if let since = state.breakSince ?? state.since { Text("seit \(Dates.time(since))").font(.app(15)).opacity(0.8) }
                 }
-                Text(clock(state, now: t.date))
+                Text(state.clock(t.date))
                     .font(.app(54, .bold, relativeTo: .largeTitle)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                     .contentTransition(.numericText())
-                    .accessibilityLabel(state.status == .free ? "Keine Schicht läuft" : "\(Dates.hm(running(state, now: t.date))) Stunden")
+                    .accessibilityLabel(state.status == .free ? "Keine Schicht läuft" : "\(Dates.hm(state.runningTime(t.date))) Stunden")
                 if let open = state.sessions.last, open.end == nil {
                     Text(state.status == .onBreak ? "Gearbeitet: \(Dates.hm(open.workDuration(t.date))) h" : open.breaks.isEmpty ? "Noch keine Pause" : "Pause bisher: \(Dates.hm(open.breakDuration(t.date))) h")
                         .font(.app(15)).opacity(0.85)
@@ -149,17 +149,6 @@ struct TimesView: View {
         case .endBreak: return "Weiter arbeiten"
         case .endShift: return "Feierabend"
         }
-    }
-
-    private func running(_ s: TrackingState, now: Date) -> TimeInterval {
-        guard let open = s.sessions.last, open.end == nil else { return 0 }
-        return s.status == .onBreak ? now.timeIntervalSince(s.breakSince ?? now) : open.workDuration(now)
-    }
-
-    private func clock(_ s: TrackingState, now: Date) -> String {
-        guard s.status != .free else { return "0:00" }
-        let sec = Int(max(0, running(s, now: now)))
-        return String(format: "%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60)
     }
 
     @ViewBuilder

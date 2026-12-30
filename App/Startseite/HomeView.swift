@@ -148,6 +148,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
             WeekStrip(day: $day).padding(.top, 21) // „KW“ steht mittig zwischen Kante und Tagen
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
+            guideSection.padding(.horizontal, Theme.screenPadding).padding(.top, 30)
         }
         .padding(.top, 21)
         .padding(.bottom, 24)
@@ -164,15 +165,21 @@ struct HomeView: View {
     private var nowSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             SerifHeading(before: "Was ", serif: "jetzt", after: "?").foregroundStyle(Theme.text)
-            trackingRow
             HStack(spacing: 12) {
                 scanTile
                 VStack(spacing: 12) {
-                    smallTile("Schicht", "eintragen", icon: "plus", ink: Theme.navy, label: "Schicht eintragen für \(Dates.dayHeading(focus))") { sheet = .shift(focus) }
+                    trackingTile
+                        .overlay(alignment: .topTrailing) {
+                            TabIcon(tab: .times).stroke(style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                                .foregroundStyle(Theme.navy)
+                                .frame(width: 28, height: 28)
+                                .padding(.top, 9).padding(.trailing, 11)
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
                         .deco(80, Theme.decoOnSky, x: 18, y: -30)
                         .background(Theme.sky)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    smallTile("So geht’s", "Anleitung", icon: "arrow.right", ink: Theme.text, label: "Anleitung: So geht’s") { sheet = .guide }
+                    smallTile("Logbuch", "Neuer Eintrag", icon: "square.and.pencil", ink: Theme.text, label: "Logbuch: neuer Eintrag") { bar.add(on: .log) }
                         .deco(70, Theme.primary, x: 24, y: -24)
                         .background(Theme.surface)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
@@ -183,20 +190,77 @@ struct HomeView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Nur solange die Zeit läuft, damit das Beenden nicht vergessen wird. Gestartet wird unter „Zeiten“.
-    @ViewBuilder
-    private var trackingRow: some View {
-        let state = model.tracking
-        if state.status != .free {
-            Button { bar.select(.times) } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "clock.fill").font(.system(size: 17, weight: .semibold))
-                    Text(state.status == .onBreak ? "Pause läuft" : "Arbeit läuft")
-                    if let since = state.breakSince ?? state.since { Text("seit \(Dates.time(since))").fontWeight(.regular).opacity(0.8) }
+    private var guideSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SerifHeading(before: "So ", serif: "geht’s").foregroundStyle(Theme.text)
+            Button { sheet = .guide } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "book").font(.system(size: 20, weight: .medium))
+                        .frame(width: 46, height: 46).background(Theme.soft, in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Anleitung").font(.app(19, .bold, relativeTo: .title3))
+                        Text("Alles kurz erklärt").font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.right").font(.system(size: 18, weight: .semibold))
                 }
+                .foregroundStyle(Theme.text)
+                .card(padding: 16)
             }
-            .buttonStyle(PrimaryButton())
+            .buttonStyle(PressableCard())
+            .accessibilityElement(children: .combine)
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// Starten, pausieren, fortsetzen und beenden. Gestempelt wird erst nach der Rückfrage.
+    @ViewBuilder
+    private var trackingTile: some View {
+        let state = model.tracking
+        if state.status == .free {
+            smallTile("Zeiterfassung", "Starten", icon: "play.fill", ink: Theme.navy, label: "Zeiterfassung: Schicht starten") { model.ask(.startShift) }
+        } else {
+            let title = state.status == .onBreak ? "Pause läuft" : "Arbeit läuft"
+            Button { bar.select(.times) } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.app(13, .semibold, relativeTo: .footnote)).opacity(0.85)
+                    TimelineView(.periodic(from: .now, by: 1)) { t in
+                        Text(state.clock(t.date)).font(.app(22, .bold, relativeTo: .title3)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    Spacer(minLength: 54) // Platz für die Knöpfe
+                }
+                .foregroundStyle(Theme.navy)
+                .padding(.vertical, 14).padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableCard())
+            .accessibilityLabel(state.since.map { "\(title), Schicht seit \(Dates.time($0)) Uhr" } ?? title)
+            .accessibilityHint("Öffnet die Zeiterfassung")
+            .overlay(alignment: .bottomLeading) {
+                HStack(spacing: 10) {
+                    ForEach(TrackingState.allowed(state.status)) { trackingButton($0) }
+                }
+                .padding(14)
+            }
+        }
+    }
+
+    private func trackingButton(_ action: TrackingAction) -> some View {
+        let (icon, label) = switch action {
+        case .startShift: ("play.fill", "Schicht starten")
+        case .startBreak: ("pause.fill", "Pause starten")
+        case .endBreak: ("play.fill", "Weiter arbeiten")
+        case .endShift: ("stop.fill", "Feierabend")
+        }
+        return Button { model.ask(action) } label: {
+            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44).background(Theme.surface, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableCard())
+        .accessibilityLabel(label)
     }
 
     /// Die Karte öffnet die Auswahl, der runde Knopf darauf gleich die Kamera.

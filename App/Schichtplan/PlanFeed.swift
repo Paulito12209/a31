@@ -36,7 +36,7 @@ struct PlansView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    PageHeader(before: "Schicht", serif: "pläne", compact: scrolled, line: scrolled, back: bar.layout.contains(.plans) ? nil : { bar.back() }, extra: eye)
+                    PageHeader(before: "Schicht", serif: "pläne", compact: scrolled, line: scrolled, back: bar.layout.contains(.plans) ? nil : { bar.back() }, extra: eye, pull: pull)
                     PlanFeed(names: showNames, open: { viewing = $0 })
                     if model.photos.isEmpty { Button("Plan scannen", action: scan).buttonStyle(PrimaryButton()) }
                 }

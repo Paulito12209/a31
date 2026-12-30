@@ -63,3 +63,18 @@ public extension TrackingAction {
         self.init(rawValue: url.lastPathComponent)
     }
 }
+
+public extension TrackingState {
+    /// Was die laufende Uhr zeigt: reine Arbeitszeit, in der Pause deren Dauer.
+    func runningTime(_ now: Date) -> TimeInterval {
+        guard let open = sessions.last, open.end == nil else { return 0 }
+        return max(0, status == .onBreak ? now.timeIntervalSince(breakSince ?? now) : open.workDuration(now))
+    }
+
+    /// „1:05:09“, ohne laufende Schicht „0:00“
+    func clock(_ now: Date) -> String {
+        guard status != .free else { return "0:00" }
+        let sec = Int(runningTime(now))
+        return String(format: "%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60)
+    }
+}

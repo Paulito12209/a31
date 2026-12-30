@@ -25,7 +25,7 @@ struct GuideView: View {
             ("pin", "Anpinnen", "Unter „Mehr“ auf die Stecknadel tippen: Die Seite kommt in die Leiste oder wieder heraus. Lange drücken: Reihenfolge ändern."),
         ]),
         ("Arbeiten", [
-            ("play.fill", "Zeiterfassung", "Schicht, Pause und Feierabend antippen. Vergessen? Dort mit dem Plus neben der Leiste nachtragen."),
+            ("play.fill", "Zeiterfassung", "Auf der Startseite oder unter „Zeiterfassung“ starten, pausieren, fortsetzen und beenden. Vergessen? Unter „Zeiterfassung“ mit dem Plus neben der Leiste nachtragen."),
             ("bell", "Erinnerung", "In den Einstellungen: wie lange vorher, auf Wunsch auch bei „Nicht stören“."),
         ]),
         ("Deine Daten", [

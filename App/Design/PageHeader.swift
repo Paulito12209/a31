@@ -22,8 +22,10 @@ struct PageHeader: View {
     var line = false
     /// `nil`: Seite liegt in der Leiste, kein Zurück nötig
     var back: (() -> Void)?
-    /// Knopf rechts
+    /// Knopf links neben dem Zahnrad
     var extra: Extra?
+    /// Das Zahnrad dreht sich beim Herunterziehen mit
+    let pull: PullProgress
 
     var body: some View {
         HStack(spacing: 4) {
@@ -40,6 +42,7 @@ struct PageHeader: View {
                 }
                 .accessibilityLabel(extra.label)
             }
+            SettingsButton(progress: pull)
         }
         .frame(minHeight: 44)
         .overlay {
