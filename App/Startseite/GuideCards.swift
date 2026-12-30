@@ -134,6 +134,7 @@ private struct GuideArt: View {
             .frame(width: size, height: size).background(fill, in: Circle())
     }
 
+    /// Leiste immer ohne Namen: So sieht man nebenbei, dass sie sich ausblenden lassen.
     private var navigation: some View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
@@ -148,13 +149,10 @@ private struct GuideArt: View {
             HStack(spacing: 8) {
                 HStack(spacing: 2) {
                     ForEach([AppTab.home, .plans, .log, .more], id: \.self) { tab in
-                        VStack(spacing: 2) {
-                            icon(tab, size: model.showsTabNames ? 17 : 21)
-                            if model.showsTabNames { Text(tab.shortTitle).font(.app(10, .semibold)).lineLimit(1).fixedSize() }
-                        }
-                        .foregroundStyle(tab == .home ? Theme.navy : .white)
-                        .frame(width: 50, height: 46)
-                        .background(tab == .home ? Theme.navActive : .clear, in: Capsule())
+                        icon(tab, size: 21)
+                            .foregroundStyle(tab == .home ? Theme.navy : .white)
+                            .frame(width: 50, height: 46)
+                            .background(tab == .home ? Theme.navActive : .clear, in: Capsule())
                     }
                 }
                 .padding(5)
