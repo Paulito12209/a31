@@ -461,9 +461,7 @@ private struct DayView: View {
                     .accessibilityLabel(own == nil ? "\(Dates.dayHeading(day)): Frei" : Dates.dayHeading(day))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                // Freier Tag: eintragen geht über die Kachel unter der Karte
-                DayPills(shift: shown.flatMap { $0.conflict == nil && !$0.isCancelled ? $0 : nil }, edit: own == nil ? nil : { edit(day) })
-                    .fixedSize()
+                if let shown, shown.conflict == nil, !shown.isCancelled { DayPills(shift: shown).fixedSize() }
             }
             .frame(minHeight: title)
             .padding(.bottom, -9)
@@ -501,11 +499,17 @@ private struct DayView: View {
                     ShiftBear(motif: motif, season: season, color: model.bearColor)
                         .offset(x: look.festive || motif == .dayOff ? 0 : -8) // das Bild hat links etwas leeren Rand
                     if look.festive {
-                        Spacer(minLength: 0)
-                        FestiveScene(season: season, year: year).frame(width: 140)
+                        Spacer(minLength: 4)
+                        // Links neben dem Stift. Wird es eng, wird das Bild kleiner statt den Bären zu berühren
+                        FestiveScene(season: season, year: year).frame(maxWidth: 140).layoutPriority(1)
+                            .padding(.trailing, own == nil ? 0 : 46)
                     }
                 }
             }
+        }
+        // Freier Tag: eintragen geht über die Kachel unter der Karte
+        .overlay(alignment: .bottomTrailing) {
+            if own != nil && own?.conflict == nil { editButton.padding(.bottom, 14) }
         }
         .padding(.bottom, DayPager.overhang)
         .padding(.horizontal, Theme.screenPadding)
@@ -513,6 +517,17 @@ private struct DayView: View {
     }
 
     // MARK: Zeilen
+
+    /// Weiß mit dunklem Stift, hell wie dunkel gut zu sehen
+    private var editButton: some View {
+        Button { edit(day) } label: {
+            Image(systemName: "pencil").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.navy)
+                .frame(width: 42, height: 42).background(.white, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                .contentShape(Rectangle().inset(by: -3))
+        }
+        .accessibilityLabel("Schicht ändern")
+    }
 
     private func small(_ text: String, snow: Bool) -> some View {
         Text(text).font(.app(14, .medium, relativeTo: .footnote)).lineLimit(1).opacity(0.75)
@@ -542,44 +557,32 @@ private struct DayView: View {
                     .frame(maxWidth: .infinity, minHeight: 46).background(Theme.dayBox, in: Capsule())
                 Button("Meine behalten") { model.change { try $0.keepOwnShift(own.id, over: c) } }
                     .frame(maxWidth: .infinity, minHeight: 46).background(Theme.surface, in: Capsule())
+                editButton
             }
+            .lineLimit(1).minimumScaleFactor(0.7)
             .font(.app(15, .semibold))
             .buttonStyle(PressableCard())
         }
     }
 }
 
-/// Zeit bis Beginn oder Ende, die Erinnerung und ganz rechts der Stift: eine Zeile, alles gleich hoch.
+/// Zeit bis Beginn oder Ende und die Erinnerung, als Pillen in einer Zeile.
 private struct DayPills: View {
     @Environment(AppModel.self) private var model
-    let shift: Shift?
-    let edit: (() -> Void)?
+    let shift: Shift
 
     var body: some View {
-        Row(shift: shift, reminder: model.reminder, edit: edit)
+        Row(shift: shift, reminder: model.reminder)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private struct Row: View {
-        let shift: Shift?
+        let shift: Shift
         let reminder: ReminderSetting
-        let edit: (() -> Void)?
         @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 30
 
         var body: some View {
-            HStack(spacing: 6) {
-                if let shift {
-                    TimelineView(.everyMinute) { t in HStack(spacing: 6) { pills(shift, now: t.date) } }
-                }
-                if let edit {
-                    Button(action: edit) {
-                        Image(systemName: "pencil").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
-                            .frame(width: height, height: height).background(Theme.heroStat, in: Circle())
-                            .contentShape(Rectangle().inset(by: -8)) // klein zu sehen, groß genug zum Tippen
-                    }
-                    .accessibilityLabel("Schicht ändern")
-                }
-            }
+            TimelineView(.everyMinute) { t in HStack(spacing: 6) { pills(shift, now: t.date) } }
         }
 
         @ViewBuilder

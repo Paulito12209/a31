@@ -14,7 +14,7 @@ struct GuideView: View {
         ("Startseite", [
             ("hand.draw", "Blättern", "Oben bei der Uhrzeit wischen: ein Tag. Wochenleiste wischen: eine Woche. „Startseite“ unten antippen: zurück zu heute."),
             ("circle.grid.2x1", "Punkte unter den Tagen", "Voller Punkt: Schicht. Heller Kreis: Eintrag im Logbuch."),
-            ("pencil", "Stimmt nicht?", "Stift neben dem Tag: Zeit ändern, frei oder krank eintragen. Dein Eintrag gilt vor dem Plan."),
+            ("pencil", "Stimmt nicht?", "Stift rechts über der Woche: Zeit ändern, frei oder krank eintragen. Dein Eintrag gilt vor dem Plan."),
         ]),
         ("Einstellungen", [
             ("gearshape", "Von oben ziehen", "Auf der Startseite ganz oben kräftig nach unten ziehen, bis das Zahnrad voll ist. Oder das Zahnrad antippen."),
