@@ -53,7 +53,7 @@ struct SettingsView: View {
                             .onSubmit(saveName)
                     } header: {
                         VStack(alignment: .leading, spacing: 18) {
-                            Text("Einstellungen").font(.app(28, .bold, relativeTo: .title)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                            SerifHeading(before: "Ein", serif: "stellungen").foregroundStyle(Theme.text)
                             title("Name im Schichtplan")
                         }
                         .textCase(nil)
@@ -68,8 +68,10 @@ struct SettingsView: View {
                             get: { model.showsMascot },
                             set: { on in withAnimation { _ = model.change { try $0.setShowsMascot(on) } } }
                         ))
+                        .listRowSeparator(model.showsMascot ? .hidden : .automatic, edges: .bottom)
                         if model.showsMascot {
                             SwatchRow(title: "Bärenfarbe", current: model.bearColor.swatch) { choosingBear = true }
+                                .listRowSeparator(.hidden, edges: .top) // gehört zum Schalter darüber
                         }
                     } header: { title("Aussehen") }
 
@@ -154,11 +156,13 @@ struct SettingsView: View {
     private var reminders: some View {
         Section {
             Toggle("An Schichten erinnern", isOn: $setting.enabled)
+                .listRowSeparator(setting.enabled ? .hidden : .automatic, edges: .bottom)
             if setting.enabled {
                 MenuRow(title: "Wie lange vorher?", selection: Binding(get: { customLead ? 0 : setting.leadMinutes }, set: { new in
                     withAnimation { customLead = new == 0 }
                     if new > 0 { setting.leadMinutes = new }
                 }), options: [(60, "1 Stunde"), (120, "2 Stunden"), (0, "Andere Zeit")])
+                    .listRowSeparator(.hidden, edges: .top) // gehört zum Schalter darüber
                 if customLead {
                     StepField(value: $setting.leadMinutes, range: Reminders.leadRange, step: 5, spoken: leadText) { Text(leadText) }
                 }
@@ -232,6 +236,7 @@ private struct CloseBar: View {
                     Text(done > 0.05 ? "Weiter ziehen" : "Schließen").font(.app(17, .semibold))
                 }
                 .foregroundStyle(Theme.text)
+                .offset(y: -8) // etwas über der Mitte, weg vom Home-Balken
                 .frame(maxWidth: .infinity).frame(height: height)
                 .background {
                     ZStack {

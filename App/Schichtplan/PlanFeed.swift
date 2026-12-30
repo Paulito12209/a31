@@ -36,7 +36,7 @@ struct PlansView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    PageHeader(before: "Schicht", serif: "pläne", actionLabel: "Plan scannen", compact: scrolled, line: scrolled, back: bar.layout.contains(.plans) ? nil : { bar.back() }, extra: eye, action: scan)
+                    PageHeader(before: "Schicht", serif: "pläne", compact: scrolled, line: scrolled, back: bar.layout.contains(.plans) ? nil : { bar.back() }, extra: eye)
                     PlanFeed(names: showNames, open: { viewing = $0 })
                     if model.photos.isEmpty { Button("Plan scannen", action: scan).buttonStyle(PrimaryButton()) }
                 }
@@ -51,6 +51,7 @@ struct PlansView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
         }
+        .onAdd(.plans, perform: scan)
         .sheet(isPresented: $scanning) {
             ScanView { monday in
                 // Ohne aufgehobenes Foto gäbe es hier nichts Neues zu sehen: Schichten auf der Startseite zeigen

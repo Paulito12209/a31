@@ -17,6 +17,7 @@ struct LogbookView: View {
     @State private var deleting: LogSummary?
     /// Suchfeld offen statt nur der Lupe
     @State private var searching = false
+    @State private var sorting = false
     @FocusState private var typing: Bool
     /// Filter kleben oben, darüber steht die kleine Überschrift
     @State private var stuck = false
@@ -37,7 +38,7 @@ struct LogbookView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    PageHeader(before: "Log", serif: "buch", actionLabel: "Neuer Eintrag", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() }, action: create)
+                    PageHeader(before: "Log", serif: "buch", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() })
                     if hasEntries { stickyFilters.padding(.top, Theme.gap).zIndex(1) }
                     list.padding(.top, 12)
                 }
@@ -55,6 +56,11 @@ struct LogbookView: View {
             .overlay(alignment: .bottom) { if hasEntries, searching { searchRow.transition(.opacity) } }
             .navigationDestination(for: String.self) { NoteView(entryId: $0).id($0) }
         }
+        .bottomPanel("Reihenfolge", isPresented: $sorting) {
+            ChoiceList(selection: $oldestFirst, options: [(false, "Neueste zuerst"), (true, "Älteste zuerst")]) { sorting = false }
+        }
+        .onChange(of: sorting) { _, new in bar.panelOpen = new }
+        .onAdd(.log, perform: create)
         .onChange(of: bar.showEntry, initial: true) { _, id in
             guard let id else { return }
             bar.showEntry = nil
@@ -65,6 +71,7 @@ struct LogbookView: View {
             bar.collapsed = false
         }
         .onChange(of: bar.tab) { _, new in
+            if new != .log { sorting = false }
             if new != .log, query.isEmpty { closeSearch() }
         }
         .onChange(of: typing) { _, new in
@@ -93,7 +100,7 @@ struct LogbookView: View {
                 .modifier(SmallTool())
             }
             .accessibilityLabel("Suchen")
-            sortMenu(size: 40, icon: 15)
+            sortButton(size: 40, icon: 15)
         }
         .padding(.bottom, bar.hidden ? 10 : bar.space + 8)
         .animation(.smooth(duration: 0.3), value: bar.hidden)
@@ -108,7 +115,7 @@ struct LogbookView: View {
     private var searchRow: some View {
         HStack(spacing: 8) {
             searchField
-            sortMenu(size: Self.fieldHeight, icon: 17)
+            sortButton(size: Self.fieldHeight, icon: 17)
         }
         .padding(.horizontal, Theme.screenPadding)
         .padding(.bottom, typing || bar.hidden ? 10 : bar.space + 8)
@@ -171,12 +178,10 @@ struct LogbookView: View {
             .sticky(at: PageHeader.bottom)
     }
 
-    private func sortMenu(size: CGFloat, icon: CGFloat) -> some View {
-        Menu {
-            Picker("Reihenfolge", selection: $oldestFirst) {
-                Text("Neueste zuerst").tag(false)
-                Text("Älteste zuerst").tag(true)
-            }
+    private func sortButton(size: CGFloat, icon: CGFloat) -> some View {
+        Button {
+            typing = false
+            sorting = true
         } label: {
             Image(systemName: "arrow.up.arrow.down").font(.system(size: icon, weight: .semibold)).modifier(SmallTool(size: size))
         }

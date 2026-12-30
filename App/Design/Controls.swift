@@ -39,6 +39,38 @@ struct SegmentPicker<Value: Hashable>: View {
     }
 }
 
+/// Wenige Möglichkeiten untereinander für ein `bottomPanel`, die gewählte mit Haken.
+struct ChoiceList<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [(value: Value, label: String)]
+    let done: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(options, id: \.value) { option in
+                let selected = option.value == selection
+                Button {
+                    if !selected { UISelectionFeedbackGenerator().selectionChanged() }
+                    withAnimation(.snappy) { selection = option.value }
+                    done()
+                } label: {
+                    HStack {
+                        Text(option.label).font(.app(16, selected ? .semibold : .regular))
+                        Spacer(minLength: 12)
+                        if selected { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)) }
+                    }
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 20).frame(minHeight: 54)
+                    .background(Theme.surface, in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(PressableCard())
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+    }
+}
+
 /// Farbe zur Auswahl, als Kreis gezeigt. Zwei Töne teilen ihn schräg.
 struct Swatch<Value: Hashable>: Identifiable {
     let value: Value

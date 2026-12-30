@@ -55,6 +55,7 @@ struct HomeView: View {
                     .background((strip == .page ? Theme.background : Theme.day).opacity(strip == .clear ? 0 : 0.92), ignoresSafeAreaEdges: .top)
             }
         }
+        .onAdd(.home) { sheet = .shift(focus) }
         .onChange(of: model.today) { old, new in if day == old { day = new } } // über Mitternacht offen
         .sheet(item: $sheet) { s in
             switch s {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Kopfzeile einer Hauptseite, bleibt beim Scrollen oben stehen und geht beim Herunterziehen mit: erst groß links, dann klein in der Mitte.
-/// Der Knopf rechts bleibt dabei immer erreichbar. Gehört als Erstes in den Inhalt der Scroll-Ansicht.
+/// Das Plus dazu steht neben der Leiste unten, siehe `onAdd`. Gehört als Erstes in den Inhalt der Scroll-Ansicht.
 struct PageHeader: View {
     /// Abstand zum oberen Rand, zugleich der Innenabstand der Seite
     nonisolated static let top: CGFloat = 8
@@ -16,16 +16,14 @@ struct PageHeader: View {
 
     let before: String
     let serif: String
-    let actionLabel: String
     /// klein in der Mitte statt groß links
     let compact: Bool
     /// Trennlinie direkt unter der Kopfzeile; aus, wenn darunter noch etwas stehen bleibt
     var line = false
     /// `nil`: Seite liegt in der Leiste, kein Zurück nötig
     var back: (() -> Void)?
-    /// Zweiter Knopf links neben dem Plus
+    /// Knopf rechts
     var extra: Extra?
-    let action: () -> Void
 
     var body: some View {
         HStack(spacing: 4) {
@@ -42,8 +40,6 @@ struct PageHeader: View {
                 }
                 .accessibilityLabel(extra.label)
             }
-            Button(action: action) { Image(systemName: "plus").font(.system(size: 19, weight: .semibold)).frame(width: 44, height: 44).foregroundStyle(Theme.navy).background(Theme.add, in: Circle()) }
-                .accessibilityLabel(actionLabel)
         }
         .frame(minHeight: 44)
         .overlay {

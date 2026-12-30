@@ -14,7 +14,7 @@ enum Theme {
     static var paper: Color { color(0xFFFFFF, 0x0E1437) }
     static var paperLine: Color { color(0xBFE4F4, 0x24305F) }
     static var paperBorder: Color { color(0xCFE8F3, 0x252D63) }
-    /// Runder Plus-Knopf in der Kopfzeile: hell hellblau, im Dunkeln fast weiß. Zeichen darauf in `navy`.
+    /// Runder Plus-Knopf neben der Leiste: hell hellblau, im Dunkeln fast weiß. Zeichen darauf in `navy`.
     static var add: Color { color(0xBEE6F7, 0xEEF6FB) }
     // Große Karte
     static var hero: Color { color(0x121B5C, 0x18205A) }

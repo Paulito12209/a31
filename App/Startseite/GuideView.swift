@@ -17,14 +17,15 @@ struct GuideView: View {
             ("pencil", "Stimmt nicht?", "Stift rechts über der Woche: Zeit ändern, frei oder krank eintragen. Dein Eintrag gilt vor dem Plan."),
         ]),
         ("Einstellungen", [
-            ("gearshape", "Von oben ziehen", "Auf der Startseite ganz oben kräftig nach unten ziehen, bis das Zahnrad voll ist. Oder das Zahnrad antippen."),
+            ("gearshape", "Von oben ziehen", "Auf jeder Hauptseite ganz oben kräftig nach unten ziehen, bis es klickt. Oder das Zahnrad antippen."),
         ]),
         ("Leiste unten", [
-            ("square.grid.2x2", "Mehr", "Hier liegen Zeiten, Logbuch und alles, was nicht in der Leiste steht."),
+            ("plus", "Plus", "Legt an, was zur offenen Seite passt: Schicht, Plan, Zeiten oder Eintrag im Logbuch."),
+            ("square.grid.2x2", "Mehr", "Hier liegen Zeiterfassung, Logbuch und alles, was nicht in der Leiste steht."),
             ("pin", "Anpinnen", "Unter „Mehr“ auf die Stecknadel tippen: Die Seite kommt in die Leiste oder wieder heraus. Lange drücken: Reihenfolge ändern."),
         ]),
         ("Arbeiten", [
-            ("play.fill", "Zeiten", "Schicht, Pause und Feierabend antippen. Vergessen? „Nachtragen“ oben rechts unter Zeiten."),
+            ("play.fill", "Zeiterfassung", "Schicht, Pause und Feierabend antippen. Vergessen? Dort mit dem Plus neben der Leiste nachtragen."),
             ("bell", "Erinnerung", "In den Einstellungen: wie lange vorher, auf Wunsch auch bei „Nicht stören“."),
         ]),
         ("Deine Daten", [

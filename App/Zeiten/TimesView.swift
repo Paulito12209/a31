@@ -59,7 +59,7 @@ struct TimesView: View {
             ScrollView {
                 VStack(spacing: Theme.gap) {
                     VStack(spacing: Theme.gap) {
-                        PageHeader(before: "Zei", serif: "ten", actionLabel: "Zeiten nachtragen", compact: scrolled, line: scrolled, back: bar.layout.contains(.times) ? nil : { bar.back() }, action: { adding = true })
+                        PageHeader(before: "Zeit", serif: "erfassung", compact: scrolled, line: scrolled, back: bar.layout.contains(.times) ? nil : { bar.back() })
                         status
                         week
                         history
@@ -80,6 +80,7 @@ struct TimesView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
         }
+        .onAdd(.times) { adding = true }
         .trackingConfirmation(lastAsked, isPresented: $asking.isSet())
         .sheet(isPresented: $adding) { AddTimesView() }
         .sheet(isPresented: $privacy) { PrivacyView() }

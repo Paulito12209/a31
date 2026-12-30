@@ -6,7 +6,7 @@ extension AppTab {
         switch self {
         case .home: return "Startseite"
         case .plans: return "Schichtpläne"
-        case .times: return "Zeiten"
+        case .times: return "Zeiterfassung"
         case .log: return "Logbuch"
         case .more: return "Mehr"
         }
@@ -17,7 +17,28 @@ extension AppTab {
         switch self {
         case .home: return "Start"
         case .plans: return "Pläne"
+        case .times: return "Zeiten"
         default: return title
+        }
+    }
+
+    /// Was das Plus neben der Leiste auf dieser Seite anlegt. `nil`: erst fragen
+    var addLabel: String? {
+        switch self {
+        case .home: return "Schicht eintragen"
+        case .plans: return "Plan scannen"
+        case .times: return "Zeiten nachtragen"
+        case .log: return "Neuer Eintrag"
+        case .more: return nil
+        }
+    }
+
+    var addIcon: String {
+        switch self {
+        case .home: return "calendar.badge.plus"
+        case .plans: return "doc.text.viewfinder"
+        case .times: return "clock"
+        default: return "square.and.pencil"
         }
     }
 }
@@ -31,6 +52,10 @@ final class TabBarState {
     var collapsed = false
     /// Notiz offen: gar keine Leiste
     var covered = false
+    /// Blatt von unten offen, es liegt auf derselben Höhe wie die Leiste
+    var panelOpen = false
+    /// Seite, auf der das Plus gerade etwas anlegen soll, siehe `onAdd`
+    var adding: AppTab?
     /// Einstellungen offen, sie liegen über allem
     private(set) var settingsOpen = false
     /// steigt, wenn der aktive Reiter noch einmal angetippt wird
@@ -68,6 +93,12 @@ final class TabBarState {
         collapsed = false
     }
 
+    /// Plus neben der Leiste, bei Bedarf erst zur passenden Seite.
+    func add(on page: AppTab) {
+        if tab != page { select(page) }
+        adding = page
+    }
+
     func pin(_ page: AppTab) {
         layout.pin(page)
         // Alles in der Leiste: „Mehr“ gibt es nicht mehr, also gleich zur neuen Seite
@@ -89,7 +120,7 @@ final class TabBarState {
     func back() { select(layout.contains(origin) ? origin : .more) }
 }
 
-/// Schwebende Pille mit den angepinnten Reitern, der aktive ist weiß.
+/// Schwebende Pille mit den angepinnten Reitern, der aktive ist weiß. Rechts daneben das Plus für die offene Seite.
 struct FloatingTabBar: View {
     @Environment(TabBarState.self) private var bar
     static let height: CGFloat = 68
@@ -97,29 +128,55 @@ struct FloatingTabBar: View {
     var body: some View {
         GeometryReader { g in
             let bottom = max(16, g.safeAreaInsets.bottom - 8)
+            let hidden = bar.hidden || bar.panelOpen
             ZStack(alignment: .bottom) {
-                BarBackdrop().frame(height: bottom + Self.height + BarBackdrop.above).opacity(bar.hidden ? 0 : 1)
-                HStack(spacing: 4) {
-                    ForEach(bar.layout.bar, id: \.self) { button($0) }
+                BarBackdrop().frame(height: bottom + Self.height + BarBackdrop.above).opacity(hidden ? 0 : 1)
+                HStack(spacing: 8) {
+                    HStack(spacing: 2) {
+                        ForEach(bar.layout.bar, id: \.self) { button($0) }
+                    }
+                    .animation(.snappy, value: bar.layout)
+                    .padding(6)
+                    .frame(height: Self.height)
+                    .background(Theme.nav, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    addButton
                 }
-                .animation(.snappy, value: bar.layout)
-                .padding(6)
-                .frame(height: Self.height)
-                .background(Theme.nav, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
                 .shadow(color: Theme.navy.opacity(0.18), radius: 16, y: 8)
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.bottom, bottom)
-                .offset(y: bar.hidden ? 140 : 0)
+                .offset(y: hidden ? 140 : 0)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Hauptnavigation")
-                .accessibilityHidden(bar.hidden)
+                .accessibilityHidden(hidden)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .ignoresSafeArea(.container, edges: .bottom)
-            .animation(.easeOut(duration: 0.24), value: bar.hidden)
+            .animation(.easeOut(duration: 0.24), value: hidden)
             .onChange(of: bottom - g.safeAreaInsets.bottom, initial: true) { _, gap in bar.space = Self.height + gap }
         }
         .ignoresSafeArea(.keyboard)
+    }
+
+    @ViewBuilder
+    private var addButton: some View {
+        let plus = Image(systemName: "plus").font(.system(size: 24, weight: .semibold)).foregroundStyle(Theme.navy)
+            .frame(width: Self.height, height: Self.height)
+            .background(Theme.add, in: Circle())
+            .contentShape(Circle())
+        Group {
+            if let label = bar.tab.addLabel {
+                Button { bar.add(on: bar.tab) } label: { plus }.accessibilityLabel(label)
+            } else {
+                Menu {
+                    ForEach(AppTab.allCases.filter { $0.addLabel != nil }, id: \.self) { page in
+                        Button(page.addLabel ?? "", systemImage: page.addIcon) { bar.add(on: page) }
+                    }
+                } label: { plus }
+                    .menuStyle(.button)
+                    .accessibilityLabel("Hinzufügen")
+            }
+        }
+        .buttonStyle(PressableCard())
     }
 
     /// Angepinnte Reiter zeigen beim Gedrückthalten ein Menü.
@@ -208,10 +265,29 @@ struct TabIcon: Shape {
 }
 
 extension View {
+    /// Was das Plus neben der Leiste auf dieser Seite tut.
+    func onAdd(_ tab: AppTab, perform action: @escaping () -> Void) -> some View {
+        modifier(OnAdd(tab: tab, action: action))
+    }
+
     /// Für die Scroll-Ansicht einer Hauptseite: Platz für die Leiste, erneutes Antippen scrollt nach oben
     /// (`atTop`, wenn sie schon oben ist), auf Wunsch klappt die Leiste beim Runterscrollen weg.
     func tabScreen(_ tab: AppTab, collapses: Bool = false, atTop: @escaping () -> Void = {}) -> some View {
         modifier(TabScreen(tab: tab, collapses: collapses, atTop: atTop))
+    }
+}
+
+private struct OnAdd: ViewModifier {
+    @Environment(TabBarState.self) private var bar
+    let tab: AppTab
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: bar.adding, initial: true) { _, page in
+            guard page == tab else { return }
+            bar.adding = nil
+            action()
+        }
     }
 }
 
