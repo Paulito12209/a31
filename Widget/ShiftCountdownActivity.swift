@@ -48,7 +48,7 @@ struct ShiftCountdownActivity: Widget {
 
 struct AppMark: View {
     var body: some View {
-        Image("AppZeichen").resizable().frame(width: 24, height: 24)
+        Image.themed("AppZeichen").resizable().frame(width: 24, height: 24)
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .accessibilityLabel("A31")
     }

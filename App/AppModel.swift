@@ -46,6 +46,8 @@ final class AppModel {
     var sharedImages: SharedImages?
     /// Knopf aus der Dynamic Island: diese Rückfrage zeigen
     var asking: TrackingAction?
+    /// Die Farbauswahl ist offen, das App-Icon wartet so lange
+    var choosingTheme = false
 
     /// So weit reichen Wochenleiste und geladene Schichten.
     static let reach = 182

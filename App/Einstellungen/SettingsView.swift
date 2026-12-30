@@ -30,7 +30,6 @@ struct SettingsView: View {
     @State private var name = ""
     @State private var setting = ReminderSetting()
     @State private var loaded = false
-    @State private var choosingTheme = false
     @State private var choosingBear = false
     @State private var lockBusy = false
     @State private var pull = PullProgress()
@@ -62,7 +61,7 @@ struct SettingsView: View {
 
                     Section {
                         MenuRow(title: "Erscheinungsbild", selection: $model.appearance, options: AppModel.Appearance.allCases.map { ($0, $0.label) })
-                        SwatchRow(title: "Thema", current: Theme.current.swatch) { choosingTheme = true }
+                        SwatchRow(title: "Thema", current: Theme.current.swatch) { model.choosingTheme = true }
                         LookRows(choosingBear: $choosingBear)
                     } header: { title("Aussehen") }
 
@@ -109,7 +108,7 @@ struct SettingsView: View {
             .overlay { CloseBar(progress: pull, space: $barSpace, close: close) }
             .ownHeader()
         }
-        .bottomPanel("Thema", isPresented: $choosingTheme) {
+        .bottomPanel("Thema", isPresented: $model.choosingTheme) {
             SwatchGrid(selection: Binding(
                 get: { Theme.current },
                 set: { theme in model.change { try $0.setTheme(theme) } }
@@ -117,7 +116,10 @@ struct SettingsView: View {
         }
         .bearPanel(isPresented: $choosingBear)
         .onAppear(perform: load)
-        .onDisappear(perform: saveName)
+        .onDisappear {
+            model.choosingTheme = false
+            saveName()
+        }
         .onChange(of: setting) { old, new in
             guard loaded, old != new else { return }
             model.change { try $0.save(new) }

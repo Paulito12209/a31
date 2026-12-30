@@ -48,6 +48,8 @@ struct RootView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background.ignoresSafeArea())
+        .modifier(Splash())
+        .modifier(ThemedAppIcon())
         .tint(Theme.accent)
         .sheet(item: $model.incoming) { ImportView(file: $0) }
         .alert("Das hat nicht geklappt", isPresented: $model.problem.isSet()) {

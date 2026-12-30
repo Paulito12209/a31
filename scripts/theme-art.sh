@@ -1,5 +1,6 @@
 #!/bin/bash
-# Färbt die Zeichnungen für alle Themen um, mit denselben Regeln wie die App (AppTheme.color).
+# Färbt Zeichnungen, Logo und App-Icon für alle Themen um, mit denselben Regeln wie die App (AppTheme.color).
+# Originale sind immer die blauen Fassungen. Das Icon ohne Zusatz gehört zum Standardthema.
 # Nach Änderungen an den Bildern oder Themen einmal ausführen.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -7,7 +8,55 @@ work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 sed '/^extension Store/,$d' Core/Sources/A31Core/AppTheme.swift > "$work/AppTheme.swift"
 cat > "$work/main.swift" <<'SWIFT'
+import CoreGraphics
 import Foundation
+import ImageIO
+
+/// Färbt ein PNG Punkt für Punkt um, Transparenz bleibt.
+func recolor(_ from: URL, to: URL, _ theme: AppTheme) throws {
+    guard let source = CGImageSourceCreateWithURL(from as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw CocoaError(.fileReadCorruptFile) }
+    let opaque = [.none, .noneSkipLast, .noneSkipFirst].contains(image.alphaInfo)
+    let info = opaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast // Icons dürfen keine Transparenz haben
+    let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: space, bitmapInfo: info.rawValue) else { throw CocoaError(.fileReadCorruptFile) }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    let data = context.data!.bindMemory(to: UInt8.self, capacity: image.width * image.height * 4)
+    var known: [UInt32: UInt32] = [:]
+    for i in stride(from: 0, to: image.width * image.height * 4, by: 4) {
+        let a = opaque ? 255 : UInt32(data[i + 3])
+        guard a > 0 else { continue }
+        let rgb = (0..<3).reduce(UInt32(0)) { $0 << 8 | min(255, (UInt32(data[i + $1]) * 255 + a / 2) / a) }
+        let new = known[rgb] ?? theme.color(rgb)
+        known[rgb] = new
+        for c in 0..<3 { data[i + c] = UInt8(((new >> UInt32(16 - 8 * c) & 0xFF) * a + 127) / 255) }
+    }
+    guard let out = CGImageDestinationCreateWithURL(to as CFURL, "public.png" as CFString, 1, nil) else { throw CocoaError(.fileWriteUnknown) }
+    CGImageDestinationAddImage(out, context.makeImage()!, nil)
+    guard CGImageDestinationFinalize(out) else { throw CocoaError(.fileWriteUnknown) }
+}
+
+/// Kopiert einen Bildsatz und färbt alle PNGs darin um.
+func recolorSet(_ from: String, to: String, _ theme: AppTheme) throws {
+    let source = URL(fileURLWithPath: from), target = URL(fileURLWithPath: to)
+    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+    for file in try FileManager.default.contentsOfDirectory(at: source, includingPropertiesForKeys: nil) {
+        let copy = target.appendingPathComponent(file.lastPathComponent)
+        if file.pathExtension == "png" {
+            try recolor(file, to: copy, theme)
+        } else {
+            try Data(contentsOf: file).write(to: copy)
+        }
+    }
+}
+
+let app = "App/Ressourcen/Assets.xcassets", widget = "Widget/Assets.xcassets"
+for theme in AppTheme.allCases where theme != .blue {
+    let icon = theme == .standard ? "AppIcon" : "AppIcon-\(theme.rawValue)"
+    try recolorSet("\(app)/AppIcon-blue.appiconset", to: "\(app)/\(icon).appiconset", theme)
+    try recolorSet("\(app)/Logo.imageset", to: "\(app)/Logo-\(theme.rawValue).imageset", theme)
+    try recolorSet("\(widget)/AppZeichen.imageset", to: "\(widget)/AppZeichen-\(theme.rawValue).imageset", theme)
+}
+
 let root = URL(fileURLWithPath: "App/Design/Mascot.xcassets")
 for name in ["ScanPhone", "ScanCuffs", "DeckChair", "WinterQuilt"] {
     let svg = try String(contentsOf: root.appendingPathComponent("\(name).imageset/\(name).svg"), encoding: .utf8)

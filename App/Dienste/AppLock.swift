@@ -109,7 +109,7 @@ private struct LockView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Image("Logo").resizable().scaledToFit().frame(width: 76, height: 76).accessibilityHidden(true)
+            AppLogo()
             if state.canRetry {
                 Button("Entsperren", action: retry).buttonStyle(PrimaryButton()).frame(maxWidth: 240)
             }
