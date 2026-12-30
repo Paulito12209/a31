@@ -66,7 +66,7 @@ struct GuideCards: View {
         switch topic {
         case .navigation: [
             Step(icon: "hand.tap", name: "Leiste unten", text: "Wechselt die Seite. Noch einmal antippen: zurück nach oben."),
-            Step(icon: "plus", name: "Plus", text: "Legt an, was zur Seite passt: Schicht, Plan oder Eintrag. Bei „Zeiterfassung“ ist es der Startknopf."),
+            Step(icon: "plus", name: "Plus", text: "Legt Schicht oder Plan an. Im Logbuch steht dort der Stift, bei „Zeiterfassung“ der Startknopf."),
             Step(icon: "square.grid.2x2", name: "Mehr", text: "Hier liegt alles, was nicht in der Leiste steht."),
             Step(icon: "pin", name: "Anpinnen", text: "Unter „Mehr“ die Stecknadel antippen: Die Seite kommt in die Leiste. Lange drücken: Reihenfolge ändern."),
         ]
@@ -95,7 +95,7 @@ struct GuideCards: View {
             Step(icon: "lock.iphone", name: "Immer im Blick", text: "Die laufende Zeit steht auch auf dem Sperrbildschirm."),
         ]
         case .log: [
-            Step(icon: "square.and.pencil", name: "Neuer Eintrag", text: "Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone."),
+            Step(icon: "square.and.pencil", name: "Neuer Eintrag", text: "Unten rechts: Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone."),
             Step(icon: "magnifyingglass", name: "Wiederfinden", text: "Unten suchen oder sortieren, oben nach Bild und Text filtern."),
             Step(icon: "trash", name: "Löschen", text: "Eintrag in der Liste lange drücken."),
             Step(icon: "square.and.arrow.up", name: "Teilen", text: "Eintrag öffnen und den Text oben rechts teilen."),

@@ -181,7 +181,8 @@ struct FloatingTabBar: View {
 
     @ViewBuilder
     private var addButton: some View {
-        let plus = roundIcon("plus")
+        // Im Logbuch das Notiz-Zeichen von der Kachel auf der Startseite
+        let plus = roundIcon(bar.tab == .log ? bar.tab.addIcon : "plus")
         Group {
             if bar.tab == .times {
                 trackingMenu
