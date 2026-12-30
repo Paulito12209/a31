@@ -88,6 +88,10 @@
 	<string>A31 nutzt die Kamera zum Lesen des Schichtplans und für dein privates Logbuch. Bilder bleiben auf diesem iPhone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>A31 nutzt Face ID, um die App zu entsperren und Namen in Schichtplänen einzublenden.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>A31 fragt mit deinem ungefähren Standort bei Apple nach dem Wetter für die Startseite. Er wird nicht gespeichert.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIAppFonts</key>

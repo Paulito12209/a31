@@ -84,7 +84,7 @@ struct GuideCards: View {
         ]
         case .settings: [
             Step(icon: "gearshape", name: "Öffnen", text: "Zahnrad oben rechts antippen. Oder ganz oben kräftig nach unten ziehen, bis es klickt."),
-            Step(icon: "paintpalette", name: "Aussehen", text: "Hell oder dunkel, acht Farben für App und Bär. Maskottchen und Namen in der Leiste kannst du ausblenden."),
+            Step(icon: "paintpalette", name: "Aussehen", text: "Hell oder dunkel, acht Farben für App und Bär. Auf Wunsch zeigt die Startseite das echte Wetter."),
             Step(icon: "lock", name: "App sperren", text: "Öffnet A31 nur mit Face ID, Touch ID oder Code."),
             Step(icon: "iphone.and.arrow.forward", name: "Neues iPhone", text: "„Auf neues iPhone umziehen“: Datei an dich senden, dort öffnen und mit A31 teilen."),
         ]

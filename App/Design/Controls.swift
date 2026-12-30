@@ -327,15 +327,18 @@ struct Pager<Item: Hashable, Page: View>: View {
 struct SettingsButton: View {
     @Environment(TabBarState.self) private var bar
     var progress: PullProgress?
+    /// Auf Sonne oder Mond: immer dunkel, auch im dunklen Modus
+    var onDisc = false
 
     var body: some View {
         let done = progress?.value ?? 0
         Button { bar.openSettings() } label: {
             icon("gearshape", turned: done)
                 .overlay {
-                    icon("gearshape.fill", turned: done).foregroundStyle(Theme.highlight)
+                    icon("gearshape.fill", turned: done).foregroundStyle(onDisc ? Theme.navy : Theme.highlight)
                         .mask(alignment: .bottom) { Rectangle().scaleEffect(y: done, anchor: .bottom) }
                 }
+                .foregroundStyle(onDisc ? AnyShapeStyle(Theme.navy) : AnyShapeStyle(.foreground))
                 .scaleEffect(1 + 0.25 * done)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }

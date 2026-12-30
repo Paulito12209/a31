@@ -33,6 +33,7 @@ In Xcode **⌘U**, oder im Terminal: `cd Core && swift test`
 
 - Alles liegt in der App auf dem iPhone: `Documents/SQLite/schichtblick.db` und `Documents/log-images/`.
 - Dieselbe Bundle-ID, Datenbank und Ordner wie die frühere Expo-App. Ein Update übernimmt also, was auf dem iPhone liegt.
+- Internet nur für das Wetter auf der Startseite, wenn man es einschaltet: ungefährer Standort an Apples WeatherKit. Dafür braucht die App-ID bei Apple „WeatherKit“ (Capabilities und App Services).
 - Der Plan wird auf dem iPhone gelesen. Auf aufgehobenen Fotos sind vorher alle Namen außer dem eigenen geschwärzt.
 - Bilder lassen sich aus WhatsApp oder Fotos an A31 teilen und dort scannen oder ins Logbuch legen.
 

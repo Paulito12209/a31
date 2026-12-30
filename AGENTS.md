@@ -2,7 +2,7 @@ Native iOS-App in Swift und SwiftUI, ab iOS 18, nur iPhone, nur Hochformat, Ober
 
 ## Grundsätze
 
-- **Alles lokal.** Kein Server, kein Konto, keine Netzwerkaufrufe, keine Tracking- oder Analyse-SDKs.
+- **Alles lokal.** Kein Server, kein Konto, keine Netzwerkaufrufe, keine Tracking- oder Analyse-SDKs. Einzige Ausnahme: das Wetter auf der Startseite (`WeatherCenter`, Apples WeatherKit). Standardmäßig aus, nur ungefährer Standort, höchstens einmal pro Stunde, Ort nie speichern, Hinweis „Apple Weather“ bleibt sichtbar.
 - Nur Frameworks von Apple. Neue Pakete erst nach Rückfrage.
 - Erkannte Namen vom Schichtplan nie speichern, protokollieren oder senden. Plan-Fotos zeigen die Namensspalte immer geschwärzt, nur der eigene Name bleibt frei; das Foto ohne Balken liegt getrennt in `PlanOriginals` (Dateischutz, nie im Backup oder in der Umzugsdatei) und wird nur nach Face ID oder Code eingeblendet. Geteilte Pläne im Logbuch werden ebenso geschwärzt, außer der Nutzer hat die Namen am Auge eingeschaltet (dann mit Hinweis).
 - Bundle-ID `app.a31.pilot`, Datenbankpfad `Documents/SQLite/schichtblick.db` und Ordner `log-images` nicht ändern, sonst verlieren Nutzer ihre Daten.

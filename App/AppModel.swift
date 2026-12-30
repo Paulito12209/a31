@@ -30,6 +30,12 @@ final class AppModel {
     private(set) var showsPlanNames = false
     /// Namen unter den Zeichen der Leiste
     private(set) var showsTabNames = true
+    /// Wetter auf der Startseite, siehe `WeatherCenter`
+    private(set) var showsWeather = false
+    private(set) var weather: HomeWeather?
+    /// Der letzte Versuch hat nicht geklappt
+    private(set) var weatherFailed = false
+    @ObservationIgnored private var weatherTried: Date?
     private(set) var logDays: Set<DayKey> = []
     private(set) var shiftsByDay: [DayKey: [Shift]] = [:]
     private(set) var today = Dates.dayKey(Date())
@@ -77,6 +83,8 @@ final class AppModel {
             reminder = try store.reminderSetting()
             showsPlanNames = try store.showsPlanNames()
             showsTabNames = try store.showsTabNames()
+            showsWeather = try store.showsWeather()
+            weather = showsWeather ? try store.weather().flatMap { $0.isUsable(Date()) ? $0 : nil } : nil
             ReminderCenter.shared.reconcile(shifts: shifts, setting: reminder)
             AlarmCenter.shared.reconcile(shifts: shifts, setting: reminder)
             let upcoming = NextShift.upcoming(shifts, now: Date())
@@ -107,6 +115,34 @@ final class AppModel {
         guard Theme.current != theme else { return }
         Theme.current = theme
         Theme.applyNavigationFonts()
+    }
+
+    // MARK: Wetter
+
+    func setShowsWeather(_ on: Bool) {
+        weatherTried = nil
+        weatherFailed = false
+        change { try $0.setShowsWeather(on) }
+    }
+
+    /// Höchstens einmal pro Stunde, nach einem Fehler frühestens nach fünf Minuten wieder.
+    func updateWeather() async {
+        let now = Date()
+        if weather?.isUsable(now) == false { weather = nil }
+        guard showsWeather, weather?.isFresh(now) != true else { return }
+        if let weatherTried, (0..<300).contains(now.timeIntervalSince(weatherTried)) { return }
+        // Gefragt wird nur in den Einstellungen, nie überraschend auf der Startseite
+        guard WeatherCenter.shared.isAllowed else { return }
+        weatherTried = now
+        do {
+            let new = try await WeatherCenter.shared.load()
+            // Inzwischen ausgeschaltet oder alles gelöscht
+            guard showsWeather else { return }
+            change { try $0.setWeather(new) }
+            weatherFailed = false
+        } catch {
+            weatherFailed = showsWeather
+        }
     }
 
     // MARK: Schichten

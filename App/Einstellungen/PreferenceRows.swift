@@ -7,15 +7,13 @@ import UserNotifications
 /// Mitteilung und Wecker vor jeder Schicht, beide mit eigener Zeit.
 struct ReminderRows: View {
     @Binding var setting: ReminderSetting
-    @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @State private var denied = false
     @State private var alarmDenied = false
     @State private var asking = false
 
     var body: some View {
-        Toggle(isOn: $setting.enabled.animation()) { label("Mitteilung", "Erinnert dich vor jeder Schicht") }
+        Toggle(isOn: $setting.enabled.animation()) { RowLabel("Mitteilung", "Erinnert dich vor jeder Schicht") }
             .listRowSeparator(setting.enabled ? .hidden : .automatic, edges: .bottom)
             .task(id: phase) { await check() }
         if setting.enabled {
@@ -28,43 +26,22 @@ struct ReminderRows: View {
                 }
             }
             if denied {
-                hint("A31 darf noch keine Mitteilungen schicken", "Tippe auf „Öffnen“ und erlaube die Mitteilungen.", url: UIApplication.openNotificationSettingsURLString)
+                PermissionHint(title: "A31 darf noch keine Mitteilungen schicken", detail: "Tippe auf „Öffnen“ und erlaube die Mitteilungen.", url: UIApplication.openNotificationSettingsURLString)
             }
         }
         if AlarmCenter.isSupported {
-            Toggle(isOn: Binding(get: { setting.wakes }, set: setWakes)) { label("Wecker", "Klingelt auch, wenn das iPhone stumm ist") }
+            Toggle(isOn: Binding(get: { setting.wakes }, set: setWakes)) { RowLabel("Wecker", "Klingelt auch, wenn das iPhone stumm ist") }
                 .disabled(asking)
                 .listRowSeparator(setting.wakes ? .hidden : .automatic, edges: .bottom)
             if setting.wakes {
                 LeadRows(minutes: $setting.wakeLeadMinutes, presets: [(60, "1 Stunde"), (90, "1,5 Stunden"), (120, "2 Stunden")])
             }
             if alarmDenied {
-                hint("A31 darf noch keinen Wecker stellen", "Tippe auf „Öffnen“ und schalte dort „Wecker“ ein.", url: UIApplication.openSettingsURLString)
+                PermissionHint(title: "A31 darf noch keinen Wecker stellen", detail: "Tippe auf „Öffnen“ und schalte dort „Wecker“ ein.", url: UIApplication.openSettingsURLString)
             }
         } else {
-            label("Wecker", "Gibt es ab iOS 26").foregroundStyle(Theme.muted)
+            RowLabel("Wecker", "Gibt es ab iOS 26").foregroundStyle(Theme.muted)
         }
-    }
-
-    private func label(_ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-            Text(detail).font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
-        }
-    }
-
-    /// Fehlt eine Erlaubnis: erklärt sie und führt direkt zur Seite von A31 in den iOS-Einstellungen.
-    private func hint(_ title: String, _ detail: String, url: String) -> some View {
-        Button { if let url = URL(string: url) { openURL(url) } } label: {
-            HStack(spacing: 12) {
-                label(title, detail).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                Text("Öffnen").font(.app(15, .medium)).foregroundStyle(Theme.onPrimary)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Theme.primary, in: .capsule)
-            }
-        }
-        .accessibilityHint("Öffnet die iOS-Einstellungen")
     }
 
     private func check() async {
@@ -93,6 +70,45 @@ struct ReminderRows: View {
             }
             asking = false
         }
+    }
+}
+
+/// Zeile mit Erklärung darunter
+struct RowLabel: View {
+    let title: String
+    let detail: String
+
+    init(_ title: String, _ detail: String) {
+        self.title = title
+        self.detail = detail
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            Text(detail).font(.app(14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+/// Fehlt eine Erlaubnis: erklärt sie und führt direkt zur Seite von A31 in den iOS-Einstellungen.
+struct PermissionHint: View {
+    @Environment(\.openURL) private var openURL
+    let title: String
+    let detail: String
+    let url: String
+
+    var body: some View {
+        Button { if let url = URL(string: url) { openURL(url) } } label: {
+            HStack(spacing: 12) {
+                RowLabel(title, detail).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text("Öffnen").font(.app(15, .medium)).foregroundStyle(Theme.onPrimary)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Theme.primary, in: .capsule)
+            }
+        }
+        .accessibilityHint("Öffnet die iOS-Einstellungen")
     }
 }
 
@@ -142,6 +158,13 @@ struct LookRows: View {
             get: { model.showsTabNames },
             set: { on in withAnimation(.snappy) { _ = model.change { try $0.setShowsTabNames(on) } } }
         ))
+        NavigationLink { WeatherSettingsView() } label: {
+            HStack {
+                Text("Wetter auf der Startseite")
+                Spacer(minLength: 12)
+                Text(model.showsWeather ? "Ein" : "Aus").foregroundStyle(Theme.muted)
+            }
+        }
     }
 }
 

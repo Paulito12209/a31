@@ -250,7 +250,8 @@ struct PrivacyList: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                item("iphone", "Alles liegt auf diesem iPhone", "Schichten, Zeiten, Logbuch und Fotos. Es gibt kein Konto und keinen Server, die App sendet nichts.")
+                item("iphone", "Alles liegt auf diesem iPhone", "Schichten, Zeiten, Logbuch und Fotos. Es gibt kein Konto und keinen eigenen Server.")
+                item("cloud.sun", "Internet nur für das Wetter", "Ausgeschaltet, bis du es in den Einstellungen einschaltest. Dann fragt A31 höchstens einmal pro Stunde bei Apple nach dem Wetter, mit deinem ungefähren Standort. Er wird nicht gespeichert, und sonst wird nichts gesendet.")
                 item("text.viewfinder", "Scannen ohne Internet", "Der Schichtplan wird auf dem iPhone gelesen. Aus dem Foto übernimmt die App nur deine Zeile. Hebst du das Foto auf, sind alle Namen außer deinem verdeckt. Einblenden geht nur mit Face ID oder Code. Das Foto bleibt auf diesem iPhone.")
                 item("square.and.arrow.up", "Du entscheidest, was rausgeht", "Nur wenn du selbst etwas teilst, verlässt es das iPhone. Eine Übertragungsdatei enthält alles und ist nicht verschlüsselt. Sende sie nur an dich.")
                 item("icloud", "iPhone-Backup", "Sicherst du dein iPhone in iCloud oder am Computer, sind die Daten der App wie bei anderen Apps dabei.")

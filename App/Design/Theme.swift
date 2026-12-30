@@ -31,6 +31,14 @@ enum Theme {
     /// Symbol neben dem Bären und die Sonne: Gelb ist auf Hellblau kaum zu sehen
     static var dayMotif: Color { color(0x121B5C, 0xFFE9A8) }
     static var sunny: Color { color(0xE08A00, 0xFFE9A8) }
+    // Wetter auf der Startseite
+    static var sun: Color { color(0xFFC933, 0xFFCF4D) }
+    static var moon: Color { color(0xFFFFFF, 0xE6E9F2) }
+    static var crater: Color { alpha(0x6B7285, 0.20, 0x6B7285, 0.28) }
+    static var cloud: Color { alpha(0xFFFFFF, 0.80, 0xFFFFFF, 0.15) }
+    static var rainCloud: Color { alpha(0x5B6478, 0.26, 0xFFFFFF, 0.17) }
+    static var mist: Color { alpha(0xFFFFFF, 0.75, 0xFFFFFF, 0.17) }
+    static var rain: Color { color(0x2A86C4, 0x8AD6F5) }
     static var confetti: [Color] { [color(0xEF5262, 0xFF7982), color(0xE08A00, 0xFFD47C), color(0x8B6BE0, 0xA98BF2), Color.white] }
     // Angeschnittene Kreise auf den Karten
     static var decoOnHero: Color { alpha(0xFFFFFF, 0.35, 0xFFFFFF, 0.10) }

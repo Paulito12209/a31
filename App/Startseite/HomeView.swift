@@ -81,6 +81,9 @@ struct HomeView: View {
         }
     }
 
+    /// Bewegung nur, solange die Startseite wirklich zu sehen ist
+    private var moving: Bool { bar.tab == .home && !bar.settingsOpen }
+
     private var greeting: String {
         let first = model.name?.split(separator: " ").first.map(String.init) ?? ""
         return first.isEmpty ? Dates.greeting(Date()) : "\(Dates.greeting(Date())), \(first)"
@@ -111,9 +114,9 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 // Immer eine Zeile, lange Namen enden mit „…“
-                Text(greeting).font(.app(24, .bold, relativeTo: .title)).lineLimit(1).truncationMode(.tail).accessibilityLabel(greeting).accessibilityAddTraits(.isHeader)
+                Text(greeting).font(.app(24, .bold, relativeTo: .title)).lineLimit(1).truncationMode(.tail).accessibilityLabel(greeting).accessibilityValue(look.weather.map { "Wetter: \($0.label)" } ?? "").accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                SettingsButton(progress: pull)
+                SettingsButton(progress: pull, onDisc: look.weather?.look.showsSky == true)
             }
             .foregroundStyle(Theme.onDay)
             .padding(.horizontal, Theme.screenPadding)
@@ -135,8 +138,16 @@ struct HomeView: View {
                 .padding(.top, -70).transition(.opacity)
             }
         }
+        .background {
+            if let weather = look.weather {
+                WeatherScene(look: weather.look, night: weather.night, running: moving).padding(.top, -70).id(weather.look).transition(.opacity)
+            }
+        }
+        .background(alignment: .topTrailing) {
+            SkyDisc(weather: look.weather, running: moving).offset(x: 52, y: -110)
+        }
         .animation(.easeOut(duration: 0.25), value: snow)
-        .deco(200, Theme.decoOnDay, x: 52, y: -110)
+        .animation(.easeOut(duration: 0.4), value: look.weather)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
     }
 
@@ -155,6 +166,7 @@ struct HomeView: View {
             WeekStrip(day: $day).padding(.top, 18) // die Pille steht mittig zwischen Kante und Tagen
             nowSection.padding(.horizontal, Theme.screenPadding).padding(.top, 22)
             guideSection.padding(.top, 30)
+            if model.weather != nil { WeatherCredit().padding(.top, 22) }
         }
         .padding(.top, 18)
         .padding(.bottom, 24)
@@ -338,6 +350,10 @@ private struct DayLook {
     let motif: Shift.Motif?
     let festive: Bool
     let snow: Bool
+    /// Echtes Wetter, nur heute
+    let weather: HomeWeather?
+    /// Hinter der Schrift fällt etwas, sie braucht einen ruhigen Grund
+    var veiled: Bool { snow || weather?.look.falls == true }
     /// Die Schicht mit Uhrzeit und Pillen. Heute frei und morgen Schicht: die von morgen.
     /// An allen anderen freien Tagen ruht sich der Bär einfach aus.
     let shown: Shift?
@@ -351,7 +367,9 @@ private struct DayLook {
         season = BearSeason.on(day)
         motif = own == nil ? .dayOff : own?.motif
         festive = motif != nil && season.isFestive
-        snow = festive || (motif == .dayOff && season.isWinter)
+        weather = day == model.today ? model.weather : nil
+        // Mit echtem Wetter schneit es nur, wenn es wirklich schneit. Feuerwerk und Konfetti bleiben.
+        snow = (festive || (motif == .dayOff && season.isWinter)) && (!model.showsWeather || season.isTurnOfYear)
         let next = own == nil && day == model.today ? model.nextShift(after: Date()) : nil
         shown = own ?? next.flatMap { Dates.dayKey($0.start) <= Dates.addDays(day, 1) ? $0 : nil }
         caption = own.map(Self.caption)
@@ -495,7 +513,7 @@ private struct DayView: View {
     var body: some View {
         let look = DayLook(day, model: model)
         let year = Dates.parts(Dates.startOfDay(day)).year
-        let (own, season, motif, snow, shown) = (look.own, look.season, look.motif, look.snow, look.shown)
+        let (own, season, motif, snow, shown) = (look.own, look.season, look.motif, look.veiled, look.shown)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Text(own == nil ? "Frei" : Dates.dayName(day, today: model.today))
@@ -531,7 +549,7 @@ private struct DayView: View {
         .foregroundStyle(Theme.onDay)
         .padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(alignment: .topTrailing) { if shown == nil { DayOffCloud() } }
+        .overlay(alignment: .topTrailing) { if shown == nil, look.weather == nil { DayOffCloud() } }
         // Der Bär sitzt oder liegt immer auf der Kante der Fläche darunter
         .overlay(alignment: .bottom) {
             if let bear = model.mascot, shown == nil {

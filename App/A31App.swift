@@ -71,6 +71,7 @@ struct RootView: View {
 
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
     @State private var bar = TabBarState()
     /// bleibt beim Ausblenden stehen, damit der Text der Rückfrage nicht springt
     @State private var lastAsked = TrackingAction.startBreak
@@ -98,6 +99,12 @@ struct MainTabs: View {
             } onEntry: { id in
                 bar.showEntry = id
                 bar.select(.log)
+            }
+        }
+        .task(id: phase == .active && model.showsWeather) {
+            while phase == .active, model.showsWeather, !Task.isCancelled {
+                await model.updateWeather()
+                try? await Task.sleep(for: .seconds(600))
             }
         }
         .hostsActionPanel()
