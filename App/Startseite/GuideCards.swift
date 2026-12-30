@@ -79,7 +79,7 @@ struct GuideCards: View {
             AlarmCenter.isSupported
                 ? Step(icon: "alarm", name: "Wecker", text: "Klingelt vor jeder Schicht, auch wenn das iPhone stumm ist. In den Einstellungen einschalten.")
                 : Step(icon: "alarm", name: "Wecker", text: "Gibt es ab iOS 26. Bis dahin bleibt es bei der Mitteilung."),
-            Step(icon: "slider.horizontal.3", name: "Wie lange vorher?", text: AlarmCenter.isSupported ? "Stellst du in den Einstellungen ein, für Mitteilung und Wecker getrennt. Die Uhrzeiten stehen oben auf der Startseite." : "Stellst du in den Einstellungen ein. Die Uhrzeit steht oben auf der Startseite."),
+            Step(icon: "slider.horizontal.3", name: "Wie lange vorher?", text: AlarmCenter.isSupported ? "Stellst du in den Einstellungen ein, für Mitteilung und Wecker getrennt. Oben auf der Startseite steht die Uhrzeit vom Wecker, ohne Wecker die der Mitteilung." : "Stellst du in den Einstellungen ein. Die Uhrzeit steht oben auf der Startseite."),
             Step(icon: "calendar.badge.clock", name: "14 Tage voraus", text: "Öffne A31 ab und zu, damit neue Schichten dazukommen."),
         ]
         case .settings: [

@@ -681,10 +681,14 @@ private struct DayPills: View {
             } else {
                 pill("checkmark", "Vorbei", spoken: "")
             }
-            // Glocke: Mitteilung, Wecker: klingelt
-            if reminder.enabled { pill("bell", time(s, before: reminder.leadMinutes), spoken: "Erinnerung") }
-            if wakes { pill("alarm", time(s, before: reminder.wakeLeadMinutes), spoken: "Wecker") }
-            if !reminder.enabled, !wakes { pill("bell.slash", "Aus", spoken: "Erinnerung") }
+            // Immer nur eine zweite Pille: Ist der Wecker an, steht er anstelle der Mitteilung
+            if wakes {
+                pill("alarm", time(s, before: reminder.wakeLeadMinutes), spoken: "Wecker")
+            } else if reminder.enabled {
+                pill("bell", time(s, before: reminder.leadMinutes), spoken: "Erinnerung")
+            } else {
+                pill("bell.slash", "Aus", spoken: "Erinnerung")
+            }
         }
 
         private func time(_ s: Shift, before minutes: Int) -> String { Dates.time(s.start.addingTimeInterval(-Double(minutes) * 60)) }
