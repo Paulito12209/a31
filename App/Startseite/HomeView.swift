@@ -22,6 +22,7 @@ struct HomeView: View {
     @State private var camera = false
     @State private var photos: [Data] = []
     @State private var pull = PullProgress()
+    @State private var rewind = 0
     @State private var topHeight: CGFloat = 0
     @State private var strip = Strip.clear
 
@@ -42,7 +43,7 @@ struct HomeView: View {
             .scrollIndicators(.never)
             .background(Theme.day.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { backToToday }
-            .tabScreen(.home, atTop: goToday)
+            .tabScreen(.home, atTop: reset)
             .onScrollGeometryChange(for: Strip.self) { [topHeight] g in
                 let y = g.contentOffset.y + g.contentInsets.top
                 return y <= 2 ? .clear : y < topHeight ? .day : .page
@@ -83,6 +84,12 @@ struct HomeView: View {
     private var greeting: String {
         let first = model.name?.split(separator: " ").first.map(String.init) ?? ""
         return first.isEmpty ? Dates.greeting(Date()) : "\(Dates.greeting(Date())), \(first)"
+    }
+
+    /// Reiter noch einmal angetippt, die Seite steht schon oben: Karten zurück auf die erste, Tag zurück auf heute.
+    private func reset() {
+        rewind += 1
+        goToday()
     }
 
     private func goToday() { withAnimation(.smooth) { day = model.today } }
@@ -198,7 +205,7 @@ struct HomeView: View {
     private var guideSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             SerifHeading(before: "So ", serif: "geht’s").foregroundStyle(Theme.text).padding(.horizontal, Theme.screenPadding)
-            GuideCards()
+            GuideCards(rewind: rewind)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }

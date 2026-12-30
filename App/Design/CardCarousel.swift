@@ -5,6 +5,8 @@ struct CardCarousel<Item: Hashable, Card: View>: View {
     let items: [Item]
     /// Name der Karte für VoiceOver
     let label: (Item) -> String
+    /// steigt, wenn es zurück zur ersten Karte gehen soll
+    var rewind = 0
     @ViewBuilder let card: (Item) -> Card
     @State private var current: Item?
 
@@ -23,6 +25,7 @@ struct CardCarousel<Item: Hashable, Card: View>: View {
             .sensoryFeedback(.selection, trigger: current) { old, _ in old != nil }
             dots
         }
+        .onChange(of: rewind) { withAnimation(.smooth) { current = items.first } }
     }
 
     private var dots: some View {

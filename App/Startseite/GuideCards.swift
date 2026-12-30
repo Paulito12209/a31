@@ -7,6 +7,9 @@ struct GuideCards: View {
         case navigation, reminders, settings, home, plans, times, log
     }
 
+    /// siehe `CardCarousel`
+    var rewind = 0
+
     private struct Step: Identifiable {
         let icon: String
         let name: String
@@ -15,7 +18,7 @@ struct GuideCards: View {
     }
 
     var body: some View {
-        CardCarousel(items: Topic.allCases, label: { Self.title($0).joined() }, card: card)
+        CardCarousel(items: Topic.allCases, label: { Self.title($0).joined() }, rewind: rewind, card: card)
     }
 
     private func card(_ topic: Topic) -> some View {
@@ -66,7 +69,7 @@ struct GuideCards: View {
     private static func steps(_ topic: Topic) -> [Step] {
         switch topic {
         case .navigation: [
-            Step(icon: "hand.tap", name: "Leiste unten", text: "Wechselt die Seite. Noch einmal antippen: zurück nach oben."),
+            Step(icon: "hand.tap", name: "Leiste unten", text: "Wechselt die Seite. Noch einmal antippen: nach oben, danach zurück zum Anfang."),
             Step(icon: "plus", name: "Knopf daneben", text: "Plus: Schicht oder Plan anlegen. Im Logbuch schreibst du damit einen Eintrag, bei „Zeiterfassung“ startest du die Zeit."),
             Step(icon: "square.grid.2x2", name: "Mehr", text: "Hier liegen alle Seiten, auch die, die nicht in der Leiste stehen."),
             Step(icon: "pin", name: "Anpinnen", text: "Unter „Mehr“ die Stecknadel antippen: Die Seite kommt in die Leiste. Dort gedrückt halten: verschieben oder entfernen."),
@@ -105,7 +108,7 @@ struct GuideCards: View {
         ]
         case .log: [
             Step(icon: "square.and.pencil", name: "Neuer Eintrag", text: "Unten rechts oder auf der Startseite: Notizen, Checklisten und Fotos, nur für dich auf diesem iPhone."),
-            Step(icon: "magnifyingglass", name: "Wiederfinden", text: "Unten suchen oder sortieren, oben nach Bild und Text filtern."),
+            Step(icon: "magnifyingglass", name: "Wiederfinden", text: "Unten suchen oder sortieren, oben nach Bild und Text filtern oder dafür zur Seite wischen."),
             Step(icon: "trash", name: "Löschen", text: "Eintrag in der Liste gedrückt halten."),
             Step(icon: "square.and.arrow.up", name: "Teilen", text: "Eintrag öffnen und den Text oben rechts teilen."),
         ]

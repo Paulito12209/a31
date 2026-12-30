@@ -12,7 +12,8 @@ struct LogbookView: View {
     @Environment(TabBarState.self) private var bar
     @State private var path: [String] = []
     @State private var query = ""
-    @State private var filter = Filter.all
+    @State private var pages = PageSwipe(Filter.allCases)
+    @State private var position = ScrollPosition(edge: .top)
     @State private var oldestFirst = false
     @State private var deleting: LogSummary?
     /// Suchfeld offen statt nur der Lupe
@@ -26,14 +27,17 @@ struct LogbookView: View {
     @State private var screenful: CGFloat = 0
     private static let emptyBottom: CGFloat = 32
 
-    private var visible: [LogSummary] {
+    /// Oberkante der Liste, wenn Kopfzeile und Filter oben stehen
+    private static let listTop: CGFloat = PageHeader.bottom + 44 + 12
+
+    private func visible(_ filter: Filter) -> [LogSummary] {
         let words = query.split(separator: " ")
         return model.entries.filter { e in
             !e.isEmpty && filter.matches(e) && words.allSatisfy { e.title.localizedStandardContains($0) || e.preview.localizedStandardContains($0) }
         }
     }
 
-    private var groups: [DateGroup<LogSummary>] {
+    private func groups(_ visible: [LogSummary]) -> [DateGroup<LogSummary>] {
         DateGroup.by(oldestFirst ? visible.reversed() : visible, oldestFirst: oldestFirst) { Dates.dayKey($0.createdAt) }
     }
 
@@ -43,7 +47,7 @@ struct LogbookView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     PageHeader(before: "Log", serif: "buch", compact: stuck, back: bar.layout.contains(.log) ? nil : { bar.back() }, pull: pull)
                     if hasEntries { stickyFilters.padding(.top, Theme.gap).zIndex(1) }
-                    if hasEntries { list.padding(.top, 12) } else { empty }
+                    if hasEntries { SwipePages(swipe: pages, top: Self.listTop, content: list).padding(.top, 12) } else { empty }
                 }
                 .frame(minHeight: hasEntries ? nil : max(0, screenful - PageHeader.top - Self.emptyBottom), alignment: .top)
                 .padding(.horizontal, Theme.screenPadding)
@@ -54,10 +58,11 @@ struct LogbookView: View {
             .scrollIndicators(.never)
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, new in screenful = new }
             .scrollDismissesKeyboard(.immediately)
-            .tabScreen(.log, collapses: true)
+            .tabScreen(.log, collapses: true, position: $position, atTop: reset)
             .pullsSettings(pull)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .background(Theme.background.ignoresSafeArea())
+            .swipesPages(pages)
             .overlay(alignment: .bottom) { if hasEntries { tools } }
             .overlay(alignment: .bottom) { if hasEntries, searching { searchRow.transition(.opacity) } }
             .navigationDestination(for: String.self) { NoteView(entryId: $0).id($0) }
@@ -67,6 +72,10 @@ struct LogbookView: View {
         }
         .onChange(of: sorting) { _, new in bar.panelOpen = new }
         .onAdd(.log, perform: create)
+        .onAppear {
+            // Neuer Filter beginnt oben, Kopfzeile und Filter bleiben dabei stehen
+            pages.onLifted = { position.scrollTo(y: PageHeader.top + 44 + Theme.gap - PageHeader.bottom) }
+        }
         .onChange(of: bar.showEntry, initial: true) { _, id in
             guard let id else { return }
             bar.showEntry = nil
@@ -108,8 +117,9 @@ struct LogbookView: View {
             .accessibilityLabel("Suchen")
             sortButton(size: 40, icon: 15)
         }
-        .padding(.bottom, bar.hidden ? 10 : bar.space + 8)
-        .animation(.smooth(duration: 0.3), value: bar.hidden)
+        // Reiter weggeklappt: auf einer Höhe mit dem Knopf rechts, sonst über der Leiste
+        .padding(.bottom, bar.collapsed ? bar.compactCenter - Self.toolRow / 2 : bar.space + 8)
+        .animation(.smooth(duration: 0.3), value: bar.collapsed)
         .opacity(searching ? 0 : 1)
         .allowsHitTesting(!searching)
         .accessibilityHidden(searching)
@@ -124,8 +134,11 @@ struct LogbookView: View {
             sortButton(size: Self.fieldHeight, icon: 17)
         }
         .padding(.horizontal, Theme.screenPadding)
-        .padding(.bottom, typing || bar.hidden ? 10 : bar.space + 8)
+        // Reiter weggeklappt: links neben dem Knopf
+        .padding(.trailing, !typing && bar.collapsed ? FloatingTabBar.compactButton + 8 : 0)
+        .padding(.bottom, typing ? 10 : bar.collapsed ? bar.compactCenter - Self.fieldHeight / 2 : bar.space + 8)
         .geometryGroup()
+        .animation(.smooth(duration: 0.3), value: bar.collapsed)
     }
 
     /// Flach zu sehen, aber mit voller Tippfläche.
@@ -135,7 +148,7 @@ struct LogbookView: View {
         func body(content: Content) -> some View {
             content.foregroundStyle(Theme.text).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .frame(minWidth: size).frame(height: size).modifier(FloatingTool())
-                .frame(minHeight: 44).contentShape(Rectangle())
+                .frame(minHeight: LogbookView.toolRow).contentShape(Rectangle())
         }
     }
 
@@ -148,6 +161,8 @@ struct LogbookView: View {
         }
     }
 
+    /// Tippfläche von „Suchen“ und „Sortieren“
+    fileprivate static let toolRow: CGFloat = 44
     /// Suchfeld und Sortieren daneben sind beim Suchen gleich hoch
     private static let fieldHeight: CGFloat = 46
 
@@ -207,12 +222,13 @@ struct LogbookView: View {
         }
     }
 
-    private var list: some View {
-        LazyVStack(alignment: .leading, spacing: 12) {
+    private func list(_ filter: Filter) -> some View {
+        let visible = visible(filter)
+        return LazyVStack(alignment: .leading, spacing: 12) {
             if visible.isEmpty {
                 EmptyHint(icon: "magnifyingglass", title: "Nichts gefunden", text: "Andere Suche oder anderer Filter?")
             }
-            ForEach(groups) { g in
+            ForEach(groups(visible)) { g in
                 WaveHeading(title: Dates.dayHeading(g.id)).padding(.top, 10)
                 ForEach(g.items) { entry in
                     NavigationLink(value: entry.id) { LogCard(entry: entry) }
@@ -224,14 +240,27 @@ struct LogbookView: View {
     }
 
     private var filters: some View {
+        ScrollViewReader { proxy in
+            filterRow.onChange(of: pages.selection) { _, new in withAnimation(.smooth) { proxy.scrollTo(new) } }
+        }
+    }
+
+    private var filterRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(Filter.allCases) { f in
-                    Chip(title: "\(f.rawValue) \(model.entries.filter { !$0.isEmpty && f.matches($0) }.count)", selected: filter == f) { withAnimation(.snappy) { filter = f } }
+                    Chip(title: "\(f.rawValue) \(model.entries.filter { !$0.isEmpty && f.matches($0) }.count)", selected: pages.selection == f) { pages.select(f) }.id(f)
                 }
             }
+            .animation(.snappy, value: pages.selection)
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// Reiter in der Leiste noch einmal angetippt, die Liste steht schon oben: Suche zu, wieder alle Einträge.
+    private func reset() {
+        if searching { closeSearch() }
+        pages.select(.all)
     }
 
     private func create() {

@@ -18,6 +18,7 @@ extension AppTab {
         case .home: return "Start"
         case .plans: return "Pläne"
         case .times: return "Zeiten"
+        case .log: return "Logs"
         default: return title
         }
     }
@@ -67,7 +68,7 @@ extension TrackingAction {
 @Observable
 final class TabBarState {
     var tab = AppTab.home
-    /// weggeklappt, weil im Logbuch nach unten gescrollt wird
+    /// Reiter weggeklappt, weil im Logbuch nach unten gescrollt wird. Der Knopf daneben bleibt, etwas kleiner.
     var collapsed = false
     /// Notiz offen: gar keine Leiste
     var covered = false
@@ -94,7 +95,10 @@ final class TabBarState {
         didSet { try? layout.saved.write(to: Self.file, atomically: true, encoding: .utf8) }
     }
 
-    var hidden: Bool { collapsed || (covered && tab == .log) }
+    /// Leiste samt Knopf weg
+    var hidden: Bool { panelOpen || (covered && tab == .log) }
+    /// Mitte des kleinen Knopfs über dem sicheren Bereich, solange die Reiter weggeklappt sind
+    var compactCenter: CGFloat { space - FloatingTabBar.height + FloatingTabBar.compactButton / 2 }
     /// Reiter, der in der Leiste hervorgehoben ist: nicht angepinnte Seiten gehören zu „Mehr“.
     var active: AppTab { layout.contains(tab) ? tab : .more }
 
@@ -144,15 +148,18 @@ struct FloatingTabBar: View {
     @Environment(AppModel.self) private var model
     @Environment(TabBarState.self) private var bar
     static let height: CGFloat = 68
+    /// Knopf neben der Leiste, wenn die Reiter weggeklappt sind
+    static let compactButton: CGFloat = 60
     /// Abstand zum unteren Bildschirmrand
     static func gap(safeArea: CGFloat) -> CGFloat { max(16, safeArea - 8) }
 
     var body: some View {
         GeometryReader { g in
             let bottom = Self.gap(safeArea: g.safeAreaInsets.bottom)
-            let hidden = bar.hidden || bar.panelOpen
+            let hidden = bar.hidden
+            let compact = bar.collapsed
             ZStack(alignment: .bottom) {
-                BarBackdrop().frame(height: bottom + Self.height + BarBackdrop.above).opacity(hidden ? 0 : 1)
+                BarBackdrop().frame(height: bottom + Self.height + BarBackdrop.above).opacity(hidden || compact ? 0 : 1)
                 HStack(spacing: 8) {
                     HStack(spacing: 2) {
                         ForEach(bar.layout.bar, id: \.self) { button($0) }
@@ -161,7 +168,10 @@ struct FloatingTabBar: View {
                     .padding(6)
                     .frame(height: Self.height)
                     .background(Theme.nav, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    .offset(y: compact ? 140 : 0)
+                    .accessibilityHidden(compact)
                     addButton
+                        .scaleEffect(compact ? Self.compactButton / Self.height : 1, anchor: .bottomTrailing)
                 }
                 .shadow(color: Theme.navy.opacity(0.18), radius: 16, y: 8)
                 .padding(.horizontal, Theme.screenPadding)
@@ -174,6 +184,7 @@ struct FloatingTabBar: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .ignoresSafeArea(.container, edges: .bottom)
             .animation(.easeOut(duration: 0.24), value: hidden)
+            .animation(.smooth(duration: 0.3), value: compact)
             .onChange(of: bottom - g.safeAreaInsets.bottom, initial: true) { _, gap in bar.space = Self.height + gap }
         }
         .ignoresSafeArea(.keyboard)
@@ -315,9 +326,9 @@ extension View {
     }
 
     /// Für die Scroll-Ansicht einer Hauptseite: Platz für die Leiste, erneutes Antippen scrollt nach oben
-    /// (`atTop`, wenn sie schon oben ist), auf Wunsch klappt die Leiste beim Runterscrollen weg.
-    func tabScreen(_ tab: AppTab, collapses: Bool = false, atTop: @escaping () -> Void = {}) -> some View {
-        modifier(TabScreen(tab: tab, collapses: collapses, atTop: atTop))
+    /// (`atTop`, wenn sie schon oben ist: Karten und Filter der Seite zurück zum Anfang), auf Wunsch klappt die Leiste beim Runterscrollen weg.
+    func tabScreen(_ tab: AppTab, collapses: Bool = false, position: Binding<ScrollPosition>? = nil, atTop: @escaping () -> Void = {}) -> some View {
+        modifier(TabScreen(tab: tab, collapses: collapses, given: position, atTop: atTop))
     }
 }
 
@@ -339,8 +350,14 @@ private struct TabScreen: ViewModifier {
     @Environment(TabBarState.self) private var bar
     let tab: AppTab
     let collapses: Bool
+    /// Position der Seite, falls sie selbst scrollen will
+    let given: Binding<ScrollPosition>?
     let atTop: () -> Void
-    @State private var position = ScrollPosition(edge: .top)
+    @State private var own = ScrollPosition(edge: .top)
+    /// Unterwegs nach oben
+    @State private var rising = false
+    /// Dabei noch einmal angetippt: nächster Schritt, sobald die Seite oben ist
+    @State private var queued = false
     @State private var turn: CGFloat = 0
     @State private var scrolled = false
 
@@ -351,7 +368,13 @@ private struct TabScreen: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollPosition($position)
+            .scrollPosition(given ?? $own)
+            .onScrollPhaseChange { _, new in
+                guard rising, new == .idle || new == .interacting else { return }
+                rising = false
+                if queued, new == .idle { atTop() }
+                queued = false
+            }
             .onScrollGeometryChange(for: Reading.self) { g in
                 Reading(y: g.contentOffset.y + g.contentInsets.top, end: g.contentSize.height - g.containerSize.height) // containerSize ist ohne Ränder
             } action: { _, new in
@@ -370,7 +393,10 @@ private struct TabScreen: ViewModifier {
                 }
             }
             .onChange(of: bar.taps[tab]) {
-                if scrolled { withAnimation(.smooth) { position.scrollTo(edge: .top) } } else { atTop() }
+                if rising { return queued = true }
+                guard scrolled else { return atTop() }
+                rising = true
+                withAnimation(.smooth) { (given ?? $own).wrappedValue.scrollTo(edge: .top) }
             }
     }
 
