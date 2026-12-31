@@ -1,8 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Die normale Kamera, für Logbuch und Schichtplan. Den Plan bewusst nicht mit der Dokumenten-Kamera von Apple aufnehmen:
-/// Die löst selbst aus, schneidet zu und verändert das Bild, dadurch wurde er schlechter gelesen als ein gewöhnliches Foto.
+/// Kamera für ein Foto im Logbuch.
 struct CameraView: UIViewControllerRepresentable {
     let done: (Data?) -> Void
 

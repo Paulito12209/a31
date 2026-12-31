@@ -19,4 +19,17 @@ public enum Skew {
         guard near >= half, abs(middle) >= 0.3 * .pi / 180 else { return nil }
         return middle
     }
+
+    /// Wie oft das Bild um 90° im Uhrzeigersinn gedreht werden muss, damit die Schrift aufrecht steht: 0 bis 3.
+    /// `baselines`: Leserichtung jeder Textzeile in Pixeln, y nach unten. Bei Zweifel 0.
+    public static func quarterTurns(baselines: [(dx: Double, dy: Double)]) -> Int {
+        var length = [0.0, 0.0, 0.0, 0.0]
+        for b in baselines {
+            // Schrift nach oben braucht eine Drehung, kopfüber zwei, nach unten drei
+            let turns = abs(b.dx) >= abs(b.dy) ? (b.dx >= 0 ? 0 : 2) : (b.dy < 0 ? 1 : 3)
+            length[turns] += (b.dx * b.dx + b.dy * b.dy).squareRoot()
+        }
+        guard baselines.count >= 5, let best = length.indices.max(by: { length[$0] < length[$1] }), length[best] > length.reduce(0, +) * 0.6 else { return 0 }
+        return best
+    }
 }

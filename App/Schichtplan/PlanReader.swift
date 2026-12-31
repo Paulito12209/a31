@@ -40,18 +40,43 @@ enum PlanReader {
         let scan: Scan
     }
 
-    /// Erst gerade gedreht; klappt das Lesen dann nicht, noch einmal wie fotografiert. `nil`: kein Bild oder abgebrochen.
-    static func open(_ data: Data, today: DayKey) async -> Result<Page, GfosPlan.ReadError>? {
+    /// Bestes Ergebnis für ein Foto. `nil`: kein Bild oder abgebrochen.
+    static func open(_ data: Data, name: String, today: DayKey) async -> Result<Page, GfosPlan.ReadError>? {
         guard let photo = await Task.detached(operation: { ImageStore.decode(data, maxEdge: 3000) }).value else { return nil }
-        let straight = await Task.detached { PlanStraightener.straighten(photo) }.value
-        var last: Result<Page, GfosPlan.ReadError>?
-        for candidate in [straight, photo].compactMap({ $0 }) {
+        return await read(photo, name: name, today: today, mayTurn: true)
+    }
+
+    /// Liest zuerst nur das Blatt, zugeschnitten und gerade. Ist die eigene Zeile dann nicht ganz sicher oder leer, folgt das
+    /// ganze Foto, und die bessere Lesung gewinnt. `mayTurn`: Findet sich die eigene Zeile nicht gleich, liegt es vielleicht quer.
+    private static func read(_ photo: CGImage, name: String, today: DayKey, mayTurn: Bool) async -> Result<Page, GfosPlan.ReadError>? {
+        let versions: [@Sendable () -> CGImage?] = [
+            { PlanStraightener.sheet(photo).map { PlanStraightener.straighten($0) ?? $0 } },
+            { PlanStraightener.straighten(photo) },
+            { photo },
+        ]
+        var best: (page: Page, quality: GfosPlan.Quality)?
+        var failure: GfosPlan.ReadError?
+        var tried = 0
+        for (i, version) in versions.enumerated() {
             if Task.isCancelled { return nil }
-            guard let reading = try? await scan(candidate, today: today) else { continue }
-            last = reading.map { Page(image: candidate, scan: $0) }
-            if case .success = reading { break }
+            if i == 1, mayTurn, !(best?.quality.found ?? false), let upright = await Task.detached(operation: { PlanStraightener.upright(photo) }).value {
+                return await read(upright, name: name, today: today, mayTurn: false)
+            }
+            // Das unveränderte Foto braucht es nur, wenn es bisher keine zweite Meinung gibt
+            if i == 2, best != nil, tried > 1 { break }
+            guard let image = await Task.detached(operation: version).value, let reading = try? await scan(image, today: today) else { continue }
+            tried += 1
+            switch reading {
+            case .success(let scan):
+                let quality = scan.sheet.quality(name: name)
+                if best.map({ $0.quality < quality }) ?? true { best = (Page(image: image, scan: scan), quality) }
+            case .failure(let e):
+                if failure == nil || e.failure != .notAPlan { failure = e }
+            }
+            if best?.quality.settled == true { break }
         }
-        return Task.isCancelled ? nil : last
+        if Task.isCancelled { return nil }
+        return best.map { .success($0.page) } ?? failure.map { .failure($0) }
     }
 
     enum Cover {
@@ -64,7 +89,7 @@ enum PlanReader {
 
     /// Verdeckt die Namen, falls das Bild ein Plan ist.
     static func cover(_ data: Data, name: String, today: DayKey) async -> Cover {
-        switch await open(data, today: today) {
+        switch await open(data, name: name, today: today) {
         case .success(let page):
             guard let layout = page.scan.layout else { return .unsafe }
             var row: Int?

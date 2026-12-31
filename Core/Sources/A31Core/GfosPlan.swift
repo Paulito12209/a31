@@ -70,6 +70,35 @@ public enum GfosPlan {
         }
 
         public func shifts(of person: Person) -> Row { layout.shifts(row: person.row, weekStart: reading.weekStart) }
+
+        /// Wie gut das Blatt gelesen wurde, vor allem die eigene Zeile. Zum Vergleich mehrerer Versuche mit demselben Foto.
+        public func quality(name: String) -> Quality {
+            var own: Row?
+            if case .one(let p) = match(name: name) { own = shifts(of: p) }
+            let sure = { (r: Row) in r.shifts.filter { $0.check == .ok }.count }
+            return Quality(
+                found: own != nil,
+                own: own.map(sure) ?? 0,
+                all: reading.people.reduce(0) { $0 + sure(shifts(of: $1)) },
+                settled: own.map { !$0.shifts.isEmpty && sure($0) == $0.shifts.count && $0.warnings.isEmpty } ?? false
+            )
+        }
+    }
+
+    /// Größer heißt besser gelesen.
+    public struct Quality: Comparable {
+        /// Eigene Zeile eindeutig gefunden
+        public let found: Bool
+        /// Eigene Schichten, bei denen Zeit und Stunden zusammenpassen
+        public let own: Int
+        /// Dasselbe über alle Zeilen
+        public let all: Int
+        /// Eigene Zeile ganz und ohne Zweifel gelesen. Eine leere Zeile zählt nicht: Sie kann frei oder schlecht gelesen sein.
+        public let settled: Bool
+
+        public static func < (a: Quality, b: Quality) -> Bool {
+            (a.found ? 1 : 0, a.own, a.all) < (b.found ? 1 : 0, b.own, b.all)
+        }
     }
 
     public static func open(_ result: ReaderResult, today: DayKey) -> Result<Sheet, ReadError> {

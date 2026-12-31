@@ -143,8 +143,12 @@ public enum Rectify {
                 for var t in active {
                     let want = t.next(x)
                     var hit: Int?
-                    for y in max(reach, Int(want.rounded()) - 2)...max(reach, min(h - reach - 1, Int(want.rounded()) + 2)) where ridge[y] && !taken[y] {
-                        if hit.map({ g[y * w + x] < g[$0 * w + x] }) ?? true { hit = y }
+                    // Läuft die Linie aus dem Bild, bleibt der Bereich leer
+                    let from = max(reach, Int(want.rounded()) - 2), to = min(h - reach - 1, Int(want.rounded()) + 2)
+                    if from <= to {
+                        for y in from...to where ridge[y] && !taken[y] {
+                            if hit.map({ g[y * w + x] < g[$0 * w + x] }) ?? true { hit = y }
+                        }
                     }
                     if let hit {
                         for y in max(0, hit - 2)...min(h - 1, hit + 2) { taken[y] = true }

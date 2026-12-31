@@ -77,6 +77,23 @@ final class GfosPlanTests: XCTestCase {
         XCTAssertEqual(short(read(r, "max")), maxShifts) // Vorname reicht, wenn er eindeutig ist
     }
 
+    func testQualityPrefersOwnRowAndDoubtsEmptyOnes() throws {
+        let good = try XCTUnwrap(sheet(Fake.plan([Fake.max, Fake.erika, Fake.otto])))
+        XCTAssertTrue(good.quality(name: "Max Mustermann").settled)
+        XCTAssertFalse(good.quality(name: "Gibt Esnicht").found)
+
+        // Leere Zeile: frei oder schlecht gelesen, also noch einmal nachsehen
+        let free = Fake.Person(name: "Mustermann, Max", days: Fake.week(Fake.none))
+        let empty = try XCTUnwrap(sheet(Fake.plan([free, Fake.erika, Fake.otto])))
+        XCTAssertTrue(empty.quality(name: "Max Mustermann").found)
+        XCTAssertFalse(empty.quality(name: "Max Mustermann").settled)
+        XCTAssertLessThan(empty.quality(name: "Max Mustermann"), good.quality(name: "Max Mustermann"))
+
+        // Die eigene Zeile zählt mehr als viele fremde
+        let without = try XCTUnwrap(sheet(Fake.plan([Fake.erika, Fake.otto, Fake.erika, Fake.otto])))
+        XCTAssertLessThan(without.quality(name: "Max Mustermann"), empty.quality(name: "Max Mustermann"))
+    }
+
     func testNames() {
         XCTAssertGreaterThan(NameMatch.score("Max Mustermann", "ustermann, Max\n47110 (1)"), 0)
         XCTAssertEqual(NameMatch.score("Max Mustermann", "Mustermann, M."), 0)
@@ -341,6 +358,16 @@ final class PlanPhotoTests: XCTestCase {
     }
 
     /// Gezeichnetes Raster, schräg von der Seite gesehen: nach dem Entzerren sind alle Linien waagerecht und senkrecht.
+    func testQuarterTurnsFromReadingDirection() {
+        func turns(_ dx: Double, _ dy: Double, _ n: Int = 8) -> Int { Skew.quarterTurns(baselines: Array(repeating: (dx: dx, dy: dy), count: n)) }
+        XCTAssertEqual(turns(100, 5), 0)
+        XCTAssertEqual(turns(4, -100), 1, "Schrift läuft nach oben")
+        XCTAssertEqual(turns(-100, 3), 2, "kopfüber")
+        XCTAssertEqual(turns(-4, 100), 3, "Schrift läuft nach unten")
+        XCTAssertEqual(turns(0, 100, 3), 0, "zu wenig Text")
+        XCTAssertEqual(Skew.quarterTurns(baselines: Array(repeating: (dx: 100, dy: 0), count: 5) + Array(repeating: (dx: 0, dy: 100), count: 5)), 0, "uneindeutig")
+    }
+
     func testRectifyFlattensTiltedTable() throws {
         let w = 1000, h = 700
         // Ebene Tabelle -> Foto
@@ -376,6 +403,19 @@ final class PlanPhotoTests: XCTestCase {
         }
         for v in rows { XCTAssertEqual(flat(photo(-0.7, v)).y, flat(photo(0.7, v)).y, accuracy: 4) }
         for u in columns { XCTAssertEqual(flat(photo(u, -0.5)).x, flat(photo(u, 0.5)).x, accuracy: 4) }
+    }
+
+    /// Eine Linie, die schräg aus dem unteren Rand läuft (Tischkante, angeschnittener Plan), ließ die App abstürzen.
+    func testRectifySurvivesLinesLeavingThePicture() {
+        let w = 200, h = 120
+        for up in [false, true] {
+            var gray = [UInt8](repeating: 230, count: w * h)
+            for x in 0..<w {
+                let y = up ? 60 - x : x + 40
+                for d in 0...1 where (0..<h).contains(y + d) { gray[(y + d) * w + x] = 20 }
+            }
+            XCTAssertNil(Rectify.corners(gray: gray, width: w, height: h))
+        }
     }
 
     func testRectifyLeavesStraightOrEmptyPicturesAlone() {

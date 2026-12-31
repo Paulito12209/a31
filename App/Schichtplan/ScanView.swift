@@ -73,11 +73,10 @@ struct ScanView: View {
             read { await Task.detached { urls.prefix(4).flatMap(PlanFile.images) }.value }
         }
         .fullScreenCover(isPresented: $camera) {
-            CameraView { data in
+            PlanCamera { data in
                 camera = false
                 if let data { read { [data] } }
             }
-            .ignoresSafeArea()
         }
         .onAppear {
             guard work == nil else { return }
@@ -98,7 +97,7 @@ struct ScanView: View {
 
     private var sourceButtons: some View {
         VStack(spacing: 10) {
-            if CameraView.isAvailable {
+            if PlanCamera.isAvailable {
                 Button { camera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }.buttonStyle(PrimaryButton())
             }
             HStack(spacing: 10) {
@@ -168,7 +167,7 @@ struct ScanView: View {
                     .frame(minHeight: 44)
                 }
                 if drafts.isEmpty {
-                    EmptyHint(icon: "sun.max", title: "Keine Schichten in dieser Woche", text: "In deiner Zeile stehen keine Uhrzeiten.")
+                    EmptyHint(icon: "sun.max", title: "Keine Schichten in dieser Woche", text: warnings.isEmpty ? "In deiner Zeile stehen keine Uhrzeiten. Hast du etwa Urlaub?" : "In deiner Zeile war keine Uhrzeit sicher zu lesen.")
                 }
                 ForEach($drafts) { row($0) }
                 ForEach(warnings, id: \.self) { w in
@@ -195,6 +194,9 @@ struct ScanView: View {
         .scrollIndicators(.never)
         .bottomBar {
             Button(count == 0 ? "Woche ohne Schichten übernehmen" : count == 1 ? "1 Schicht übernehmen" : "\(count) Schichten übernehmen") { save(page) }.buttonStyle(PrimaryButton())
+            if PlanCamera.isAvailable {
+                Button { camera = true } label: { Label("Erneut fotografieren", systemImage: "camera") }.buttonStyle(SoftButton())
+            }
         }
     }
 
@@ -232,7 +234,7 @@ struct ScanView: View {
             var reason = GfosPlan.Failure.notAPlan
             // Mehrere Blätter: das mit dem eigenen Namen gewinnt
             for data in await load() {
-                let result = await PlanReader.open(data, today: today)
+                let result = await PlanReader.open(data, name: name, today: today)
                 if Task.isCancelled { return }
                 guard let result else { continue }
                 switch result {
