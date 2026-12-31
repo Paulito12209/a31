@@ -12,7 +12,7 @@ public struct PlanCoverage: Equatable {
         var count = 0
         var lines = 0
         for row in table {
-            let text = row.joined(separator: "|")
+            let text = row.map(PlanRepair.fix).joined(separator: "|")
             for m in PlanPattern.day.matches(text) { found.insert(m.groups[1].lowercased()) }
             let n = PlanPattern.time.matches(text).count
             if n > 0 { lines += 1 }

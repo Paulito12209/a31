@@ -45,7 +45,24 @@ public enum GfosPlan {
 
     public struct Row: Equatable {
         public var shifts: [FoundShift]
-        public var warnings: [String]
+        var notes: [Note] = []
+        public var warnings: [String] { notes.map(\.text) }
+        /// Alle Schichten gelesen und jede passt zu ihren Stunden. Eine leere Zeile zählt nicht: Sie kann frei oder schlecht gelesen sein.
+        public var isSettled: Bool { !shifts.isEmpty && notes.isEmpty && shifts.allSatisfy { $0.check == .ok } }
+    }
+
+    /// Hinweis zu einem Tag.
+    struct Note: Equatable {
+        enum Kind {
+            /// Dort steht wohl eine Schicht, die nicht zu lesen war
+            case missing
+            /// Die ganze Spalte war nicht zu sehen
+            case unseen
+            case other
+        }
+        var day: DayKey
+        var kind: Kind
+        var text: String
     }
 
     public enum Match: Equatable {
@@ -76,11 +93,12 @@ public enum GfosPlan {
             var own: Row?
             if case .one(let p) = match(name: name) { own = shifts(of: p) }
             let sure = { (r: Row) in r.shifts.filter { $0.check == .ok }.count }
+            let rows = reading.people.map { shifts(of: $0) }
             return Quality(
                 found: own != nil,
                 own: own.map(sure) ?? 0,
-                all: reading.people.reduce(0) { $0 + sure(shifts(of: $1)) },
-                settled: own.map { !$0.shifts.isEmpty && sure($0) == $0.shifts.count && $0.warnings.isEmpty } ?? false
+                all: rows.reduce(0) { $0 + sure($1) },
+                doubts: rows.reduce(0) { $0 + $1.shifts.count - sure($1) + $1.notes.filter { $0.kind != .other }.count }
             )
         }
     }
@@ -93,15 +111,18 @@ public enum GfosPlan {
         public let own: Int
         /// Dasselbe über alle Zeilen
         public let all: Int
-        /// Eigene Zeile ganz und ohne Zweifel gelesen. Eine leere Zeile zählt nicht: Sie kann frei oder schlecht gelesen sein.
-        public let settled: Bool
+        /// Stellen auf dem ganzen Blatt, an denen etwas fehlt oder nicht zusammenpasst
+        public let doubts: Int
+        /// Höchstens jede zwanzigste Stelle ist unklar.
+        public var isClean: Bool { doubts * 19 <= all }
 
         public static func < (a: Quality, b: Quality) -> Bool {
             (a.found ? 1 : 0, a.own, a.all) < (b.found ? 1 : 0, b.own, b.all)
         }
     }
 
-    public static func open(_ result: ReaderResult, today: DayKey) -> Result<Sheet, ReadError> {
+    public static func open(_ raw: ReaderResult, today: DayKey) -> Result<Sheet, ReadError> {
+        let result = raw.repaired()
         guard let (picked, recovered) = bestTable(result, today: today) else { return .failure(.init(.notAPlan)) }
         guard let monday = weekStart(picked.header, result, today: today) else { return .failure(.init(.noDate)) }
         guard let layout = Layout(picked, recovered: recovered) else { return .failure(.init(.notAPlan)) }
@@ -267,6 +288,8 @@ public enum GfosPlan {
         let useBoxes: Bool
         let fit: LineFit
         var named: [RowData] = []
+        /// Werktage ohne Kopf und ohne eine einzige Uhrzeit: abgeschnitten oder zu blass
+        private(set) var unseen: Set<Int> = []
 
         func dayOf(_ pos: Double) -> Double { (pos - fit.a) / fit.b }
         func position(_ c: ReaderCell) -> Double {
@@ -321,10 +344,12 @@ public enum GfosPlan {
                 }
                 if let owner { named[owner].cells += r.cells }
             }
+            let timed = named.flatMap(\.cells).filter { PlanPattern.time.test($0.text) }.map { Int(day($0).rounded()) }
+            unseen = Set(0...5).subtracting(p.header.map(\.weekday)).subtracting(timed)
         }
 
         func shifts(row: Int, weekStart: DayKey) -> Row {
-            guard let data = named.first(where: { $0.row == row }) else { return Row(shifts: [], warnings: []) }
+            guard let data = named.first(where: { $0.row == row }) else { return Row(shifts: []) }
             var perDay: [Int: [String]] = [:]
             func add(_ day: Int, _ text: String) { if (0...6).contains(day) { perDay[day, default: []].append(text) } }
             for c in data.cells.sorted(by: { position($0) < position($1) }) {
@@ -343,27 +368,32 @@ public enum GfosPlan {
             }
 
             var shifts: [FoundShift] = []
-            var warnings: [String] = []
+            var notes: [Note] = []
             for day in 0..<7 {
                 let text = (perDay[day] ?? []).joined(separator: " ")
                 let times = PlanPattern.time.matches(text)
                 let name = Dates.weekdayLong[day]
+                func note(_ text: String, _ kind: Note.Kind) { notes.append(Note(day: Dates.addDays(weekStart, day), kind: kind, text: "\(name): \(text)")) }
+                if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, unseen.contains(day) {
+                    note("Spalte nicht gelesen. Bitte im Foto prüfen.", .unseen)
+                    continue
+                }
                 if times.isEmpty {
                     let marker = PlanPattern.codeOnly.test(PlanPattern.hours.removing(from: text).trimmingCharacters(in: .whitespacesAndNewlines))
                     if !marker, let h = PlanPattern.hours.first(text), (Int(h.groups[1]) ?? 0) > 0 {
-                        warnings.append("\(name): Stunden ohne Uhrzeit gelesen. Bitte im Foto prüfen.")
+                        note("Stunden ohne Uhrzeit gelesen. Bitte im Foto prüfen.", .missing)
                     }
                     continue
                 }
                 let rest = PlanPattern.time.removing(from: text)
                 if let code = PlanPattern.extraCode.first(rest)?.groups[0] {
-                    warnings.append("\(name): Unter der Uhrzeit steht „\(code)“ (vielleicht eine andere Filiale).")
+                    note("Unter der Uhrzeit steht „\(code)“ (vielleicht eine andere Filiale).", .other)
                 }
                 let h = PlanPattern.hours.first(PlanPattern.extraCode.removing(from: rest))
                 let hours = h.flatMap { Double("\($0.groups[1]).\($0.groups[2])") }
                 for t in times {
                     guard let start = PlanText.normalizeTime(t.groups[1], t.groups[2]), let end = PlanText.normalizeTime(t.groups[3], t.groups[4]), start != end else {
-                        warnings.append("\(name): Uhrzeit nicht lesbar. Bitte selbst eintragen.")
+                        note("Uhrzeit nicht lesbar. Bitte selbst eintragen.", .missing)
                         continue
                     }
                     let slot = Slot(start: start, end: end)
@@ -377,7 +407,7 @@ public enum GfosPlan {
                     shifts.append(FoundShift(date: Dates.addDays(weekStart, day), slot: slot, hours: times.count > 1 ? nil : hours, check: check))
                 }
             }
-            return Row(shifts: shifts, warnings: warnings)
+            return Row(shifts: shifts, notes: notes)
         }
     }
 }

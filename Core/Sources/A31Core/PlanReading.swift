@@ -116,7 +116,7 @@ public enum PlanText {
     /// Texterkennung (iOS 18) fasst nebeneinander stehende Spalten oft zu einer Zeile zusammen.
     public static func pieces(of line: String) -> [Range<String.Index>] {
         var taken: [Range<String.Index>] = []
-        for p in [PlanPattern.time, PlanPattern.day, PlanPattern.hours] {
+        for p in [PlanPattern.time, PlanPattern.day, PlanRepair.time, PlanRepair.day, PlanPattern.hours] {
             for m in p.matches(line) where !taken.contains(where: { $0.overlaps(m.range) }) { taken.append(m.range) }
         }
         guard !taken.isEmpty else { return line.isEmpty ? [] : [line.startIndex..<line.endIndex] }

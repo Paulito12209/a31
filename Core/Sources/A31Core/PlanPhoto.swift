@@ -22,7 +22,8 @@ public struct PlanPhotoLayout: Equatable {
     var nameGaps: [Int: ClosedRange<Double>]
 
     /// `nil`, wenn das Foto kein Plan ist oder die Namen nicht sicher verdeckt werden könnten.
-    public static func analyze(_ result: ReaderResult, today: DayKey) -> PlanPhotoLayout? {
+    public static func analyze(_ raw: ReaderResult, today: DayKey) -> PlanPhotoLayout? {
+        let result = raw.repaired()
         guard let (p, _) = GfosPlan.bestTable(result, today: today), p.times >= 2, p.useBoxes,
               let monday = GfosPlan.weekStart(p.header, result, today: today),
               let fit = LineFit(p.header.map { (Double($0.weekday), $0.pos) }), fit.b > 0

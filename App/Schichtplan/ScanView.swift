@@ -149,6 +149,14 @@ struct ScanView: View {
             .padding(Theme.screenPadding)
         }
         .scrollIndicators(.never)
+        .bottomBar { retake }
+    }
+
+    @ViewBuilder
+    private var retake: some View {
+        if PlanCamera.isAvailable {
+            Button { camera = true } label: { Label("Erneut fotografieren", systemImage: "camera") }.buttonStyle(SoftButton())
+        }
     }
 
     // MARK: Prüfen
@@ -167,7 +175,10 @@ struct ScanView: View {
                     .frame(minHeight: 44)
                 }
                 if drafts.isEmpty {
-                    EmptyHint(icon: "sun.max", title: "Keine Schichten in dieser Woche", text: warnings.isEmpty ? "In deiner Zeile stehen keine Uhrzeiten. Hast du etwa Urlaub?" : "In deiner Zeile war keine Uhrzeit sicher zu lesen.")
+                    EmptyHint(icon: "sun.max", title: "Keine Schichten in dieser Woche", text: warnings.isEmpty && !page.isBlurry ? "In deiner Zeile stehen keine Uhrzeiten. Hast du etwa Urlaub?" : "In deiner Zeile war keine Uhrzeit sicher zu lesen.")
+                }
+                if page.isBlurry, drafts.isEmpty || !warnings.isEmpty || drafts.contains(where: { $0.check == .unsure }) {
+                    Label("Das Foto ist etwas unscharf. Vergleiche die Zeiten oder fotografiere noch einmal.", systemImage: "camera.metering.unknown").font(.app(15)).foregroundStyle(Theme.onWarn).card(Theme.warn, radius: Theme.tileRadius, padding: 14)
                 }
                 ForEach($drafts) { row($0) }
                 ForEach(warnings, id: \.self) { w in
@@ -194,9 +205,7 @@ struct ScanView: View {
         .scrollIndicators(.never)
         .bottomBar {
             Button(count == 0 ? "Woche ohne Schichten übernehmen" : count == 1 ? "1 Schicht übernehmen" : "\(count) Schichten übernehmen") { save(page) }.buttonStyle(PrimaryButton())
-            if PlanCamera.isAvailable {
-                Button { camera = true } label: { Label("Erneut fotografieren", systemImage: "camera") }.buttonStyle(SoftButton())
-            }
+            retake
         }
     }
 
@@ -232,15 +241,17 @@ struct ScanView: View {
             var firstPage: Page?
             var ambiguous: (Page, [GfosPlan.Person])?
             var reason = GfosPlan.Failure.notAPlan
+            var blurry = false
             // Mehrere Blätter: das mit dem eigenen Namen gewinnt
             for data in await load() {
                 let result = await PlanReader.open(data, name: name, today: today)
                 if Task.isCancelled { return }
                 guard let result else { continue }
                 switch result {
-                case .failure(let e):
-                    reason = e.failure
-                case .success(let page):
+                case .failed(let why, let isBlurry):
+                    reason = why
+                    blurry = blurry || isBlurry
+                case .page(let page):
                     firstPage = firstPage ?? page
                     switch page.scan.sheet.match(name: name) {
                     case .one(let p):
@@ -260,7 +271,9 @@ struct ScanView: View {
                 } else if let page = firstPage, !page.scan.sheet.reading.people.isEmpty {
                     step = .person(page, page.scan.sheet.reading.people)
                 } else {
-                    step = .failed(reason == .noDate
+                    step = .failed(blurry
+                        ? "Das Foto ist unscharf. Halte das iPhone beim Auslösen kurz ruhig und geh so nah heran, dass der Plan das Bild füllt."
+                        : reason == .noDate
                         ? "Der Plan ist da, aber die Woche war nicht zu lesen. Bitte so fotografieren, dass die Tage mit Datum oben gut zu sehen sind."
                         : "Auf dem Bild war kein Wochenplan zu erkennen. Bitte den ganzen Plan aufnehmen: Tage oben, Namen links, gerade und hell.")
                 }
@@ -269,7 +282,7 @@ struct ScanView: View {
     }
 
     private func show(_ page: Page, _ p: GfosPlan.Person) {
-        let row = page.scan.sheet.shifts(of: p)
+        let row = page.readings.shifts(of: p)
         person = p
         drafts = row.shifts.map { Draft(day: $0.date, slot: $0.slot, check: $0.check) }
         warnings = row.warnings

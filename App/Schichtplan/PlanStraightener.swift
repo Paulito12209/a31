@@ -24,9 +24,32 @@ enum PlanStraightener {
         ]))
     }
 
-    private static func flatten(_ image: CGImage) -> CGImage? {
-        let scale = min(1, 1600 / Double(max(image.width, image.height)))
-        let w = Int(Double(image.width) * scale), h = Int(Double(image.height) * scale)
+    /// Dasselbe Bild mit hellem Papier und dunkler Schrift. Hilft bei Schatten und blassem Druck.
+    static func enhance(_ image: CGImage) -> CGImage? {
+        render(CIImage(cgImage: image).applyingFilter("CIDocumentEnhancer", parameters: ["inputAmount": 1]))
+    }
+
+    /// So verwischt, dass Ziffern leicht verwechselt oder übersehen werden.
+    /// `table` ist verlässlicher: Das vermeintliche Blatt enthält manchmal noch Wand oder Tisch, deren Muster scharf wirkt.
+    /// Im engeren Ausschnitt ist die Schrift größer und weicher, deshalb zwei Grenzwerte (an Testfotos geeicht).
+    static func isBlurry(table: CGImage?, sheet: CGImage?) -> Bool {
+        if let table, let detail = detail(table) { return detail < 0.58 }
+        return (sheet.flatMap(detail) ?? 1) < 0.65
+    }
+
+    /// Ausschnitt in Anteilen des Bildes, von oben links gezählt
+    static func cut(_ image: CGImage, to box: Box) -> CGImage? {
+        let w = Double(image.width), h = Double(image.height)
+        return image.cropping(to: CGRect(x: box.x * w, y: box.y * h, width: box.w * w, height: box.h * h))
+    }
+
+    /// Immer bei gleicher Breite gemessen, damit ein Grenzwert für alle Fotos passt.
+    static func detail(_ image: CGImage) -> Double? {
+        let w = 2800, h = image.height * w / max(1, image.width)
+        return gray(image, width: w, height: h).flatMap { Sharpness.detail(gray: $0, width: w, height: h) }
+    }
+
+    private static func gray(_ image: CGImage, width w: Int, height h: Int) -> [UInt8]? {
         var gray = [UInt8](repeating: 0, count: w * h)
         let drawn = gray.withUnsafeMutableBytes { buffer -> Bool in
             guard let c = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
@@ -34,7 +57,13 @@ enum PlanStraightener {
             c.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true
         }
-        guard drawn, let corners = Rectify.corners(gray: gray, width: w, height: h) else { return nil }
+        return drawn ? gray : nil
+    }
+
+    private static func flatten(_ image: CGImage) -> CGImage? {
+        let scale = min(1, 1600 / Double(max(image.width, image.height)))
+        let w = Int(Double(image.width) * scale), h = Int(Double(image.height) * scale)
+        guard let gray = gray(image, width: w, height: h), let corners = Rectify.corners(gray: gray, width: w, height: h) else { return nil }
         // Zurück in voller Größe, aber höchstens 3600 Pixel; Core Image zählt von unten
         let wide = corners.map(\.x).max()!, high = corners.map(\.y).max()!
         let zoom = min(1 / scale, 3600 / max(wide, high))
