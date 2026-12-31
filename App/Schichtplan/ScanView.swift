@@ -73,10 +73,11 @@ struct ScanView: View {
             read { await Task.detached { urls.prefix(4).flatMap(PlanFile.images) }.value }
         }
         .fullScreenCover(isPresented: $camera) {
-            PlanCamera { pages in
+            CameraView { data in
                 camera = false
-                if !pages.isEmpty { read { pages } }
+                if let data { read { [data] } }
             }
+            .ignoresSafeArea()
         }
         .onAppear {
             guard work == nil else { return }
@@ -97,7 +98,7 @@ struct ScanView: View {
 
     private var sourceButtons: some View {
         VStack(spacing: 10) {
-            if PlanCamera.isAvailable {
+            if CameraView.isAvailable {
                 Button { camera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }.buttonStyle(PrimaryButton())
             }
             HStack(spacing: 10) {

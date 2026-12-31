@@ -77,10 +77,11 @@ struct HomeView: View {
             sheet = .scan(photos)
             photos = []
         } content: {
-            PlanCamera { pages in
-                photos = pages
+            CameraView { data in
+                photos = data.map { [$0] } ?? []
                 camera = false
             }
+            .ignoresSafeArea()
         }
         .onChange(of: bar.showWeek) { _, monday in
             guard let monday else { return }
@@ -301,7 +302,7 @@ struct HomeView: View {
         .accessibilityLabel("Plan scannen, deine Schichten übernehmen")
         .accessibilityAddTraits(.isButton)
         .overlay(alignment: .topLeading) {
-            Button { if PlanCamera.isAvailable { camera = true } else { sheet = .scan([]) } } label: {
+            Button { if CameraView.isAvailable { camera = true } else { sheet = .scan([]) } } label: {
                 Image(systemName: "camera").font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.text)
                     .frame(width: 54, height: 54).background(Theme.surface, in: Circle())
                     .shadow(color: Theme.navy.opacity(0.18), radius: 6, y: 3)
